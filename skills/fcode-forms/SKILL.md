@@ -68,6 +68,9 @@ handled in-page (messages, redirects, callbacks). For the schema itself, see
   form is already in one). See "Submit and action buttons".
 - **A settings form split with `ui:steps` uses `"navigation": "free"`** (tabs,
   save from any of them); the default is a wizard. See "Multi-step forms".
+- **A wizard step whose answer the next one needs holds its "Next"** with the
+  step's own `enabledWhen` (tick at least one option, an authorisation box),
+  rather than `required` and an error after the click. See "Multi-step forms".
 - **A "Set up with One" button is a `"type": "object"` property drawn by
   `"ui:field": "launch-one"`** that hands the form to One to fill in, never to
   save. Its
@@ -359,7 +362,8 @@ parameter exactly as a one-page form would — process code needs no changes.
   `required`, which draws a "*" and lets the user press "Next" into an error.
   Only a `fields` step takes it: a `process` step ignores it with a console
   warning (its form's own submit `enabledWhen` holds it, §Multi-process
-  flows), and with `navigation: "free"` there is no "Next" to hold.
+  flows), and with `navigation: "free"` there is no "Next" to hold. The
+  process still checks the answer: a submission can reach it without the form.
 - A step can set its own `nextLabel` / `backLabel`, which win over `config`
   for that step (`{ "title": "Credentials", "fields": ["apiKey"], "nextLabel":
   "Verify key" }`). On the last step, `nextLabel` replaces the submit text.
