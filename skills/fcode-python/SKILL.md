@@ -37,6 +37,15 @@ Guidelines for writing Python that runs on Factorial Code. Runtime is
 - **Encrypt secrets you keep in the datastore** — pass `True` as the third
   argument of `set` (`fcode.datastore.set(key, token, True)`); `get` decrypts
   transparently. Plain `set` stores the value in clear.
+- **A Factorial id is a string, never an `int`.** The public API answers ids as
+  strings: keep them `str` in the datastore, in form values and in return
+  values. Python ints are exact, but what a process stores or returns is read by
+  JavaScript too (base-app-js Apps, forms in the browser, Factorial One), where
+  an id above 2^53 sent as a number is rounded and points at another record
+  without any error. Compare ids as strings; where numeric order decides, sort
+  by `int(id)` and keep the string in the data. In the `fcode-settings` module a
+  field that holds an id is an `id`, never an `integer` (`fcode-examples`,
+  `references/fcode-settings.md`).
 - **Use snake_case**, not camelCase; follow PEP 8; add type hints where helpful.
 - Wrap the main flow in `try/except`, log the caught error with context via
   `fcode-logs` (see Logging), and raise actionable errors. Don't rely on global

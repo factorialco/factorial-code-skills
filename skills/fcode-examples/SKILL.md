@@ -29,6 +29,7 @@ case doesn't need.
 | A one-shot automation: export/report generation, file processing | [`references/utility-processes.md`](references/utility-processes.md) |
 | An app that connects a third-party account through OAuth from a form (no pasted API tokens) | [`references/oauth-connect.md`](references/oauth-connect.md) |
 | A settings form that maps many Factorial records to another system's (accounts, departments, codes) as one reviewable table | [`references/pairing-table.md`](references/pairing-table.md) |
+| An App's settings, vendor codes per Factorial record and OAuth connections declared in a manifest and kept by the `fcode-settings` module | [`references/fcode-settings.md`](references/fcode-settings.md) |
 
 ## Pattern index
 
@@ -49,6 +50,7 @@ Where to find a specific pattern, regardless of which app you build:
 | Dynamic form dropdowns via `preRenderProcess` + `#/variables` | custom-app-linear |
 | OAuth connect button in a form (`ui:widget: "oauth"`): pre-render calls `fcode.oauth.start()`, the platform runs both redirect legs and invokes the completion process, which exchanges the code and 302s to the SDK callback page; `onComplete: "reload"` renders the connected state | oauth-connect |
 | Pairing table (`ui:field: "pairing"`): pre-render builds one row per Factorial record with the vendor's records as choices, the stored pair as `default`, a name match as `x-fcode-suggestion` and `x-fcode-in-use`; the settings process validates and stores the flat map | pairing-table |
+| Settings, code lists per Factorial record (one per legal entity with a key field) and their pairing-table sections from a `fcode-settings` manifest; ids kept as strings in `id` fields | fcode-settings |
 | Creating webhooks + schedules at install, recording them for uninstall | custom-app-linear |
 | Polling with a datastore cursor + idempotency (dedup map, or vendor upsert when available) | custom-app-linear |
 | Best-effort uninstall / teardown | custom-app-linear |
@@ -68,6 +70,7 @@ reimplement them:
 | `factorial-sdk` | base-app | `createFactorialClient()` — authenticated `@factorialco/api-client` / `factorial-api-client` instance |
 | `factorial-utils` | base-app | `getCompanyId()`, `setupWebhook()`, `listWebhookSubscriptions()`, `deleteWebhookSubscription()` |
 | `fcode-forms` | base-app | Form-schema builders: `selectField()`, `toOptions()`, … — never fed a directory that grows with the company (employees, projects, cost centers); small lists such as teams or legal entities are fine (see `fcode-json-schema` §Gotchas) |
+| `fcode-settings` | base-app | `defineSettings(manifest)`: settings, code lists and OAuth connections validated against a manifest, kept in the datastore, and the code lists' pairing-table form sections (see fcode-settings) |
 | `mail-helper` | base-app | `brandedHtml()` for styled email bodies |
 | `error-handler` | base-app | Shared error handling |
 | `record-sync` + verticals (`compensations-sync`, `expenses-sync`, `leaves-sync`, …) + modes (`api-sync`, `file-sync`) | base-integration-app | The outbound sync framework; the integration composes one vertical with one mode in its `sync` module, run by the inherited `sync` process |

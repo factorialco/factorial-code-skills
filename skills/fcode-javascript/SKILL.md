@@ -38,6 +38,14 @@ Guidelines for writing JavaScript that runs on Factorial Code. Runtime is
 - **Encrypt secrets you keep in the datastore** — pass `true` as the third
   argument of `set` (`fcode.datastore.set(key, token, true)`); `get` decrypts
   transparently. Plain `set` stores the value in clear.
+- **A Factorial id is a string, never a number.** The public API answers ids as
+  strings: keep them so in the datastore, in form values, in return values and
+  as `Map` / `Set` keys. Ids of some cells exceed 2^53, which a JavaScript number
+  cannot hold, so `Number(id)`, `parseInt(id)`, `+id` or a Zod `.int()` round or
+  refuse them, and the rounded id points at another record without any error.
+  Compare ids as strings; where numeric order decides, compare `BigInt(id)` and
+  keep the string in the data. In the `fcode-settings` module a field that holds
+  an id is an `id`, never an `integer` (`fcode-examples`, `references/fcode-settings.md`).
 - Use `async/await` for all async work; wrap the main flow in `try/catch`, log
   the caught error with context via `fcode-logs` (see Logging), and throw
   actionable errors. Use `const`/`let`, never `var`.

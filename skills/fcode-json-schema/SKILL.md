@@ -186,6 +186,9 @@ so its `ui:` options apply.
   person exists and that the caller may choose them (for example as an
   approver), and reject anything else with a clear message — parameters are
   untrusted (`fcode-forms` §What a form may trust).
+- **A field that holds a Factorial id is a `string`**, never an `integer` or a
+  `number`, and a choice's `const` is the id as a string: ids of some cells
+  exceed what a JavaScript number holds (`fcode-javascript` §Gotchas).
 - **Visible text can be translated**: schema strings (titles, descriptions,
   `ui:placeholder`) accept `fcode.i18n("key")` tokens, substituted server-side
   before the form is served — see `fcode-i18n`.
