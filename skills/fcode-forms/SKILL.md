@@ -209,6 +209,26 @@ marked there but does not move the view.
 tables, headings, links, images, code blocks, task lists. Raw HTML is
 **dropped, never rendered** (so nothing authored can execute).
 
+**Code blocks get a Copy button.** Every fenced code block in those messages
+shows a bar with **Copy**, which copies the code as written. For a long command
+the admin only needs to paste (an install line, a config file), add `collapsed`
+after the language to hide the code behind **Show/Hide** (Copy still works),
+and `title="…"` to label the bar (without it the bar shows the language):
+
+````js
+return { message: [
+  "Open PowerShell on the server, then copy this command and paste it there:",
+  "",
+  '```powershell collapsed title="Install command"',
+  installCommand,
+  "```",
+].join("\n") };
+````
+
+Keep the command on one line inside the block, and say in the text around it
+what it does: the admin copies it without reading it. Inline `` `code` `` gets
+no bar.
+
 ## Keep it fast, or go async
 
 The submission waits for the process to finish, under a request timeout (about a
