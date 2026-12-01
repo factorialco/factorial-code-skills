@@ -289,10 +289,10 @@ Two consequences of that model:
   rejected, naming the workspaces that would break; they have to unpin first.
   Re-pointing an alias stays allowed — that is how a release is promoted.
 
-Versions are published and aliases linked from the web UI (team settings →
-**Versions** tab). The CLI equivalents (`fcode settings:versions:*` /
-`settings:aliases:*`) are documented in `fcode-cli` — don't create versions or move
-`stable` unless explicitly asked.
+Versions are published and aliases linked from the web UI: a release request
+publishes a version, and promoting or setting a release stable moves `stable`.
+The CLI only lists them (see `fcode-cli`); it cannot create a version or move an
+alias.
 
 A **version tag** (`v1.0.0`) is unrelated to `metadata.json` `tags` — those are
 process labels (used e.g. for MCP-tool exposure, see `fcode-agent`).

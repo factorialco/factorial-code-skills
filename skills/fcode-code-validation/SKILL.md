@@ -27,8 +27,7 @@ cited on the catalog row — read the owner when a finding needs context.
 
 - **This review is read-only.** The only permitted writes are the clone
   itself and `APP_VALIDATION_REPORT.md`. Never `fcode push`, never
-  `--force`, never `settings:versions:create` / `settings:aliases:set`, never edit
-  workspace files, never `fcode add` the report.
+  `--force`, never edit workspace files, never `fcode add` the report.
 - **Never `fcode run` during the review.** Processes may call real APIs
   with credentials inherited from parent workspaces
   (`fcode-core-concepts`). This is a *static* review of code and config.
