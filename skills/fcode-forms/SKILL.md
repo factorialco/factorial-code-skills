@@ -640,9 +640,13 @@ retries. A reload that fails leaves the form as it was.
 button. Set `errorDisplay: "callout"` to render it as a critical callout
 (`role="alert"`), with `errorTitle` as its bold first line; `errorTitle` alone
 implies `callout`. Title and message are plain text — markdown and HTML stay
-literal — and translate with `fcode.i18n` tokens like any schema text. The
-pop-up-blocked message is always shown and never titled: the inline line under
-`inline`, a title-less callout under `callout` and `none`. With
+literal. `errorTitle` translates with `fcode.i18n` tokens like any schema text;
+`message` comes from the callback URL, so the completion process translates it
+with `fcode.i18n()` before redirecting. It runs from the provider's redirect and
+does not know the viewer's locale: pass one in `fcode.oauth.start()`'s `data`
+and hand it to the lookup as `{ locale }` (`fcode-i18n`). The pop-up-blocked
+message is always shown and never titled: the inline line under `inline`, a
+title-less callout under `callout` and `none`. With
 `errorDisplay: "none"` the form still reloads on error but the SDK renders and
 announces nothing, so the app must show and announce the error itself. Needs
 `@factorialco/fcode-react-forms` 3.25.0 / `@factorialco/rjsf-f0` 3.11.0; older

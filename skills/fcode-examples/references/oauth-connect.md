@@ -111,7 +111,7 @@ Everything dynamic points at `#/variables`; the values in
           "connectedLabel": { "$ref": "#/variables/connectedLabel" },
           "onComplete": "reload",
           "errorDisplay": "callout",
-          "errorTitle": "fcode.i18n(\"github.connect.errorTitle\")"
+          "errorTitle": "Could not connect GitHub"
         }
       }
     },
@@ -127,8 +127,10 @@ Everything dynamic points at `#/variables`; the values in
 ```
 
 A failed authorization (the callback's `status=error` and `message`) shows in a
-callout titled by `errorTitle`, a schema token translated like any other
-(`fcode-i18n`); drop both options to keep the one-line message under the button.
+callout titled by `errorTitle`; drop both options to keep the one-line message
+under the button. In a translated app the title is an `fcode.i18n` token like
+any schema text (`fcode-i18n`); the `message` is not, so the callback
+translates it.
 
 `github_account` is `required` and empty until the flow succeeds, so the form
 cannot be submitted before connecting. After a `reload`, the pre-render fills
