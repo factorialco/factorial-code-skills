@@ -24,7 +24,7 @@ Layout checks (01, 02, 06, 07) only apply fully when reviewing a
 **pre-existing local workspace** that may hold unpushed changes; a fresh
 clone mirrors the cloud state, so on a fresh clone give them a quick sanity
 pass and mark the category "N/A — fresh clone" when clean. Code-level checks
-(03, 04, 05) always run.
+(03, 04, 05, 09) always run.
 
 | ID | Check | Sev | Owner |
 |---|---|---|---|
@@ -36,6 +36,7 @@ pass and mark the category "N/A — fresh clone" when clean. Code-level checks
 | STRUCT-06 | Naming conventions: kebab-case slugs, SCREAMING_SNAKE_CASE variables, camelCase (JS) / snake_case (Py) functions | W | `fcode-core-concepts` §Naming conventions |
 | STRUCT-07 | `dependencies/package.json` holds only the inner dependencies object; `@add-package` comment present where import name ≠ package name | W | `fcode-core-concepts` §Workspace structure, `fcode-javascript`/`fcode-python` §Dependencies |
 | STRUCT-08 | Local temp files written under `TMP_DATA_DIR`, not arbitrary paths | S | `fcode-javascript`/`fcode-python` §Datastore & storage |
+| STRUCT-09 | No code takes a person from the App's own Factorial connection: the installation's `FACTORIAL_TOKEN` is a company token, so `GET /api_public/credentials` (SDK `apiPublic.credentials`) never returns an `employee_id`, and any `author_id`, owner or "on behalf of" value read from it fails on every installation. The person comes from the data (the employee the record is about) or a `SETTINGS` choice. Reading the credential for the company's own fields (`company_id`, name) is fine | B | `fcode-cli` §Getting secret values for local runs |
 
 ## LANG — language rules
 
