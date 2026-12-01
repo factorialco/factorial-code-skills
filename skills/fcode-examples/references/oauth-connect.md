@@ -109,7 +109,9 @@ Everything dynamic points at `#/variables`; the values in
           "authorizationUrl": { "$ref": "#/variables/authorizeUrl" },
           "connectLabel": "Connect GitHub",
           "connectedLabel": { "$ref": "#/variables/connectedLabel" },
-          "onComplete": "reload"
+          "onComplete": "reload",
+          "errorDisplay": "callout",
+          "errorTitle": "fcode.i18n(\"github.connect.errorTitle\")"
         }
       }
     },
@@ -123,6 +125,10 @@ Everything dynamic points at `#/variables`; the values in
   "required": ["github_account", "repository"]
 }
 ```
+
+A failed authorization (the callback's `status=error` and `message`) shows in a
+callout titled by `errorTitle`, a schema token translated like any other
+(`fcode-i18n`); drop both options to keep the one-line message under the button.
 
 `github_account` is `required` and empty until the flow succeeds, so the form
 cannot be submitted before connecting. After a `reload`, the pre-render fills
