@@ -213,21 +213,29 @@ tables, headings, links, images, code blocks, task lists. Raw HTML is
 shows a bar with **Copy**, which copies the code as written. For a long command
 the admin only needs to paste (an install line, a config file), add `collapsed`
 after the language to hide the code behind **Show/Hide** (Copy still works),
-and `title="…"` to label the bar (without it the bar shows the language):
+and `title="…"` to label the bar (without it the bar shows the language). The
+language is required: the first word after the fence is always taken as the
+language, so ```` ```collapsed ```` is a block in a language called
+"collapsed", not a collapsed block.
+
+`collapsed` is not a protection: it only hides the code on screen, and anything
+in the block reaches the caller and the page, so keep secrets out of it.
 
 ````js
 return { message: [
   "Open PowerShell on the server, then copy this command and paste it there:",
   "",
   '```powershell collapsed title="Install command"',
-  installCommand,
+  installCommand.replace(/\r?\n/g, " "),
   "```",
 ].join("\n") };
 ````
 
-Keep the command on one line inside the block, and say in the text around it
-what it does: the admin copies it without reading it. Inline `` `code` `` gets
-no bar.
+Keep the command on one line inside the block, and never let a value put a
+backtick fence (```` ``` ````) in it: either ends the block early, the rest
+renders as markdown, and Copy copies a truncated command. Say in the text around
+it what it does: the admin may copy it without reading it. Inline `` `code` ``
+gets no bar.
 
 ## Keep it fast, or go async
 
