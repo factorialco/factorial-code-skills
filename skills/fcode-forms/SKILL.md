@@ -212,7 +212,7 @@ tables, headings, links, images, code blocks, task lists. Raw HTML is
 **Code blocks get a Copy button.** Every fenced code block in those messages
 shows a bar with **Copy**, which copies the code as written. For a long command
 the admin only needs to paste (an install line, a config file), add `collapsed`
-after the language to hide the code behind **Show/Hide** (Copy still works),
+after the language to hide the code behind **Expand/Collapse** (Copy still works),
 and `title="…"` to label the bar (without it the bar shows the language). The
 language is required: the first word after the fence is always taken as the
 language, so ```` ```collapsed ```` is a block in a language called
