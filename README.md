@@ -50,6 +50,19 @@ documented in the API reference: [payroll integrations](https://apidoc.factorial
 |-------|----------------|
 | [`integration-capability-analysis`](skills/integration-capability-analysis) | Analysing a third-party API or file specification against the framework's capabilities, producing an integration mapping document: per capability, the verdict, the vendor endpoints to use, and the field-by-field mapping between the two APIs. |
 
+### Partner skills
+
+Skills for partners building software around Factorial, not Apps on Factorial Code. They
+live in [`partners/`](partners), and the `fcode` CLI doesn't install them.
+
+| Skill | What it covers |
+|-------|----------------|
+| [`factorial-onprem-connector`](partners/factorial-onprem-connector) | Writing the connector next to an on-premise package that exchanges files with a Factorial App through the on-premise agent's folder, with a sample connector in Python. |
+
+```bash
+npx skills add https://github.com/factorialco/factorial-code-skills/tree/main/partners/factorial-onprem-connector
+```
+
 ## Format
 
 Each skill is a directory under `skills/` containing a `SKILL.md`
