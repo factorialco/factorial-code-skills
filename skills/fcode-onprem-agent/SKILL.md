@@ -31,24 +31,27 @@ them to validate content.
 
 ## Prerequisites
 
-- The App must have the on-premise agent turned on. The Factorial team does
-  this (dashboard App settings, "Uses the on-premise agent"); ask your
-  Factorial contact. It cannot be enabled from the workspace.
-- Once on, the App's workspaces inherit the base **`base-onprem-agent-js`**
-  (JavaScript Apps only today; a Python App gets the agent but not the base's
-  forms). It provides the **On-premise agent** App tool (install / revoke
-  agents) and the install-flow steps below.
-- Each installation's `deploy-` workspace gets `ONPREM_AGENT_GATEWAY_URL` and
-  the secret `ONPREM_AGENT_TOKEN` (one app token per installation). The SDK
-  reads both; never read, log or copy the token. A `dev-` workspace has no
-  installation, so it has no gateway: code calling the SDK there gets a config
-  error (`FcodeOnPremAgentConfigError`) — handle it where a page should still
-  render (see the base's `agentStepsToSkip`).
+- The App must use the on-premise agent. Pick "Uses the on-premise agent" in
+  the App type step when creating the App in the dashboard; it is independent
+  of the integrations framework. To move an existing App onto it, ask your
+  Factorial contact (dashboard App settings). It cannot be enabled from the
+  workspace, and it cannot be turned off.
+- Once on, the App's workspaces inherit the base of its language,
+  **`base-onprem-agent-js`** or **`base-onprem-agent-py`**. It provides the
+  **On-premise agent** App tool (install / revoke agents) and the install-flow
+  steps below.
+- The SDK finds the gateway by itself: in a process of an installation, it asks
+  Factorial Code for the gateway's address and a short-lived token
+  (`fcode.onPremAgentAccess()`, renewed as needed). There is nothing to
+  configure and no variable to read. A `dev-` workspace has no installation, so
+  it has no gateway: code calling the SDK there gets a config error
+  (`FcodeOnPremAgentConfigError`) — handle it where a page should still render
+  (see the base's `agentStepsToSkip`).
 
 ## The SDK
 
 ```js
-const { onPremAgent } = require("@factorialco/fcode-sdk"); // ready-made, from the workspace variables
+const { onPremAgent } = require("@factorialco/fcode-sdk"); // ready-made; gets gateway access by itself
 // or: const { FcodeOnPremAgent } = require("@factorialco/fcode-sdk"); new FcodeOnPremAgent({ ... })
 ```
 
