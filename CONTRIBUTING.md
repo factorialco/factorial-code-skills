@@ -23,6 +23,7 @@ repeat the explanation across skills.
 | Pre-production app validation: the check catalog and its severities (Blocker/Warning/Suggestion), the `APP_VALIDATION_REPORT.md` format, the read-only review procedure and verdict rules — each checked *rule* stays with its owning skill | `fcode-code-validation` |
 | Releasing an app to production: `fcode app:releases:request` / `view` / `discard` / `list`, candidates and promotion, the validation gate and the confirmation rules | `fcode-release` |
 | The on-premise agent: what the App, the agent and the connector each own, the SDK's `onPremAgent` / `onprem_agent` calls, the `onprem-agent-events` process and its event contract, scopes, the agent install steps of `base-onprem-agent-js` | `fcode-onprem-agent` |
+| The connector side of the on-premise agent: the folder contract as a partner connector sees it (atomic writes, push batches and replies, pull batches and acks, `failed\`), running it on the customer's machine, the sample connector | `factorial-onprem-connector` (in `partners/`) |
 | Worked, adaptable examples (code, not rules — rules live with their owner) | `fcode-examples` |
 | Analysing a third-party specification against the integrations framework: domain classification, per-capability endpoint matching by direction, field and value mapping, the fully / partially / not-supported rubric, the integration mapping document format | `integration-capability-analysis` |
 
@@ -42,6 +43,15 @@ One home per rule applies **within** a file too:
   something, edit the prose to describe the current state; the move itself
   belongs in the commit message, not the skill.
 
+## Partner skills
+
+`partners/` holds skills for partners who build software around Factorial rather than
+Apps on Factorial Code, such as `factorial-onprem-connector`. The `fcode` CLI installs
+only `skills/`, so keep anything an App builder needs there, and anything only a partner
+needs here. Partner skills don't assume the reader knows Factorial Code: no `fcode-`
+prefix, and no pointers into `skills/`. Their bundled code keeps its own tests, which CI
+runs.
+
 ## The JavaScript / Python twins
 
 `fcode-javascript` and `fcode-python` are deliberate mirrors: the same
@@ -55,7 +65,7 @@ CI validates every skill with
 on each pull request. Run it locally with:
 
 ```bash
-for dir in skills/*/; do npx skills-ref validate "$dir"; done
+for dir in skills/*/ partners/*/; do npx skills-ref validate "$dir"; done
 ```
 
 ## Frontmatter descriptions
