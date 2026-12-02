@@ -878,6 +878,17 @@ without the value ever appearing in the conversation.
   workspace's token with **Copy FACTORIAL_TOKEN** in the "…"
   menu on the Test marketplace app page — same file, same
   handling.
+- **An installation's `FACTORIAL_TOKEN` is a company token, not a person's.**
+  Installing the App mints a token owned by the company, so no employee or
+  access stands behind it. `GET /api_public/credentials` answers with the
+  company's details and never an `employee_id`, and nothing in the API names
+  "the person who installed the App". Code that needs a person (a document's
+  `author_id`, an "on behalf of" field) takes one from the data — the employee
+  the record is about — or from an admin's choice in the `SETTINGS` form;
+  with a company token the API accepts any access in the company there. A
+  token you authorized yourself for local runs can carry your own person, so
+  such code can pass locally and fail on every installation: test it with a
+  `deploy-` workspace's token.
 - Once obtained, never echo secret values back in output or logs.
 
 ## Examples
