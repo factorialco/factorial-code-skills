@@ -22,9 +22,17 @@ jobs:
 
       - name: Validate every skill with skills-ref
         run: |
-          for dir in skills/*/; do
+          for dir in skills/*/ partners/*/; do
             npx -y skills-ref validate "$dir"
           done
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Test the partner sample connector
+        working-directory: partners/factorial-onprem-connector/assets/sample-connector
+        run: python -m unittest -v
 
       - name: Check fcode-javascript and fcode-python stay mirrored
         run: |
