@@ -22,6 +22,7 @@ repeat the explanation across skills.
 | Agent working method, MCP tools | `fcode-agent` |
 | Pre-production app validation: the check catalog and its severities (Blocker/Warning/Suggestion), the `APP_VALIDATION_REPORT.md` and `.json` formats, the read-only review procedure (live or at a candidate tag) and verdict rules — each checked *rule* stays with its owning skill | `fcode-code-validation` |
 | Releasing an app to production: `fcode app:releases:request` / `view` / `discard` / `list`, candidates and promotion, the validation gate and the confirmation rules | `fcode-release` |
+| The on-premise agent: what the App, the agent and the connector each own, the SDK's `onPremAgent` / `onprem_agent` calls, the `onprem-agent-events` process and its event contract, scopes, the agent install steps of `base-onprem-agent-js` | `fcode-onprem-agent` |
 | Worked, adaptable examples (code, not rules — rules live with their owner) | `fcode-examples` |
 | Analysing a third-party specification against the integrations framework: domain classification, per-capability endpoint matching by direction, field and value mapping, the fully / partially / not-supported rubric, the integration mapping document format | `integration-capability-analysis` |
 

@@ -36,6 +36,7 @@ npx skills add factorialco/factorial-code-skills --skill fcode-javascript
 | [`fcode-i18n`](skills/fcode-i18n) | Workspace locales and translations: locale files, the `fcode.i18n` helper, translated form schemas, and the `i18n:*` CLI commands. |
 | [`fcode-code-validation`](skills/fcode-code-validation) | Pre-production review of an app: clone the workspace read-only, run the static check catalog, and write `APP_VALIDATION_REPORT.md` with a ✅/❌ release verdict. |
 | [`fcode-release`](skills/fcode-release) | Release an app to production with `fcode app:releases:request`, which tags a candidate of its `dev-` workspace for review; a second person promotes a candidate into `prod-`. Gated by validation and explicit confirmation. |
+| [`fcode-onprem-agent`](skills/fcode-onprem-agent) | Exchanging files with software on the customer's own machines through the on-premise agent: pushing files, handling replies and incoming files in `onprem-agent-events`, scopes, and the agent install step. |
 | [`fcode-examples`](skills/fcode-examples) | Reference implementations: a marketplace payroll integration, an inbound import tracked as a sync run, a custom app with install/uninstall lifecycle, and utility processes. |
 
 ### Integrations framework
