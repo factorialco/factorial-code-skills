@@ -40,6 +40,12 @@ them to validate content.
   **`base-onprem-agent-js`** or **`base-onprem-agent-py`**. It provides the
   **On-premise agent** App tool (install / revoke agents) and the install-flow
   steps below.
+- **The App needs permission to read employees** (its OAuth scopes). The base's
+  agent form asks for no email: it makes the Factorial user submitting it the
+  installation's alert contact, and reads their email from the Factorial API
+  by their access (`fcode.context.factorial.actor.access_id`, with the
+  installation's `FACTORIAL_TOKEN`). Without that permission the form says the
+  App can't read employees and creates no token.
 - The SDK finds the gateway by itself: in a process of an installation, it asks
   Factorial Code for the gateway's address and a short-lived token
   (`fcode.onPremAgentAccess()`, renewed as needed). There is nothing to
@@ -68,7 +74,7 @@ from fcode_sdk.onprem_agent import onprem_agent  # or FcodeOnPremAgent
 | `openFile(batchId, name)` / `readFile(...)` | A pull batch's file. Prefer the stream: files go up to 2 GiB. |
 | `ack(batchId, content?)` | Acks a pull batch once (any content, possibly empty). Same content again is fine; different content is a conflict. |
 | `status()` | `{ instances: [...] }`: status, scope, version, last heartbeat and sync, pending batches, connector. |
-| `createEnrolmentToken({ createdByEmail, scope? })` | Single-use token (24 h) plus `installerUrl` and `itChecklistUrl`. The email becomes the installation's one alert contact, for every agent, replacing the previous one. |
+| `createEnrolmentToken({ createdByEmail, scope? })` | Single-use token (24 h) plus `installerUrl` and `itChecklistUrl`. The email becomes the installation's one alert contact, for every agent, replacing the previous one, so pass the email of the Factorial user going through the flow, never a typed address. |
 | `revokeInstance(instanceId)` | Stops an agent for good; it needs a new token to come back. |
 | `onReply` / `onBatch` / `onStatus`, `handleEvent(parameters)` | Event handling, below. |
 
@@ -184,8 +190,9 @@ Rules:
 
 When each legal entity keeps its own on-premise dataset (one Sage company per
 Société, say), give each agent a **scope**: create its token with
-`createEnrolmentToken({ createdByEmail, scope: { id, label } })` and push with
-`push({ scope: id, files })`, so a folder only ever receives one entity's files.
+`createEnrolmentToken({ createdByEmail, scope: { id, label } })`, where
+`createdByEmail` is the email of the user running the step (below), and push
+with `push({ scope: id, files })`, so a folder only ever receives one entity's files.
 Replies and pull batches carry the scope, so the App knows the entity without a
 lookup. Without scopes, an installation has one agent (or several identical
 ones) serving the whole company.
@@ -219,7 +226,13 @@ async function main() {
 module also exports `agentConnectionMessage()` / `agent_connection_message()`
 (markdown saying whether the agent is connected, for the message that ends the
 flow). An App with scopes creates its scoped tokens in its own setup step
-instead.
+instead. Its `createdByEmail` must be the user running that step, as in the
+base's form: take the person from the trusted `fcode.context.factorial`
+(`actor.type` `"user"`, `actor.access_id`; never from the parameters), read
+their `login_email`, else `email`, from
+`GET /api/2026-10-01/resources/employees/employees?access_ids[]=<access_id>`,
+and refuse the step with a clear message when there is no user or no email,
+rather than sending an empty or made-up address.
 
 ## Gotchas
 
