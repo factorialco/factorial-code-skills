@@ -201,8 +201,8 @@ what each side would lose before choosing. Notes:
 
 Points an already-cloned workspace folder at a different cloud workspace, so
 subsequent `fcode pull` / `push` sync with that one instead. Releases don't
-use it: `fcode app:releases:request` has the dashboard copy dev into prod
-(`fcode-release`).
+use it: `fcode app:releases:request` tags a candidate on dev, and a second
+person promotes it into prod from the dashboard (`fcode-release`).
 
 **`remote:add` makes the added workspace the active one** (`activeTeam` in
 `app/.fcode/workspace.json`), and every later `pull` / `push` goes there.
@@ -258,8 +258,9 @@ acme-payroll/
 The checkout is called `app`, never the `dev-<token>` slug it came from: the slug
 is in the metadata, and the directory is only a checkout. Releases never
 re-point it at prod: they are requested with `fcode app:releases:request`
-(`fcode-release`). Each level's `settings.json` describes the thing that
-level holds, and they never collide, being one directory apart.
+and promoted from the dashboard (`fcode-release`). Each level's
+`settings.json` describes the thing that level holds, and they never
+collide, being one directory apart.
 
 Inside an App's workspace every ordinary command works as usual; the team
 commands only add the ones that span Apps:
@@ -317,42 +318,79 @@ fcode app:push --force    # local wins over a cloud edit
 - After a push the local file is rewritten in the canonical form a pull would
   produce, so `team:status` reads it as up to date.
 
-### `fcode app:releases:request` / `app:releases:list`
+### `fcode app:releases:request` / `view` / `discard` / `list`
 
-Request a release of the App and follow its releases, from the App folder or
-anywhere inside its `app/` (CLI 3.12.0 or later). The release procedure,
-validation gate included, is in `fcode-release`.
+Request, review and discard the App's releases, from the App folder or
+anywhere inside its `app/`. A release works like a pull request: each
+request tags a **candidate** of dev in the cloud, and a second person
+promotes one candidate into prod from the release's review page in the
+dashboard. The release procedure, validation gate included, is in
+`fcode-release`.
 
 ```sh
 fcode app:releases:list                        # newest first; --status, --json
+fcode app:releases:view                        # the release in progress; [version], --json
 fcode app:releases:request 1.4.0 --notes "Adds the payroll export" --dry-run
 fcode app:releases:request 1.4.0 --notes "Adds the payroll export" --yes
+fcode app:releases:request --notes "Fixes the date format" --yes   # adds a candidate
+fcode app:releases:discard --yes               # [version], --json
 ```
 
-- **`app:releases:list`** reads the dashboard live: version, status
-  (`requested`, `deploying`, `deployed`, `failed`), who requested it, dates,
-  and the `stable` one. `requested (copying)` means the copy to prod is still
-  running. `CHANGELOG.md` in the App folder shows the same releases but only
-  changes on `team:pull` or after a request.
-- **`app:releases:request <version>`** checks the version locally (semver
-  without `v`, higher than the last deployed, unused unless `failed`, no
-  other release in progress), prints what the copy does to prod (deletions,
-  variables prod lacks, whether `app/` differs from dev), asks, requests,
-  waits up to five minutes for the copy, then, once the copy is done, pulls
-  `app/`.
-  - Without a version in a terminal it asks for one, suggesting the next
-    patch.
-  - `--notes` become the release notes in `CHANGELOG.md`.
+- **`app:releases:request [version]`** checks the version locally, prints
+  what promoting the candidate would do to prod (deletions, variables prod
+  lacks, whether `app/` differs from dev), asks, requests, and waits up to
+  five minutes for the candidate to be tagged on dev (`X.Y.Z-rc.N.<id>`).
+  It does not touch production, and the release then awaits review.
+  - An App has one release in progress. While a release is under review,
+    the command without a version, or with the same version, adds a
+    candidate to it. Another version is refused: add a candidate, or discard
+    the release first. While a release is being promoted, it refuses.
+  - The version is semver without `v`, higher than the last deployed
+    release. A deployed version is refused; a `failed` or `discarded` one
+    can be requested again, which adds a candidate to it. Without a version
+    and with no release under review, it suggests the next patch in a
+    terminal and fails elsewhere.
+  - `--notes` is the candidate's note, like a commit message.
+    `--release-notes` is the release's note, like a pull request
+    description; it appears in `CHANGELOG.md`. A new release without
+    `--release-notes` takes `--notes`; adding a candidate changes the
+    release notes only with `--release-notes`.
   - `--dry-run` prints the summary and requests nothing; `--yes` skips the
     question; `--json` needs one of them and prints one JSON object
-    (`preflight`, `preflightError`, `localChanges`, `release`, `copy`,
-    `followError`, `pulled`).
-  - The pull never stops on a question: a local change it would overwrite or
-    remove is kept and reported — run `fcode pull` in `app/` to choose.
-  - Exit `1` when the copy gave up (`failed`), when the command stopped
-    following the copy on a dashboard error, or on any refusal, including
-    answering no at the prompt (`Release not requested.`); exit `0` when the
-    copy is done or still running.
+    (`action` `opened` or `added`, `preflight`, `preflightError`,
+    `localChanges`, `release`, `candidate` with its tag, `tag` with the
+    tagging status `tagged`, `running` or `failed`, `reviewUrl`,
+    `followError`).
+  - On success it prints the candidate tag, the review page URL and
+    `fcode run <process> --version <tag>` to try the candidate on dev
+    before promotion. It refreshes `CHANGELOG.md` but does not pull `app/`.
+  - Exit `1` when tagging the candidate failed (run the command again to
+    add a new candidate), when the command stopped following the tag job on
+    a dashboard error, or on any refusal, including answering no at the
+    prompt (`Release not requested.`); exit `0` when the candidate is tagged
+    or still being tagged.
+- **`app:releases:view [version]`** shows a release: status, release notes,
+  candidates newest first (number, tag, requester, note, tagged or failed to
+  tag), whether you can promote it or a second person must, and its review
+  page URL. Without a version, the release in progress, or else the newest.
+  `--json` prints it as the dashboard returns it.
+- **Promotion** happens only on the review page. An operator or a Factorial
+  admin of the team promotes a tagged candidate into prod. The person who
+  requested a candidate cannot promote it (four eyes).
+- **`app:releases:discard [version]`** closes a release without promoting
+  it; without a version, the release in progress. It asks first; `--yes`
+  skips the question, and `--json` prints the discarded release and needs
+  `--yes`. Operators and Factorial admins of the team can discard a release
+  under review or a failed one; the requester of its newest candidate can
+  discard it while it is under review. A release being promoted cannot be
+  discarded. The candidate tags stay on dev, and the version can be
+  requested again.
+- **`app:releases:list`** reads the dashboard live: version, status
+  (`requested` under review, `deploying` being promoted, `deployed`,
+  `failed`, `discarded`), who requested it, dates, and the `stable` one.
+  `deploying (copying)` means the promoted candidate is still being copied
+  into prod. `CHANGELOG.md` in the App folder shows the same releases but
+  only changes on `team:pull` or after a request.
 
 ### `fcode settings:pull` / `settings:push` / `settings:status`
 
