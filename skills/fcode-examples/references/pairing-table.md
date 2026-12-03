@@ -8,7 +8,8 @@ same for any Factorial-to-vendor mapping: accounts to a chart of accounts, tax
 codes, cost centers, wage types, absence codes or positions. Only the two lists
 and the matching rule change. The contract (row shape, suggestions, in-use,
 "not mapped", options) is owned by `fcode-forms` §Pairing tables; this file is
-the code.
+the code. An App on base-app can let the `fcode-settings` module store the pairs
+and build the section from a manifest instead (`references/fcode-settings.md`).
 
 ## Architecture
 
