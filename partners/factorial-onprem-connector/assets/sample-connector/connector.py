@@ -35,18 +35,33 @@ REPLY_SUFFIX = ".reply"
 ACK_SUFFIX = ".ack"
 RESERVED_NAMES = {"manifest.json", "meta.json", "error.json", "reply", "ack"}
 FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
+#: Windows device names: a file named after one, with any extension, opens the device.
+DEVICE_NAME = re.compile(r"^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$", re.IGNORECASE)
 ULID = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")
 MAX_FILES = 1000
 MAX_FILE_SIZE = 2 * 1024**3
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 CHUNK = 1024 * 1024
+#: A ``.tmp-`` entry of the connector older than this is left over from a crash.
+STALE_TMP_SECONDS = 3600
 
 log = logging.getLogger("connector")
 
 
+def allowed_name(name: str) -> bool:
+    """True for a file name the agent accepts in a batch (the rules in SKILL.md)."""
+    return (
+        bool(FILE_NAME.match(name))
+        and name.lower() not in RESERVED_NAMES
+        and not name.endswith(".")
+        and not DEVICE_NAME.match(name.split(".")[0])
+    )
+
+
 class RetryLater(Exception):
     """Raised by an importer when the software is temporarily unavailable: no reply is
-    written, and the batch is tried again at the next scan."""
+    written, and the batch is tried again at the next scan. Later batches wait for it, so
+    they are never applied before it; to unblock them, reply with ``failure_reply``."""
 
 
 @dataclass(frozen=True)
@@ -85,7 +100,10 @@ class SampleImporter(Importer):
     def import_batch(self, batch: PushBatch, resumed: bool) -> bytes:
         lines = ["file;size;sha256;status"]
         for entry in batch.files:
-            size, digest = sha256_file(batch.path / entry["name"])
+            name = entry["name"]
+            if not allowed_name(name):
+                raise ValueError(f"the manifest lists {name!r}, which is not a plain file name")
+            size, digest = sha256_file(batch.path / name)
             ok = size == entry["size"] and digest == entry["sha256"]
             lines.append(f"{entry['name']};{size};{digest};{'ok' if ok else 'differs'}")
         return ("\r\n".join(lines) + "\r\n").encode()
@@ -111,11 +129,13 @@ def sha256_file(path: Path) -> tuple[int, str]:
 
 
 def rename(src: Path, dst: Path, attempts: int = 10) -> None:
-    """Renames, retrying briefly while another process (an antivirus, the agent) holds the
-    file open, which makes Windows refuse."""
+    """Renames ``src`` to ``dst`` atomically, replacing a file ``dst`` that exists (``os.rename``
+    refuses that on Windows). Retries briefly while another process (an antivirus, the agent)
+    holds the file open, which makes Windows refuse. A directory is only ever renamed to a new
+    name: Windows refuses to replace one."""
     for attempt in range(attempts):
         try:
-            os.rename(src, dst)
+            os.replace(src, dst)
             return
         except PermissionError:
             if attempt == attempts - 1:
@@ -145,6 +165,9 @@ class Journal:
         return (self.root / kind / key).exists()
 
     def mark(self, kind: str, key: str) -> None:
+        """Records ``key``; recording it again changes nothing."""
+        if self.has(kind, key):
+            return
         directory = self.root / kind
         directory.mkdir(parents=True, exist_ok=True)
         write_atomic(directory, key, b"")
@@ -162,27 +185,40 @@ class Connector:
         self.importer = importer
 
     def start(self) -> None:
-        """Names the connector for Factorial support and the App (optional, recommended)."""
+        """Names the connector for Factorial support and the App (optional, recommended), and
+        removes what a crash left half-written in ``from-connector\\``."""
         info = {"name": CONNECTOR_NAME, "version": CONNECTOR_VERSION}
         write_atomic(self.folder, "connector.json", (json.dumps(info) + "\n").encode())
+        self.remove_stale_tmp()
+
+    def remove_stale_tmp(self, now: Callable[[], float] = time.time) -> None:
+        """Removes the connector's own ``.tmp-`` entries in ``from-connector\\`` (a reply or a
+        pull batch being written) older than ``STALE_TMP_SECONDS``: a crash left them behind.
+        Recent ones may belong to a ``send`` still running."""
+        for entry in _children(self.from_connector):
+            if entry.name.startswith(TMP_PREFIX):
+                self._guard(f"stale entry {entry.name}", lambda: _remove_if_stale(entry, now()))
 
     def scan(self) -> None:
         """Handles everything new: push batches oldest first, then acks, then failures. A
-        problem with one entry is logged and doesn't stop the others."""
+        problem with one entry is logged and doesn't stop the others, except a batch to retry
+        later: the batches after it wait, so none is applied before it."""
         for batch_id in self._entries(self.to_connector, directories=True):
-            self._guard(f"push batch {batch_id}", lambda: self.handle_push(batch_id))
+            if self._guard(f"push batch {batch_id}", lambda: self.handle_push(batch_id)) is False:
+                break
         for name in self._entries(self.to_connector, directories=False, suffix=ACK_SUFFIX):
             self._guard(f"ack {name}", lambda: self.handle_ack(name))
-        for name in sorted(p.name for p in self.failed.iterdir()):
+        for name in sorted(p.name for p in _children(self.failed)):
             if not name.startswith(TMP_PREFIX):
                 self._guard(f"failed entry {name}", lambda: self.handle_failed(name))
 
-    def handle_push(self, batch_id: str) -> None:
-        """Imports a push batch once and replies to it."""
+    def handle_push(self, batch_id: str) -> bool:
+        """Imports a push batch once and replies to it. Returns False when the importer asked to
+        retry later (``RetryLater``), True once the batch has its reply."""
         reply_path = self.from_connector / (batch_id + REPLY_SUFFIX)
         if self.journal.has("replied", batch_id) or reply_path.exists():
             self.journal.mark("replied", batch_id)
-            return
+            return True
         path = self.to_connector / batch_id
         manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
         batch = PushBatch(batch_id, path, manifest)
@@ -197,14 +233,15 @@ class Connector:
         try:
             reply = self.importer.import_batch(batch, resumed)
         except RetryLater as error:
-            log.warning("push batch %s: retrying later: %s", batch_id, error)
-            return
+            log.warning("push batch %s: retrying later, later batches wait: %s", batch_id, error)
+            return False
         except Exception as error:  # noqa: BLE001 - every failure is reported in the reply.
             log.exception("push batch %s: import failed", batch_id)
             reply = self.importer.failure_reply(batch, error)
         write_atomic(self.from_connector, batch_id + REPLY_SUFFIX, reply)
         self.journal.mark("replied", batch_id)
         log.info("push batch %s: replied", batch_id)
+        return True
 
     def handle_ack(self, name: str) -> None:
         """Passes an ack to the importer once, even if the agent writes it again."""
@@ -246,7 +283,7 @@ class Connector:
     def _entries(self, directory: Path, directories: bool, suffix: str = "") -> list[str]:
         """Finished entries of a directory, sorted by name (ULIDs sort by time)."""
         names = []
-        for entry in directory.iterdir():
+        for entry in _children(directory):
             name = entry.name
             if name.startswith(TMP_PREFIX) or entry.is_dir() != directories:
                 continue
@@ -255,11 +292,33 @@ class Connector:
         return sorted(names)
 
     @staticmethod
-    def _guard(what: str, handle: Callable[[], None]) -> None:
+    def _guard(what: str, handle: Callable[[], object]) -> object:
+        """Runs ``handle`` and returns what it returned, or None after logging its error."""
         try:
-            handle()
+            return handle()
         except Exception:  # noqa: BLE001 - one bad entry must not stop the scan.
             log.exception("could not handle %s", what)
+            return None
+
+
+def _remove_if_stale(entry: Path, now: float) -> None:
+    """Removes a file or folder last changed more than ``STALE_TMP_SECONDS`` before ``now``."""
+    if now - entry.lstat().st_mtime < STALE_TMP_SECONDS:
+        return
+    log.warning("removing %s, left over from a crash", entry.name)
+    if entry.is_dir() and not entry.is_symlink():
+        shutil.rmtree(entry)
+    else:
+        entry.unlink()
+
+
+def _children(directory: Path) -> list[Path]:
+    """The entries of one of the agent's directories; none while the agent has not created it
+    yet (the connector may start first)."""
+    try:
+        return list(directory.iterdir())
+    except FileNotFoundError:
+        return []
 
 
 def check_pull_files(paths: list[Path]) -> list[Path]:
@@ -269,7 +328,7 @@ def check_pull_files(paths: list[Path]) -> list[Path]:
     seen: set[str] = set()
     for path in paths:
         name = path.name
-        if not FILE_NAME.match(name) or name.lower() in RESERVED_NAMES:
+        if not allowed_name(name):
             raise ValueError(f"{name!r} is not an allowed file name")
         if name.lower() in seen:
             raise ValueError(f"two files are named {name!r} (ignoring case)")
@@ -285,8 +344,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--state",
         type=Path,
-        default=Path("connector-state"),
-        help="where the connector records what it handled (not in --folder)",
+        required=True,
+        help="absolute path where the connector records what it handled, outside --folder "
+        "(a service starts in C:\\Windows\\System32, so a relative path would land there)",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="watch the folder")
@@ -297,13 +357,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+    if not args.state.is_absolute():
+        parser.error("--state must be an absolute path")
     connector = Connector(args.folder, args.state, SampleImporter())
     if args.command == "send":
         print(connector.send(args.files))
         return 0
     connector.start()
     while True:
-        connector.scan()
+        try:
+            connector.scan()
+        except OSError:
+            log.exception("scan failed (is the folder reachable?); retrying at the next scan")
+            if args.once:
+                return 1
         if args.once:
             return 0
         time.sleep(args.interval)
