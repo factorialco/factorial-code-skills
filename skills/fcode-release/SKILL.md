@@ -33,19 +33,12 @@ The tag job runs in the background and retries on its own when the platform
 fails. When it gives up, the candidate stays untagged and can never be
 promoted: request the version again to add a new candidate.
 
-**Promotion** is a separate step, done from the review page by a second
-person: an operator or a Factorial admin of the App's team. Four eyes: the
-person who requested a candidate cannot promote that candidate, operators
-included. Promoting turns the release `deploying` and copies the candidate's
-tag into `prod-…` (created on the App's first release), deleting from prod
-what the candidate lacks, and tags prod with `X`. Then the release turns
-`deployed`, or `failed` when the copy gives up. Who does what: `fcode-ama`.
-
-Release statuses: `requested` (under review), `deploying` (being promoted),
-`deployed`, `failed`, `discarded`. A `failed` release can be promoted again
-(`deploying`), or requested again with the same version, which adds a
-candidate (`requested`), or discarded. A `failed` release is not in
-progress: it does not block a request for another version.
+**Promotion** is a separate step on the review page: a second person
+copies one tagged candidate into `prod-…`, and the requester of a candidate
+cannot promote it. Release statuses: `requested` (under review),
+`deploying` (being promoted), `deployed`, `failed`, `discarded`. The
+lifecycle, the copy, and who may promote or discard: `fcode-ama`
+(`references/journey.md` §8).
 
 Gate every release with `fcode-code-validation` — see the procedure.
 
@@ -94,7 +87,8 @@ Gate every release with `fcode-code-validation` — see the procedure.
   same version, adds a candidate to it. Another version is refused: add a
   candidate, or discard the release with `fcode app:releases:discard` and
   then request the other version. While a release is `deploying`, every
-  request is refused: wait for the promotion to finish.
+  request is refused: wait for the promotion to finish. A `failed` release
+  is not in progress and blocks nothing.
 - **`--notes` against `--release-notes`.** `--notes` is the candidate's note,
   like a commit message. `--release-notes` is the release's note, like a pull
   request description; it appears in `CHANGELOG.md`. When the request opens
@@ -104,7 +98,9 @@ Gate every release with `fcode-code-validation` — see the procedure.
 - **Versions are semver, without `v`,** and higher than the last deployed
   release (`1.4.0`). A deployed version is refused. A `failed`
   or `discarded` version can be requested again, which adds a candidate to
-  it, while it is still higher than the last deployed release.
+  it, while it is still higher than the last deployed release. Without a
+  version and with no release under review, the command suggests the next
+  patch in a terminal and fails elsewhere.
 - **Always confirm before requesting.** Summarize what promoting the
   candidate would change in prod (the deletions and the missing variables)
   and wait for an explicit yes — prod code serves live installations. Also
@@ -131,15 +127,13 @@ Gate every release with `fcode-code-validation` — see the procedure.
    `view` shows the release in progress, or else the newest one: its status,
    release notes, candidates newest first (number, tag, requester, note,
    tagged or failed to tag), whether the user can promote it or a second
-   person must, and its review page.
-   - A release under review (`requested`): the request adds a candidate to
-     it. Omit the version, or give the same one. To release another version
-     instead, discard it first (step 8).
-   - A release `deploying`: stop. It is being promoted; wait for it.
-   - No release in progress: pick the version, the next one above every
-     release listed, as the user wants it (patch, minor or major), or the
-     version of a `failed` or `discarded` release, while it is still higher
-     than the last deployed release.
+   person must, and its review page. `list` reads the dashboard live:
+   `deploying (copying)` means a promoted candidate is still being copied
+   into prod. `CHANGELOG.md` shows the same releases but only changes on
+   `fcode team:pull` or after a request.
+   With a release in progress, follow the gotcha "One release in progress
+   per App". Otherwise pick the version as the user wants it (patch, minor
+   or major), within the gotcha "Versions are semver".
 4. **Preview:**
 
    ```sh
@@ -200,16 +194,15 @@ Gate every release with `fcode-code-validation` — see the procedure.
    set there. Tell the user:
    - to try the candidate on dev before promotion with
      `fcode run <process> --version <tag>`;
-   - that nothing is in production yet: a second person, an operator or a
-     Factorial admin of the team, promotes a candidate from the review page.
-     The requester of a candidate cannot promote it;
+   - that nothing is in production yet: a second person promotes a
+     candidate from the review page, never its requester (`fcode-ama`);
    - to fix problems by pushing to dev and running
      `fcode app:releases:request` again, which adds the next candidate.
 
    After promotion, installations pinned to the `stable` alias get the
    release when it becomes stable: only the App's first deployed release
    does so on its own; a later one reaches them when an operator or a team
-   admin moves `stable` to it (`fcode-ama`). Installations that follow the
+   admin moves `stable` to it. Installations that follow the
    prod workspace live, rather than `stable`, run the promoted code as soon
    as the copy ends.
 8. **Discard, when asked.** To close a release without promoting it:
@@ -219,18 +212,14 @@ Gate every release with `fcode-code-validation` — see the procedure.
    ```
 
    Without a version it discards the release in progress. Confirm with the
-   user first. `--json` prints the discarded release and needs `--yes`.
-   Operators and the Factorial admins of the team can discard a release under
-   review or a failed one. The person who requested its newest candidate can
-   discard it while it is under review. A release being promoted cannot be
-   discarded. The candidate tags stay on dev, and the version can be
-   requested again.
+   user first. `--json` prints the discarded release and needs `--yes`. The
+   candidate tags stay on dev, and the version can be requested again. Who
+   may discard which release: `fcode-ama` (`references/journey.md` §8).
 
 ## Errors
 
-- **`Release X is under review, so Y cannot be requested`**: add a candidate
-  to `X` (`fcode app:releases:request`), or discard it and request `Y`
-  (step 3).
+- **`Release X is under review, so Y cannot be requested`**: see the gotcha
+  "One release in progress per App".
 - **`Release X is being promoted into production`**: wait for the
   promotion; `fcode app:releases:view` shows it.
 - **`Version X is not higher than Y`** or **`Release X is already
@@ -245,6 +234,5 @@ Gate every release with `fcode-code-validation` — see the procedure.
 - **`Release X cannot be requested`** after a summary that names parents not
   pinned to `stable`: pin each parent of dev that publishes `stable` to it,
   as the summary says, then request again.
-- **`Release X not discarded: …`**: the user may not discard it. Ask an
-  operator or a Factorial admin of the team to discard it from the review
-  page.
+- **`Release X not discarded: …`**: the user may not discard it; the
+  message says who can.

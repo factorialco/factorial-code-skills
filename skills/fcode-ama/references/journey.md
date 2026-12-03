@@ -258,16 +258,13 @@ Requesting a release does not touch production. It records the release
 that candidate, `X.Y.Z-rc.N.<id>` (a **workspace version** of every
 process, module, and i18n file, as written). The tag job retries on its
 own; when it gives up, the candidate stays untagged and can never be
-promoted. The CLI ends with the candidate tag, the review page URL, and
-`fcode run <process> --version <tag>` to try the candidate on dev before
-promotion.
+promoted. Try a candidate on dev with `fcode run <process> --version <tag>`
+before promotion.
 
-While the release is under review, `fcode app:releases:request` without a
-version, or with the same version, adds the next candidate to it: push the
-fixes to dev, then request again. Another version is refused until the
-release is promoted or discarded. `--notes` is the candidate's note;
-`--release-notes` is the release's note in `CHANGELOG.md`.
-`fcode app:releases:view` shows the release and its candidates.
+While the release is under review, a new request of the same version adds
+the next candidate to it: push the fixes to dev, then request again.
+Another version is refused until the release is promoted or discarded. The
+commands, their flags and messages: `fcode-release`.
 
 The release is reviewed on its review page in the dashboard — best
 practices, correct use of the Factorial Code templates (not reinventing

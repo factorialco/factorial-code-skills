@@ -120,44 +120,27 @@ instead — see the routing table in `SKILL.md`.
   `variables.local.env`, never commit or log it (procedure in `fcode-cli`).
 ## Releases
 
+Release rules (lifecycle, who promotes or discards, four eyes) are in
+`journey.md` §8; the commands are in `fcode-release`.
+
 - **"Version must be greater than the latest deployed release."** Releases
-  are strict semver, always increasing. A **failed** or **discarded**
-  release's version can be requested again; a deployed one cannot.
-- **"Another release is in progress."** An App has one release in progress
-  at a time. While it is under review, `fcode app:releases:request` without
-  a version, or with the same version, adds a candidate to it; another
-  version is refused. To release another version, discard the one under
-  review first (`fcode app:releases:discard`). While it is being promoted,
-  wait for it to finish.
+  are strict semver, always increasing; only a deployed version is taken.
+- **"Another release is in progress."** One release per App is under review
+  or being promoted. Add a candidate to it with `fcode app:releases:request`,
+  or discard it first to request another version.
 - **"I can't request a release."** The app must be `active` or `published`;
   suspended/archived apps can't release.
+- **"I requested a release but production did not change."** A request only
+  tags a candidate on dev; a second person promotes it from the review page.
 - **"The reviewer asked for changes."** Push the fixes to dev and run
-  `fcode app:releases:request` again: it adds the next candidate to the
-  release under review. The review criteria are in `journey.md` §8.
-- **"I requested a release but production did not change."** A request
-  only tags a candidate on dev; the release awaits review. Try the candidate
-  on dev with `fcode run <process> --version <tag>`, then have a second
-  person promote it from the review page.
-- **"Who promotes my release to production?"** Nobody pushes it: a request
-  (open to any member) tags a candidate on dev. Promoting a candidate into
-  the prod workspace takes a **Factorial admin of the app's owning team** or
-  an **operator**, from the release's review page. The requester of a
-  candidate cannot promote it (four eyes). See `journey.md` §8 and
-  `/docs/building-apps/permissions`.
-- **"Tagging the candidate failed."** The tag job on dev retried and gave
-  up; `fcode app:releases:view` shows the candidate as failed to tag. Fix
-  the cause and run `fcode app:releases:request` again to add a new
-  candidate (`fcode-release`).
-- **"My release failed."** The copy of the promoted candidate into prod
-  retried and gave up; the release's error says why (on the review page, or
-  in `error` from `fcode app:releases:list --json`). Fix the cause, then
-  promote it again, or request the same version again to add a candidate,
-  while it is still higher than the last deployed release
-  (`fcode-release`).
-- **"I can't discard the release."** Operators and the Factorial admins of
-  the team discard a release under review or a failed one. The requester of
-  the newest candidate can discard it only while it is under review. A
-  release being promoted cannot be discarded.
+  `fcode app:releases:request` again: it adds the next candidate.
+- **"Tagging the candidate failed."** Fix the cause and run
+  `fcode app:releases:request` again to add a new candidate.
+- **"My release failed."** The copy of the promoted candidate into prod gave
+  up; the error is on the review page and in `error` from
+  `fcode app:releases:list --json`. Fix the cause, then promote it again.
+- **"I can't promote or discard the release."** Check who may in
+  `journey.md` §8; the requester of a candidate never promotes it.
 - **"I edited the base app but the workspace inheriting it still runs the old
   code."** / **"A process I just added to the base app isn't visible in the
   child."** The parent link is pinned to one of the base app's versions, so the
