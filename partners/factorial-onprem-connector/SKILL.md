@@ -76,7 +76,10 @@ The exact file shapes (manifest, `error.json`, `connector.json`) and error codes
 5. **File names** are plain names: letters, digits, `.`, `_` and `-`, starting with a
    letter or digit, at most 200 characters, no folders. `manifest.json`, `meta.json`,
    `error.json`, `reply` and `ack` are reserved in any case, and two names in one batch
-   may not differ only by case. A batch has 1 to 1000 files of at most 2 GiB each.
+   may not differ only by case. Windows device names (`CON`, `PRN`, `AUX`, `NUL`,
+   `COM0`–`COM9`, `LPT0`–`LPT9`, in any case and with any extension, like `nul` or
+   `COM1.txt`) and names ending in `.` are refused too. A batch has 1 to 1000 files of at
+   most 2 GiB each.
 6. **Be idempotent.** Delivery is at least once, and your connector can crash between
    any two steps. Keep your own record of what you handled, keyed by batch id, outside
    the agent folder, and make imports safe to run twice for the same batch.
@@ -102,7 +105,9 @@ holding `manifest.json` and the files it lists:
 ```
 
 1. Handle batches **in batch id order** (oldest first): ULIDs sort by creation time, so
-   a later batch can rely on an earlier one having been applied.
+   a later batch can rely on an earlier one having been applied. When one can't be
+   imported yet (the software is busy), leave the later ones waiting too; if it stays
+   stuck, reply with the failure to close it.
 2. Read `manifest.json` and use its `files` list; it is what the App sent. The agent has
    already checked every size and SHA-256, so checking again is optional.
 3. **Stream** files: they can be up to 2 GiB. Never load a whole file into memory just
@@ -132,9 +137,9 @@ from-connector\01JD8Z6Q4G3V7M2K9P0R5T1XWE.reply        then rename it
   say".
 - **Reply also when the import failed**: say so in the reply. The App can only react to
   failures it hears about. A batch you never reply to stays open.
-- A second reply for the same batch, or a reply for a batch that isn't in
-  `to-connector\`, is moved to `failed\<batch_id>.reply-<time>\` with an `error.json`
-  (`invalid_batch`). It is not delivered.
+- A second reply with different content for the same batch, or a reply for a batch
+  that isn't in `to-connector\`, is moved to `failed\<batch_id>.reply-<time>\` with an
+  `error.json` (`invalid_batch`). It is not delivered.
 
 ## Sending a pull batch
 
@@ -245,5 +250,9 @@ is agreed between you and the App's author. Settle and write down:
   upload half a batch. Always build it under `.tmp-` and rename the folder.
 - Windows renames fail while another process holds the file open: close every handle
   before renaming, and retry briefly on a sharing violation.
+- On Windows a plain rename refuses to replace a file that exists (Python's `os.rename`
+  raises `FileExistsError`). Rewriting your own files (`connector.json`, your records)
+  needs a replacing rename: `os.replace` in Python, `MoveFileEx` with
+  `MOVEFILE_REPLACE_EXISTING` elsewhere.
 - File names are case-insensitive on Windows: `Payroll.csv` and `payroll.csv` are the
   same file.
