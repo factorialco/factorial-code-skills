@@ -44,9 +44,11 @@ them to validate content.
   Factorial Code for the gateway's address and a short-lived token
   (`fcode.onPremAgentAccess()`, renewed as needed). There is nothing to
   configure and no variable to read. A `dev-` workspace has no installation, so
-  it has no gateway: code calling the SDK there gets a config error
-  (`FcodeOnPremAgentConfigError`) — handle it where a page should still render
-  (see the base's `agentStepsToSkip`).
+  it has no gateway: the SDK throws `FcodeOnPremAgentConfigError` there. It
+  throws the same error when an installation can't get access right now (an
+  outage), so never read it as "no gateway": where a page should still render,
+  skip the SDK when `fcode.team.slug` doesn't start with `deploy-`, as the
+  base's `readInstances()` / `read_instances()` does.
 
 ## The SDK
 
@@ -66,25 +68,31 @@ from fcode_sdk.onprem_agent import onprem_agent  # or FcodeOnPremAgent
 | `openFile(batchId, name)` / `readFile(...)` | A pull batch's file. Prefer the stream: files go up to 2 GiB. |
 | `ack(batchId, content?)` | Acks a pull batch once (any content, possibly empty). Same content again is fine; different content is a conflict. |
 | `status()` | `{ instances: [...] }`: status, scope, version, last heartbeat and sync, pending batches, connector. |
-| `createEnrolmentToken({ createdByEmail, scope? })` | Single-use token (24 h) plus `installerUrl` and `itChecklistUrl`. The email becomes the install owner who gets alert emails. |
+| `createEnrolmentToken({ createdByEmail, scope? })` | Single-use token (24 h) plus `installerUrl` and `itChecklistUrl`. The email becomes the installation's one alert contact, for every agent, replacing the previous one. |
 | `revokeInstance(instanceId)` | Stops an agent for good; it needs a new token to come back. |
 | `onReply` / `onBatch` / `onStatus`, `handleEvent(parameters)` | Event handling, below. |
 
 Python mirrors every call in snake_case (`read_reply`, `open_file`,
-`create_enrolment_token`, `handle_event`, `on_batch`, …).
+`create_enrolment_token`, `handle_event`, `on_batch`, …). Its data stays in
+wire shape, snake_case keys: `status()` instances (`instance_id`,
+`last_heartbeat_at`, `pending_batches`) and event `data` (`batch_id`,
+`instance_id`). Its handlers are plain functions, not `async def`.
 
 Compression is the SDK's business: uploads go gzipped, downloads come back as
 the original bytes. Sizes and SHA-256 are always of the original bytes.
 
-Limits per batch: 1 to 1000 files, 2 GiB each. Names are plain file names;
-`manifest.json`, `meta.json`, `error.json`, `reply` and `ack` are reserved, and
-two names differing only in case are refused (Windows folders).
+Limits per batch: 1 to 1000 files, 2 GiB each (an ack too). Names are plain file
+names; `manifest.json`, `meta.json`, `error.json`, `reply` and `ack` are reserved,
+and Windows refuses or mangles a few more, so they are refused too: two names
+differing only in case, names ending in `.`, and device names in any case and
+with any extension (`CON`, `PRN`, `AUX`, `NUL`, `COM0`–`COM9`, `LPT0`–`LPT9`:
+`nul`, `COM1.txt`).
 
 ## Receiving events: `onprem-agent-events`
 
-Every installation workspace needs a process with the reserved slug
-**`onprem-agent-events`**. Factorial runs it once per event, with the event as
-its parameters. The gateway never calls the App directly: it posts the event to
+Every installation workspace needs a process with the slug Factorial invokes,
+**`onprem-agent-events`** (a fixed name, not one of the lifecycle slugs).
+Factorial runs it once per event, with the event as its parameters. The gateway never calls the App directly: it posts the event to
 Factorial, which invokes the process as a **backend** Factorial Action, as a
 system actor. So the process is exposed to backend calls, waits for the result,
 and has **no webhook**:
@@ -97,7 +105,9 @@ and has **no webhook**:
 }
 ```
 
-(The `factorial` block itself is owned by `fcode-factorial-actions`.)
+(The `factorial` block itself is owned by `fcode-factorial-actions`.) Keep
+`awaitResult: true`: with `false`, Factorial answers `queued` at once, the event
+counts as delivered even when a handler throws, and it is never retried.
 
 ```js
 // processes/onprem-agent-events/index.js
@@ -117,7 +127,7 @@ onPremAgent.onBatch(async ({ batchId, files, scope, instanceId }) => {
 });
 
 onPremAgent.onStatus(async ({ instanceId, status }) => {
-  // online / offline / paused / revoked transitions
+  // status is the instance as status() lists it; status.status is online, offline, …
 });
 
 async function main() {
@@ -126,21 +136,47 @@ async function main() {
 module.exports = { main };
 ```
 
-| Event | `data` (camelCase in the SDK) |
+```python
+# processes/onprem-agent-events/main.py
+from fcode_sdk.onprem_agent import onprem_agent
+
+
+@onprem_agent.on_reply
+def on_reply(data, event):
+    text = onprem_agent.read_reply(data["batch_id"]).decode("utf-8")
+    # record the outcome of what you pushed
+
+
+@onprem_agent.on_batch
+def on_batch(data, event):
+    for file in data["files"]:
+        with onprem_agent.open_file(data["batch_id"], file["name"]) as stream:
+            pass  # import it, never whole in memory
+    return "ok"  # returned content (or "") is sent as the batch's ack
+
+
+def main():
+    return onprem_agent.handle_event(fcode.context.parameters)
+```
+
+| Event | `data`: JS (camelCase) / Python (snake_case, as on the wire) |
 |---|---|
-| `agent.reply` | `{ batchId, instanceId, scope, reply: { size, sha256 } }` — the connector replied to a push batch, now closed |
-| `agent.batch` | `{ batchId, instanceId, scope, files: [{ name, size, sha256 }] }` — a pull batch from the machine |
-| `agent.status` | `{ instanceId, status }` |
+| `agent.reply` | `{ batchId, instanceId, scope, reply: { size, sha256 } }` / `batch_id`, `instance_id` — the connector replied to a push batch, now closed |
+| `agent.batch` | `{ batchId, instanceId, scope, files: [{ name, size, sha256 }] }` / `batch_id`, `instance_id` — a pull batch from the machine |
+| `agent.status` | `{ instanceId, status }` / `instance_id` — `status` is the instance as `status()` lists it |
 
 Rules:
 
 - **At least once.** An event can arrive again (after a timeout, a restart).
-  Make handlers idempotent: key what you record by `event.id` (second handler
-  argument) or `batchId`.
+  Make handlers idempotent: key what you record by the event id (second handler
+  argument) or the batch id.
 - **A thrown error is retried** (10 s doubling to 1 h, for 48 h), and so is a
   run that exceeds the synchronous budget (about 50 s). Keep handlers short:
   import what fits, and hand long work to another process or a scheduled run.
   A pull batch counts as delivered only when its event succeeded.
+- **One ack per pull batch.** Every `onBatch` handler runs, and at most one may
+  return ack content: if two do, the event fails with `multiple_acks` and no ack
+  is sent.
 - Events carry only metadata. Read contents through the SDK, as streams.
 - Unknown event types return `{ handled: false }`: don't throw on them.
 
@@ -178,9 +214,12 @@ async function main() {
 }
 ```
 
-The base module also exports `agentConnectionMessage()` (markdown saying
-whether the agent is connected, for the message that ends the flow). An App
-with scopes creates its scoped tokens in its own setup step instead.
+(`skipSteps` is the flow's own mechanism: see `fcode-forms`, `references/multi-step.md`.) Python:
+`fcode.import_module("onprem-agent-setup").agent_steps_to_skip()`. The base
+module also exports `agentConnectionMessage()` / `agent_connection_message()`
+(markdown saying whether the agent is connected, for the message that ends the
+flow). An App with scopes creates its scoped tokens in its own setup step
+instead.
 
 ## Gotchas
 

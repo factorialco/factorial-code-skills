@@ -3,14 +3,16 @@ need no agent: ``python -m unittest`` in this directory."""
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
+import os
 import tempfile
 import time
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 import connector
 from connector import (
@@ -20,8 +22,26 @@ from connector import (
     PushBatch,
     RetryLater,
     SampleImporter,
+    main,
     new_ulid,
 )
+
+
+@contextlib.contextmanager
+def windows_rename():
+    """``os.rename`` as on Windows, where it refuses to replace an existing target, so tests on
+    any OS catch code that relies on rename overwriting."""
+    real_rename = os.rename
+
+    def rename(src, dst):
+        if os.path.exists(dst):
+            raise FileExistsError(
+                f"[WinError 183] Cannot create a file when that file already exists: {dst!r}"
+            )
+        real_rename(src, dst)
+
+    with mock.patch.object(connector.os, "rename", rename):
+        yield
 
 
 class FakeAgent:
@@ -86,11 +106,13 @@ class RecordingImporter(SampleImporter):
         self.imported: list[tuple[str, bool]] = []
         self.acks: list[tuple[str, bytes]] = []
         self.fail_with: Exception | None = None
+        self.fail_for: dict[str, Exception] = {}
 
     def import_batch(self, batch: PushBatch, resumed: bool) -> bytes:
         self.imported.append((batch.batch_id, resumed))
-        if self.fail_with is not None:
-            raise self.fail_with
+        error = self.fail_for.get(batch.batch_id, self.fail_with)
+        if error is not None:
+            raise error
         return super().import_batch(batch, resumed)
 
     def on_ack(self, batch_id: str, content: bytes) -> None:
@@ -122,6 +144,50 @@ class ConnectorTest(unittest.TestCase):
         info = json.loads((self.agent.folder / "connector.json").read_text())
         self.assertEqual(info, {"name": "Sample connector", "version": "1.0.0"})
         self.assertFalse(list(self.agent.folder.glob(".tmp-*")))
+
+    def test_restarts_on_windows_rewriting_connector_json(self):
+        with windows_rename():
+            self.connector.start()
+            self.connector.start()
+        info = json.loads((self.agent.folder / "connector.json").read_text())
+        self.assertEqual(info, {"name": "Sample connector", "version": "1.0.0"})
+        self.assertFalse(list(self.agent.folder.glob(".tmp-*")))
+
+    def test_a_crashed_import_is_resumed_on_windows(self):
+        batch_id = self.agent.push({"a.csv": b"1"})
+        self.connector.journal.mark("started", batch_id)
+        with windows_rename():
+            self.connector.scan()
+        self.assertEqual(self.importer.imported, [(batch_id, True)])
+        self.assertEqual(self.from_connector(), [f"{batch_id}.reply"])
+        self.assertNotIn(f"could not handle push batch {batch_id}", self.logs)
+
+    def test_a_batch_retried_later_is_imported_on_windows(self):
+        batch_id = self.agent.push({"a.csv": b"1"})
+        self.importer.fail_with = RetryLater("the payroll database is locked")
+        with windows_rename():
+            self.connector.scan()
+            self.importer.fail_with = None
+            self.connector.scan()
+        self.assertEqual(self.from_connector(), [f"{batch_id}.reply"])
+        self.assertEqual(self.importer.imported, [(batch_id, False), (batch_id, True)])
+
+    def test_a_reply_waiting_for_upload_is_seen_again_without_errors_on_windows(self):
+        batch_id = self.agent.push({"a.csv": b"1"})
+        with windows_rename():
+            self.connector.scan()
+            self.connector.scan()
+        self.assertEqual(self.importer.imported, [(batch_id, False)])
+        self.assertFalse([r for r in self.logs if r.startswith("could not handle")])
+
+    def test_a_failed_import_is_replied_once_on_windows(self):
+        batch_id = self.agent.push({"a.csv": b"1"})
+        self.importer.fail_with = ValueError("employee 7 unknown")
+        with windows_rename():
+            self.connector.scan()
+            self.connector.scan()
+        self.assertEqual(self.importer.imported, [(batch_id, False)])
+        self.assertEqual(self.from_connector(), [f"{batch_id}.reply"])
 
     def test_replies_to_a_push_batch(self):
         batch_id = self.agent.push({"payroll.csv": b"a;b\r\n", "payslips.zip": b"\x00\x01"})
@@ -192,6 +258,54 @@ class ConnectorTest(unittest.TestCase):
         self.connector.scan()
         self.assertEqual(self.importer.imported, [(batch_id, True)])
 
+    def test_a_batch_retried_later_holds_back_the_later_ones(self):
+        first, second = "01KA0000000000000000000001", "01KA0000000000000000000002"
+        for batch_id in (first, second):
+            self.agent.push({"a.csv": b"1"}, batch_id=batch_id)
+        self.importer.fail_for[first] = RetryLater("the payroll database is locked")
+        self.connector.scan()
+        self.assertEqual(self.importer.imported, [(first, False)])
+        self.assertEqual(self.from_connector(), [])
+        del self.importer.fail_for[first]
+        self.connector.scan()
+        self.assertEqual([b for b, _ in self.importer.imported], [first, first, second])
+        self.assertEqual(self.from_connector(), [f"{first}.reply", f"{second}.reply"])
+
+    def test_scans_before_the_agent_created_its_folders(self):
+        for sub in ("to-connector", "failed", "from-connector"):
+            (self.agent.folder / sub).rmdir()
+        self.connector.scan()
+        self.connector.start()
+        self.assertEqual(self.importer.imported, [])
+
+    def test_a_manifest_naming_a_path_gets_a_failure_reply(self):
+        batch_id = self.agent.push({"a.csv": b"1"})
+        manifest_path = self.agent.folder / "to-connector" / batch_id / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["files"][0]["name"] = "../../connector.json"
+        manifest_path.write_text(json.dumps(manifest))
+        self.connector.scan()
+        reply = self.agent.upload_reply(batch_id).decode()
+        self.assertTrue(reply.startswith("error;ValueError:"), reply)
+        self.assertIn("not a plain file name", reply)
+
+    def test_start_removes_what_a_crash_left_half_written(self):
+        from_connector = self.agent.folder / "from-connector"
+        old_batch, old_reply = (
+            from_connector / f".tmp-{new_ulid()}",
+            from_connector / ".tmp-x.reply",
+        )
+        old_batch.mkdir()
+        (old_batch / "a.csv").write_bytes(b"1")
+        old_reply.write_bytes(b"half")
+        fresh = from_connector / f".tmp-{new_ulid()}"
+        fresh.mkdir()
+        hours_ago = time.time() - 2 * connector.STALE_TMP_SECONDS
+        for path in (old_batch, old_reply):
+            os.utime(path, (hours_ago, hours_ago))
+        self.connector.start()
+        self.assertEqual(self.from_connector(), [fresh.name])
+
     def test_retry_later_writes_no_reply_and_retries(self):
         batch_id = self.agent.push({"a.csv": b"1"})
         self.importer.fail_with = RetryLater("the payroll database is locked")
@@ -258,6 +372,15 @@ class ConnectorTest(unittest.TestCase):
             self.connector.send(one + other)
         self.assertEqual(self.from_connector(), [])
 
+    def test_refuses_windows_device_names_and_a_trailing_dot(self):
+        # Checked by name before the file is opened, so these never need to exist (on Windows
+        # they can't: "nul" is the null device and "a.csv." loses its dot).
+        for name in ["nul", "CON", "COM1.txt", "lpt9.tar.gz", "Aux.log", "a.csv."]:
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "not an allowed"):
+                connector.check_pull_files([self.agent.folder.parent / name])
+        for name in ["CONSOLE.txt", "COM10", "nulls.csv", "a.csv"]:
+            self.assertTrue(connector.allowed_name(name), name)
+
     def write_sources(self, files: dict[str, bytes], sub: str = "src") -> list[Path]:
         directory = self.agent.folder.parent / sub
         directory.mkdir(exist_ok=True)
@@ -266,6 +389,63 @@ class ConnectorTest(unittest.TestCase):
             (directory / name).write_bytes(data)
             paths.append(directory / name)
         return paths
+
+
+class RenameTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.src, self.dst = self.root / ".tmp-a", self.root / "a"
+        self.src.write_bytes(b"new")
+        self.dst.write_bytes(b"old")
+        sleep = mock.patch.object(connector.time, "sleep")
+        self.sleeps = sleep.start()
+        self.addCleanup(sleep.stop)
+
+    def test_replaces_an_existing_file(self):
+        with windows_rename():
+            connector.rename(self.src, self.dst)
+        self.assertEqual(self.dst.read_bytes(), b"new")
+        self.assertFalse(self.src.exists())
+
+    def test_retries_while_another_process_holds_the_file(self):
+        real_replace, calls = os.replace, []
+
+        def replace(src, dst):
+            calls.append(src)
+            if len(calls) < 3:
+                raise PermissionError("[WinError 32] The process cannot access the file")
+            real_replace(src, dst)
+
+        with mock.patch.object(connector.os, "replace", replace):
+            connector.rename(self.src, self.dst)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(self.dst.read_bytes(), b"new")
+
+    def test_gives_up_after_the_last_attempt(self):
+        refuse = mock.Mock(side_effect=PermissionError("[WinError 32] in use"))
+        with mock.patch.object(connector.os, "replace", refuse), self.assertRaises(PermissionError):
+            connector.rename(self.src, self.dst, attempts=3)
+        self.assertEqual(refuse.call_count, 3)
+        self.assertEqual(self.dst.read_bytes(), b"old")
+
+
+class MainTest(unittest.TestCase):
+    def test_the_state_folder_is_required_and_absolute(self):
+        with mock.patch("sys.stderr"):
+            for argv in (["--folder", "f", "run"], ["--folder", "f", "--state", "rel", "run"]):
+                with self.subTest(argv=argv), self.assertRaises(SystemExit):
+                    main(argv)
+
+    def test_a_scan_that_cannot_read_the_folder_is_logged_not_fatal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = str(Path(tmp, "state").resolve())
+            failing = mock.patch.object(Connector, "scan", side_effect=PermissionError("denied"))
+            with failing, self.assertLogs("connector", logging.ERROR) as logs:
+                code = main(["--folder", tmp, "--state", state, "run", "--once"])
+        self.assertEqual(code, 1)
+        self.assertIn("scan failed", logs.output[0])
 
 
 class UlidTest(unittest.TestCase):

@@ -58,7 +58,9 @@ refused replies.
   20-line generator in the sample connector.
 - File name: `^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$`. Reserved in any case:
   `manifest.json`, `meta.json`, `error.json`, `reply`, `ack`. No two names in a batch
-  equal ignoring case.
+  equal ignoring case. Not ending in `.`, and not a Windows device name: the part before
+  the first `.` may not be `CON`, `PRN`, `AUX`, `NUL`, `COM0`–`COM9` or `LPT0`–`LPT9`, in
+  any case.
 - 1 to 1000 files per batch, each at most 2 GiB (2,147,483,648 bytes). Empty files are
   allowed.
 - Anything whose name starts with `.tmp-` is in progress and ignored by every reader.
