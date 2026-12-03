@@ -280,6 +280,9 @@ progress: a `failed` one does not block a request for another version. **Promoti
 release `deploying` and starts a background copy: it copies the candidate's
 tag into the **prod workspace** (`prod-{appId}`, created on the first
 release), deleting what the candidate lacks, and tags prod with `X.Y.Z`.
+The version is re-checked against the latest deployed one at promotion, not
+only at request: a `failed` or reopened release that sits below a version
+promoted after it is refused, so an older version never reaches production.
 The request dialog and the CLI list those deletions, and the variables prod
 lacks, before you confirm: a release never copies variables or workspace
 settings. The copy retries on its own; when it gives up, the release turns
@@ -290,9 +293,11 @@ failed entities never becomes a candidate.
 **Discarding** closes a release without promoting it
 (`fcode app:releases:discard`, or the review page). Operators and the
 Factorial admins of the team can discard a release under review or a failed
-one. The person who requested its newest candidate can discard it while it
-is under review. The candidate tags stay on dev, and the version can be
-requested again.
+one. The person who **opened** the release — who requested its first
+candidate — can discard it while it is under review; adding a later candidate
+does not grant discard, so a member cannot close someone else's release by
+pushing a candidate onto it. The candidate tags stay on dev, and the version
+can be requested again.
 
 Treat prod's code as read-only: changes belong in dev and reach production
 through a release (shared variables and credentials are still managed

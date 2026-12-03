@@ -138,7 +138,9 @@ Release rules (lifecycle, who promotes or discards, four eyes) are in
   `fcode app:releases:request` again to add a new candidate.
 - **"My release failed."** The copy of the promoted candidate into prod gave
   up; the error is on the review page and in `error` from
-  `fcode app:releases:list --json`. Fix the cause, then promote it again.
+  `fcode app:releases:list --json`. Fix the cause, then promote it again. A
+  failed release below a version deployed after it can no longer be promoted
+  (promotion re-checks the version): request the fix as a higher version.
 - **"I can't promote or discard the release."** Check who may in
   `journey.md` §8; the requester of a candidate never promotes it.
 - **"I edited the base app but the workspace inheriting it still runs the old
