@@ -1,7 +1,9 @@
 # App validation — report template
 
 Write the report to `APP_VALIDATION_REPORT.md` at the root of the cloned
-workspace, overwriting any previous run.
+workspace, overwriting any previous run. When reviewing a candidate tag,
+also write `APP_VALIDATION_REPORT.json` next to it (see *Candidate tag: the
+JSON report*).
 
 ## Authoring rules
 
@@ -25,6 +27,7 @@ workspace, overwriting any previous run.
 |---|---|
 | App | <app name from metadata or the user> |
 | Workspace | `<workspace-slug>` (<dev/deploy/prod>; <fresh clone / pre-existing, in sync / diverged — reviewed local state>) |
+| Candidate | `<tag>` — code read at the tag; metadata, settings, variables and i18n read from live *(only with a candidate tag)* |
 | Language | <JavaScript (Node.js v22) / Python 3.13 / mixed: …> |
 | Reviewed | <YYYY-MM-DD> |
 | Verdict | ❌ **Not ready for promotion** — <N> Blocker(s) *or* ✅ **Ready for promotion** |
@@ -85,3 +88,52 @@ After applying fixes, run the `fcode-code-validation` skill again with
 workspace `<workspace-slug>`; the verdict flips to ✅ only when zero Blockers
 remain.
 ```
+
+## Candidate tag: the JSON report
+
+The platform reads this file, not the Markdown one, so it must parse as
+JSON and follow this shape exactly. Write it on every candidate-tag run,
+including one that fails part-way.
+
+```json
+{
+  "schema_version": 1,
+  "workspace": "dev-…",
+  "tag": "1.2.0-rc.2.ab12cd",
+  "reviewed_at": "2026-12-03T10:15:00Z",
+  "status": "blocked",
+  "error": null,
+  "counts": { "blocker": 1, "warning": 2, "suggestion": 0 },
+  "not_applicable": [
+    { "category": "LIFE", "reason": "no lifecycle" },
+    { "category": "REL", "checks": ["REL-02"], "reason": "candidate tag" }
+  ],
+  "findings": [
+    {
+      "source": "validation-skill",
+      "severity": "Blocker",
+      "code": "SEC-01",
+      "title": "Hardcoded Acme API key",
+      "message": "Never hardcode secrets — use team variables (fcode-core-concepts §Gotchas).",
+      "fix": "Create a sensitive team variable ACME_API_KEY and read it via process.env.ACME_API_KEY at both locations; delete the literal.",
+      "location": ["processes/order-sync/index.js:12", "modules/acme-client/acme-client.js:3"],
+      "read_from": "tag"
+    }
+  ]
+}
+```
+
+- `status` is `blocked` when `counts.blocker` is above zero, even when the
+  review then failed; otherwise `failed` when the review could not finish;
+  otherwise `passed`. When the review could not finish, `error` says why in
+  one sentence, and `counts` and `findings` hold what was found before the
+  failure.
+- `severity` is the catalog's: `Blocker`, `Warning` or `Suggestion`.
+- `source` is always `validation-skill`. `code` is the catalog id.
+- `location` lists the logical paths, as in the Markdown report. Line
+  numbers come from the side `read_from` names: the tag's for code, live
+  for the rest. It may be empty for a workspace-wide finding.
+- `read_from` is `tag`, `live`, or `mixed` when the evidence spans both
+  (`checks.md` lists the checks that read live).
+- `title`, `message` and `fix` are plain text: the same title, rule and fix
+  as the Markdown report.
