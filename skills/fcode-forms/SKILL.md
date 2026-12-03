@@ -588,6 +588,8 @@ as everywhere; `markdown.before/after` for longer copy).
 | `onComplete` | `none` | What the form does once connected (below) |
 | `popup` | `{ "width": 600, "height": 700 }` | Popup size, centred on the page |
 | `closeDelay` | `3000` | Milliseconds the popup stays open after finishing, so the user sees the confirmation |
+| `errorDisplay` | `inline` | How a provider error is shown: `inline` (a line under the button), `callout` (a critical callout) or `none` (the app shows it; only the pop-up-blocked message still renders, as a callout). Invalid value: console warning, falls back to `inline` |
+| `errorTitle` | — | Bold first line of the callout (non-empty string). Alone it implies `callout`; with `inline` or `none` it is ignored with a console warning |
 
 **The three rules that make it work:**
 
@@ -638,8 +640,8 @@ as everywhere; `markdown.before/after` for longer copy).
    the very window it opened — then closes itself. Query parameters: `status`
    (`success`; anything else counts as an error), `value` (becomes the field
    value), `state` (**required**, echoed from the callback parameters), `message`
-   (shown under the button on error), plus any extra parameter an `object` field
-   should receive.
+   (the text shown under the button, or in the callout, on error), plus any
+   extra parameter an `object` field should receive.
 
    Echo `state` on **every** exit, the error ones included. It is what binds the
    outcome to the popup the form opened, and a completion that omits it is
@@ -655,12 +657,28 @@ as everywhere; `markdown.before/after` for longer copy).
 `object` → every parameter except `status` / `message`. Empty until connected,
 so marking the field `required` keeps the form from being submitted before the
 account is connected. Closing the popup early counts as cancelled and re-enables
-the button. An error shows its `message` under the button **and reloads the
-form definition, whatever `onComplete` says**: the callback has run and may have
-consumed the one-time `state` in the authorization URL, so only a fresh
-`preRenderProcess` run can put a working URL behind the button. Typed values and
-the message survive the reload, nothing is submitted, and the user simply
-retries. A reload that fails leaves the form as it was.
+the button. An error shows its `message` (where: **Showing the error** below)
+**and reloads the form definition, whatever `onComplete` says**: the callback
+has run and may have consumed the one-time `state` in the authorization URL, so
+only a fresh `preRenderProcess` run can put a working URL behind the button.
+Typed values and the message survive the reload, nothing is submitted, and the
+user simply retries. A reload that fails leaves the form as it was.
+
+**Showing the error.** By default the error `message` is one line under the
+button. Set `errorDisplay: "callout"` to render it as a critical callout
+(`role="alert"`), with `errorTitle` as its bold first line; `errorTitle` alone
+implies `callout`. Title and message are plain text — markdown and HTML stay
+literal. `errorTitle` translates with `fcode.i18n` tokens like any schema text;
+`message` comes from the callback URL, so the completion process translates it
+with `fcode.i18n()` before redirecting. It runs from the provider's redirect and
+does not know the viewer's locale: pass one in `fcode.oauth.start()`'s `data`
+and hand it to the lookup as `{ locale }` (`fcode-i18n`). The pop-up-blocked
+message is always shown and never titled: the inline line under `inline`, a
+title-less callout under `callout` and `none`. With
+`errorDisplay: "none"` the form still reloads on error but the SDK renders and
+announces nothing, so the app must show and announce the error itself. Needs
+`@factorialco/fcode-react-forms` 3.25.0 / `@factorialco/rjsf-f0` 3.11.0; older
+renderers ignore both options and keep the inline line.
 
 **A `default` renders the button connected.** The button is in its connected
 state whenever the field has a value, so a `preRenderProcess` that finds an
