@@ -120,25 +120,29 @@ instead — see the routing table in `SKILL.md`.
   `variables.local.env`, never commit or log it (procedure in `fcode-cli`).
 ## Releases
 
+Release rules (lifecycle, who promotes or discards, four eyes) are in
+`journey.md` §8; the commands are in `fcode-release`.
+
 - **"Version must be greater than the latest deployed release."** Releases
-  are strict semver, always increasing. A **failed** release's version can be
-  requested again once its cause is fixed; any other used version cannot.
-- **"Another release is in progress."** An App has one release `requested` or
-  `deploying` at a time: a Factorial admin of the team or an operator marks it
-  deployed or failed before the next request.
+  are strict semver, always increasing; only a deployed version is taken.
+- **"Another release is in progress."** One release per App is under review
+  or being promoted. Add a candidate to it with `fcode app:releases:request`,
+  or discard it first to request another version.
 - **"I can't request a release."** The app must be `active` or `published`;
   suspended/archived apps can't release.
-- **"My release failed validation."** Fix what the notification lists and
-  request the same version again once the release is marked `failed`; the gate's criteria are in `journey.md` §8.
-- **"Who promotes my release to production?"** Nobody pushes it: requesting
-  a release (open to any member) copies dev into the prod workspace. Marking
-  it deployed takes a **Factorial admin of the app's owning team** or an
-  **operator**. See `journey.md` §8 and `/docs/building-apps/permissions`.
-- **"My release failed."** The copy into prod retried and gave up; the
-  release's error says why (on the App page, or in `error` from
-  `fcode app:releases:list --json`). Fix the cause and request the same version
-  again, while it is still higher than the last deployed release
-  (`fcode-release`).
+- **"I requested a release but production did not change."** A request only
+  tags a candidate on dev; a second person promotes it from the review page.
+- **"The reviewer asked for changes."** Push the fixes to dev and run
+  `fcode app:releases:request` again: it adds the next candidate.
+- **"Tagging the candidate failed."** Fix the cause and run
+  `fcode app:releases:request` again to add a new candidate.
+- **"My release failed."** The copy of the promoted candidate into prod gave
+  up; the error is on the review page and in `error` from
+  `fcode app:releases:list --json`. Fix the cause, then promote it again. A
+  failed release below a version deployed after it can no longer be promoted
+  (promotion re-checks the version): request the fix as a higher version.
+- **"I can't promote or discard the release."** Check who may in
+  `journey.md` §8; the requester of a candidate never promotes it.
 - **"I edited the base app but the workspace inheriting it still runs the old
   code."** / **"A process I just added to the base app isn't visible in the
   child."** The parent link is pinned to one of the base app's versions, so the

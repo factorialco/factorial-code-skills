@@ -241,33 +241,63 @@ Everything exercised here behaves identically in the production marketplace.
 
 ## 8. Release and promotion to production
 
+A release works like a pull request. The release under review is the pull
+request, and each **candidate** is a push to it: a tag of the dev workspace
+in the cloud. A second person promotes one candidate into production.
+
 When development is done, request a **release**: a semver version plus
 release notes, from the app's Production tab (**Request release**) or with
 `fcode app:releases:request` from the App folder (`fcode-release`). Any
 member of the app's team can request one, and an App has one release in
 progress at a time. The platform enforces that the app is live and that the
-version is strictly greater than the latest deployed one and unused (the
-version of a `failed` release can be requested again).
+version is strictly greater than the latest deployed one and not deployed
+already (a `failed` or `discarded` version can be requested again).
 
-The release is then reviewed — best practices, correct use of the Factorial
-Code templates (not reinventing what the base workspaces provide), and
-correct handling of secrets and credentials. The review runs after the copy,
-so the code is already in the prod workspace: it decides whether the release
-is marked `deployed` or `failed`. When it fails, the user is notified of the
-changes required; fix them and request again (the same version, once the
-release is marked `failed`).
+Requesting a release does not touch production. It records the release
+`requested` (under review) and a candidate, and tags the dev workspace as
+that candidate, `X.Y.Z-rc.N.<id>` (a **workspace version** of every
+process, module, and i18n file, as written). The tag job retries on its
+own; when it gives up, the candidate stays untagged and can never be
+promoted. Try a candidate on dev with `fcode run <process> --version <tag>`
+before promotion.
 
-Release lifecycle: `requested → deploying → deployed | failed`. Requesting a
-release starts a background copy: it tags the dev workspace with the version
-(a **workspace version** of every process, module, and i18n file, as
-written), copies that version into the **prod workspace** (`prod-{appId}`,
-created on the first release), deleting what dev no longer has, and tags
-prod. The request dialog and the CLI list those deletions, and the variables
-prod lacks, before you confirm: a release never copies variables or
-workspace settings. The copy retries on its own; when it gives up, the
-release turns `failed` with the error and the same version can be requested
-again. A snapshot containing failed entities never becomes a release: the
-copy retries until it is clean or gives up.
+While the release is under review, a new request of the same version adds
+the next candidate to it: push the fixes to dev, then request again.
+Another version is refused until the release is promoted or discarded. The
+commands, their flags and messages: `fcode-release`.
+
+The release is reviewed on its review page in the dashboard — best
+practices, correct use of the Factorial Code templates (not reinventing
+what the base workspaces provide), and correct handling of secrets and
+credentials. The reviewer either asks for changes, which arrive as a new
+candidate, or promotes a tagged candidate.
+
+Release lifecycle: `requested → deploying → deployed | failed`. A `failed`
+release can go back to `deploying` (promoted again) or to `requested` (its
+version requested again, which adds a candidate). A `requested` or `failed`
+release can be `discarded`. Only a `requested` or `deploying` release is in
+progress: a `failed` one does not block a request for another version. **Promoting** a candidate turns the
+release `deploying` and starts a background copy: it copies the candidate's
+tag into the **prod workspace** (`prod-{appId}`, created on the first
+release), deleting what the candidate lacks, and tags prod with `X.Y.Z`.
+The version is re-checked against the latest deployed one at promotion, not
+only at request: a `failed` or reopened release that sits below a version
+promoted after it is refused, so an older version never reaches production.
+The request dialog and the CLI list those deletions, and the variables prod
+lacks, before you confirm: a release never copies variables or workspace
+settings. The copy retries on its own; when it gives up, the release turns
+`failed` with the error. A failed release can be promoted again or
+discarded, and its version can be requested again. A snapshot containing
+failed entities never becomes a candidate.
+
+**Discarding** closes a release without promoting it
+(`fcode app:releases:discard`, or the review page). Operators and the
+Factorial admins of the team can discard a release under review or a failed
+one. The person who **opened** the release — who requested its first
+candidate — can discard it while it is under review; adding a later candidate
+does not grant discard, so a member cannot close someone else's release by
+pushing a candidate onto it. The candidate tags stay on dev, and the version
+can be requested again.
 
 Treat prod's code as read-only: changes belong in dev and reach production
 through a release (shared variables and credentials are still managed
@@ -278,18 +308,21 @@ there). A deployed release:
   first deployed release becomes stable on its own;
 - on the first success, flips the app to **published**.
 
-### Who marks it deployed
+### Who promotes a release
 
-Nobody pushes code to the prod workspace: the release request copies it.
-Marking the release **deployed** (or **failed**) once the copy is done takes
-one of:
+Nobody pushes code to the prod workspace: promoting a candidate copies it.
+Promoting takes a second person, one of:
 
 - **A Factorial team admin**: a member with a Factorial address holding the
-  admin role on the app's owning development team, from the App detail
-  page's release actions.
+  admin role on the app's owning development team, from the release's
+  review page.
 - **An operator** (the Factorial Code platform team) — the route for
   Partner, Factorial Customer and IC teams and for members holding the
   developer role.
+
+**Four eyes**: the person who requested a candidate cannot promote that
+candidate, operators included. A team whose only Factorial admin requested
+every candidate needs an operator, or another admin, to promote.
 
 Marking a release **stable** — re-pointing what every customer installation
 follows, i.e. rollout or rollback — takes an operator or **any team admin**,
