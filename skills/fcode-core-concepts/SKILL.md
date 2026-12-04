@@ -121,70 +121,22 @@ Resolution is the same for all of them: the workspace first, then its
 **direct** parents in the order they are configured, capped at 5 — so it is
 **not transitive** (a grandparent's resources don't reach a grandchild).
 
-- **Read, call, and import inherited resources freely** — an inherited module
-  imports exactly like an owned one, and a child's code can depend on a parent's
-  process — but they are **read-only where they're inherited**: never modify,
-  delete, or reschedule them, not by editing files, not through the MCP tools.
-  Edit them in the workspace that owns them.
-- **Variables, locales, and dependencies are overridden by redefining locally**:
-  a key in the child's `variables.env`, `i18n/<locale>.yaml`, or
-  `dependencies/package.json` / `requirements.txt` wins over the parent's — key
-  by key, and package by package for dependencies, where the child's specifier
-  *replaces* the parent's because two versions of one package can't be installed
-  side by side. Deleting the override brings the parent's back. Processes and
-  modules have no override — change them in the owner.
-- **Only a parent's *installed* dependencies inherit.** A manifest change the
-  parent saved but hasn't installed doesn't reach its children; once installed,
-  the child picks it up on its next execution, with nothing to install there.
-  A package a parent already provides doesn't need declaring in the child.
-- **Don't re-create a parent's variables in a child.** They already resolve
-  there. This is why a `deploy-{installationId}` workspace carries only the
-  values specific to that customer, while shared defaults and credentials stay
-  in `prod-{appId}` / `base-app`. In the web UI inherited variables carry an
-  inherited badge and offer **Override here**.
-- **Secrets inherit too, and their real values reach the sandbox.** A process in
-  a child workspace reads a parent's secret at execution time. They stay masked
-  everywhere else (`null` over GraphQL, `******` over REST, `********` in the
-  CLI's inherited file), so process code is the only place a value is readable —
-  treat code in a child workspace as trusted with its parents' credentials.
-  Local runs get the placeholder — put real values in `variables.local.env`.
-- **A workspace version never publishes inherited resources** — only owned ones
-  get the tag (see Versioning & aliases).
-- **Seven settings inherit too** — timezone, parameters validation, error
-  handler, `webhookAuth`, primary locale, agent description and Available in
-  Factorial One — each only when the workspace doesn't set (or clear) it
-  itself. So an installation workspace gets its App's webhook auth and error
-  handler without repeating them. States, `null` and `settings.inherited.json`
-  are in `fcode-cli`.
+In short — the full rules, and how a pin works, are in `references/inheritance.md`:
 
-#### Pinning a parent to one of its versions
-
-Each parent link carries an optional **version pin**: a tag, or an alias such as
-`stable`, of one of that parent's workspace versions. Without one the parent
-resolves **live** — its current code, which is the behaviour above. With one,
-that parent contributes **the release, not its working copy**:
-
-- **Only what that version published, with that version's content.** A process
-  or module the parent added after cutting the release is simply not there, and
-  resolution falls through to the next parent as if the pinned one didn't have
-  it. The parent can keep editing — and keep publishing — without moving what
-  the child runs.
-- **An alias pin follows the alias.** Pin a child to `stable` and re-pointing
-  `stable` in the parent moves every child pinned to it, in one operation. This
-  is how a base app rolls a fix out to its installations.
-- **Dependencies follow the pin too** — the child installs the packages the
-  pinned release was cut with, not the ones the parent installs today.
-- **Variables and settings always resolve live**, pin or no pin: they have no
-  versioned form.
-- **The child cannot pick a version of an inherited resource.** The pin decides
-  it. In the web UI an inherited process, module or locale shows its version
-  read-only (the pinned tag, or *Live*) and has no Versions tab; publishing and
-  aliasing a resource belongs to the workspace that owns it.
-
-The pin is set per parent in the web UI (team settings → **Details** → parent
-teams) or in the workspace's `settings.json`; the field reference is in
-`fcode-cli`. Don't add or change a pin unless explicitly asked — it decides
-which release a workspace runs.
+- **Inherited resources are read-only where they're inherited** — read, call and
+  import them freely, but change them in the workspace that owns them.
+- **Variables, locales and dependencies are overridden by redefining them
+  locally**, key by key (package by package); processes and modules have no
+  override. Don't re-create a parent's variables in a child — they already
+  resolve.
+- **Secrets inherit too, and their real values reach the sandbox**; locally they
+  are the `********` placeholder.
+- **Seven workspace settings inherit** (timezone, parameters validation, error
+  handler, `webhookAuth`, primary locale, agent description, Available in
+  Factorial One) unless the workspace sets or clears them.
+- **A parent link can be pinned** to a tag or alias of that parent's workspace
+  versions; then the child gets that release, not the parent's working copy.
+  Don't add or change a pin unless explicitly asked.
 
 On-disk layout, gitignoring, and push/pull behaviour of inherited resources are
 in `fcode-cli`.
@@ -240,62 +192,20 @@ module and locale the team owns** at once — resources inherited through
 **manifest**, so re-creating the same tag after a partial failure only publishes
 what is still missing.
 
-A workspace version snapshots the source exactly as written: imports,
-`fcode.i18n` calls and form schema tokens are never rewritten. What makes a release reproducible is how an **execution at
-that version** (a tag, or an alias such as `stable`) reads them:
+The rules that matter when writing code — detail in `references/versioning.md`:
 
-- The workspace's **own** modules and locales resolve at that version, at every
-  nesting level (a module imported by a module, an `fcode.i18n` call inside a
-  module). A module the version does not contain is looked up in the parents;
-  a locale the version does not contain contributes nothing of its own.
-- **Parent workspaces** keep following their parent-link version pin, or their
-  current content when the link is not pinned. An inherited process run at the
-  executing workspace's version resolves the same way.
-- A form or action schema served at a version resolves its `fcode.i18n` tokens
-  at that version.
-- When the workspace has no version under that tag, only its **own modules and
-  locales** fall back to their current content. A process published on its own
-  under that tag still runs its own snapshot, and parents still follow their
-  pin. Executions without a version read everything live.
-- **Sub-processes do not inherit the version.** `fcode.processes.run("b")` runs
-  `b` live unless the call passes `tag` (`{ tag: "stable" }`). A released
-  process that calls another one without `tag` runs that process's working
-  copy after the next push. Keep passing `tag` to sub-process runs: the
-  "no version" rule is for imports and `fcode.i18n` only.
-
-So **write imports and `fcode.i18n` calls without a version** — your code then
-follows the version it runs at, and a release needs no source change. The
-explicit version argument (`fcode.import("m", "v1")`, `{ version: ... }`) still
-works only so old snapshots keep running; never write it. Inside a module
-imported with an explicit version, its own bare imports and `fcode.i18n` calls
-follow the caller's execution version, not the module's tag.
-
-A **version alias** is a movable pointer to a version. The `stable` alias
-always exists and points at the workspace's stable version. Webhooks, forms and
-schedules accept an alias wherever they accept a tag, so
-moving `stable` to another version re-points the whole workspace in one
-operation — **rollout and rollback are a single alias change**. Always pin
-external consumers (webhook URLs) to `stable`; how in `fcode-cli`.
-
-Two consequences of that model:
-
-- **`fcode push` never affects consumers pinned to `stable`.** Pushing updates
-  the current (unversioned) code; pinned consumers keep running the released
-  version until the alias moves.
-- **Deleting a workspace version cascades** — every owned process, module,
-  locale and dependency version carrying the tag is deleted, together with the
-  aliases, executions, and schedules referencing them.
-- **A version or alias another workspace pins is protected.** Deleting it is
-  rejected, naming the workspaces that would break; they have to unpin first.
-  Re-pointing an alias stays allowed — that is how a release is promoted.
-
-Versions are published and aliases linked from the web UI (team settings →
-**Versions** tab). The CLI equivalents (`fcode settings:versions:*` /
-`settings:aliases:*`) are documented in `fcode-cli` — don't create versions or move
-`stable` unless explicitly asked.
-
-A **version tag** (`v1.0.0`) is unrelated to `metadata.json` `tags` — those are
-process labels (used e.g. for MCP-tool exposure, see `fcode-agent`).
+- **Write imports and `fcode.i18n` calls without a version**: the code then
+  follows the version it runs at. Never write the explicit version argument.
+- **Sub-processes do not inherit the version** — keep passing `tag` to
+  `fcode.processes.run` (`{ tag: "stable" }`).
+- **The `stable` alias always exists**; moving it is rollout and rollback in one
+  operation. Always pin external consumers (webhook URLs) to `stable`.
+- **`fcode push` never affects consumers pinned to `stable`**, and **deleting a
+  workspace version cascades**.
+- Versions are published from the web UI (team settings → **Versions** tab) or
+  `fcode settings:versions:*` (`fcode-cli`) — don't create versions or move
+  `stable` unless explicitly asked.
+- A **version tag** (`v1.0.0`) is unrelated to `metadata.json` `tags`.
 
 ### Plans & limits
 
@@ -384,63 +294,19 @@ A local workspace managed by the `fcode` CLI (see `fcode-cli`):
 ┣ 📜 variables.meta.json   # per-variable isSensitive flags
 ┗ 📂 .fcode
 ```
-
-A whole development team checks out one level up, one folder per App, with the
-workspace above nested inside it — `fcode team:clone` in `fcode-cli`. The
-repository is the team root: commit `.fcode/team.json` and every App folder.
-
-```
-acme-payroll/               # the development team
-┣ 📂 .fcode/team.json       # the team and the Apps cloned into it
-┣ 📂 .claude/skills/        # installed once, symlinked into every App
-┗ 📂 payroll-sync/          # one folder per App — commit it, `app/.fcode/` included
-  ┣ 📜 settings.json        #   the App — name, description (mirror, read-only)
-  ┣ 📜 README.md            #   the App's README (editable, `fcode app:push`)
-  ┣ 📜 MARKETPLACE.md       #   the marketplace listing (editable, `fcode app:push`)
-  ┣ 📜 CHANGELOG.md         #   generated from the App's releases (read-only)
-  ┣ 📂 marketplace/logo.*   #   the App logo (read-only)
-  ┗ 📂 app/                 #   the workspace laid out above
-```
-
-**In git, commit `app/.fcode/`, both `workspace.json` and
-`remote.<hash>.json`.** The remote file is the sync baseline: each resource's
-id and content hash as of the last pull or push. Without it `fcode` doesn't
-recognise the folder, so a fresh clone that lacks it fails every
-`fcode status`/`pull` with "not a Factorial Code workspace". It changes whenever
-a resource changes, and can conflict when two people push around the same time.
-Don't hand-merge it, because the ids decide whether a variable is new or removed
-on the next push. Take either side, then run `fcode pull` in `app/`, which
-rewrites it from the cloud. (`fcode team:pull` does the same for every App, but
-only from the development-team root.) The CLI gitignores what must stay out
-(`variables.local.env`, `datastore.json`, `.env`, inherited files,
-`storage/`). Full workflow: `/docs/building-apps/github/`.
-
-**Check `activeTeam` in `workspace.json` before committing it.** It decides
-where every teammate's `fcode push` goes, and `fcode remote:add` makes the
-remote it adds the active one. Never `fcode remote:add prod-…` in a checkout
-teammates pull: releases are requested, never pushed to prod
-(`fcode-release`). If a checkout was re-pointed anyway, switch back with `fcode remote:set dev-…` (`fcode-cli`)
-before committing, or every teammate who pulls the repository pushes to
-production.
+A whole development team checks out one level up, one folder per App
+(`fcode team:clone`). **In git, commit `app/.fcode/`** — `workspace.json` and
+the `remote.<hash>.json` sync baseline — and **check `activeTeam` in
+`workspace.json` before committing it**: it decides where every teammate's
+`fcode push` goes. The team layout, resolving conflicts in those files, and an
+overview of what `metadata.json` configures (webhook auth modes, the
+`factorial` block, the reserved lifecycle slugs `install`, `settings`,
+`uninstall`, `sync`) are in `references/workspace-git-and-team.md`.
 
 Processes and modules also carry `versions/<tag>/` subfolders (e.g.
 `versions/v1.0.0/`) holding their published version snapshots — see the
 versioning section above. `dependencies/package.json` holds only the inner
 `dependencies` object (e.g. `{ "axios": "^1.6.0" }`).
-
-`metadata.json` is where a process's webhook trigger and its **Factorial
-Action** are configured — edit it and `fcode push`. A webhook is public
-(`authMode: NONE`), inherits the workspace `webhookAuth` from `settings.json`
-(`TEAM`), or carries its own header and team variable (`CUSTOM`). The
-`factorial` block says how Factorial reaches the process: a master switch,
-whether Factorial waits for the result, the policies a user needs, and one
-sub-block per entry point — a button in the Factorial UI (`fcode-ui-triggers`),
-a form (`fcode-forms`), a Factorial One tool with its contract, a backend job
-(`fcode-factorial-actions`). The older `form` and `uiTrigger` keys are legacy
-and kept mirrored with it. Four process slugs are reserved for the app
-lifecycle — `install`, `settings`, `uninstall`, `sync`. Full field reference in
-`fcode-cli`.
-
 ## General rules
 
 - Validate inputs early — check required parameters and types at the start.

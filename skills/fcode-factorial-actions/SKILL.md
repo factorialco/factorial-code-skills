@@ -200,7 +200,7 @@ The rules for lifecycle forms:
   `DESTRUCTIVE` for `uninstall`. The texts are worth most on a form that needs
   judgment, such as a mapping.
   On a multi-process flow One fills in each step as it opens; how to make the
-  steps fillable is in `fcode-forms` (Multi-process flows).
+  steps fillable is in `fcode-forms` (`references/multi-step.md`).
 
 `processes/install/metadata.json` needs nothing lifecycle-specific:
 

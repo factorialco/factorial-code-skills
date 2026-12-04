@@ -1,9 +1,9 @@
 # Factorial Code Forms — advanced
 
 Read this for what you control of a form's look, variables, the server-side
-pre-render, and reacting to user input. Enabling, where forms appear,
-results, multi-step, and file uploads are in `SKILL.md`; translating form text
-is in `fcode-i18n`.
+pre-render, reacting to user input, and code blocks in messages. Enabling,
+where forms appear, results, and file uploads are in `SKILL.md`; multi-step
+forms in `multi-step.md`; translating form text is in `fcode-i18n`.
 
 ## How forms look inside Factorial
 
@@ -21,7 +21,7 @@ theme or script to bring. What you control lives in the schema:
 - **The form's heading** — its root `title` / `description` (or `ui:title` /
   `ui:description` in the root `ui`); `"ui:label": false` there hides it.
 - **Buttons** — `"ui": { "ui:submitButtonOptions": { "submitText": "Save", "variant": "outline" } }`
-  and action buttons (`SKILL.md` "Submit and action buttons").
+  and action buttons (`buttons.md`).
 - **Layout** — steps, as a wizard or tabs, in a strip or a sidebar
   (`SKILL.md` "Multi-step forms").
 - **The submit overlay message** — `embedFormOptions.loadingOverlayContent` at
@@ -99,7 +99,7 @@ step's form (`SKILL.md` "Multi-step forms").
 It is also where an OAuth connect field's `authorizationUrl` comes from: the
 pre-render calls `fcode.oauth.start()` and injects the `authorizationUrl` it
 returns. The platform mints the `state` and the PKCE pair, so never build
-either by hand (see `SKILL.md` "Connect an external account").
+either by hand (see `oauth.md`).
 The form is only served once the pre-render finishes, so keep it fast.
 
 ### Who is opening the form (`fcode.context.factorial`)
@@ -264,3 +264,33 @@ yours around it to hook into. Use what the schema and the server offer:
   (`SKILL.md`).
 - **Normalise values in the process** that receives the submission, which has
   to check them anyway.
+
+## Code blocks in messages
+
+**Code blocks get a Copy button.** Every fenced code block in those messages
+shows a bar with **Copy**, which copies the code as written. For a long command
+the admin only needs to paste (an install line, a config file), add `collapsed`
+after the language to hide the code behind **Expand/Collapse** (Copy still works),
+and `title="…"` to label the bar (without it the bar shows the language). The
+language is required: the first word after the fence is always taken as the
+language, so ```` ```collapsed ```` is a block in a language called
+"collapsed", not a collapsed block.
+
+`collapsed` is not a protection: it only hides the code on screen, and anything
+in the block reaches the caller and the page, so keep secrets out of it.
+
+````js
+return { message: [
+  "Open PowerShell on the server, then copy this command and paste it there:",
+  "",
+  '```powershell collapsed title="Install command"',
+  installCommand.replace(/\r?\n/g, " "),
+  "```",
+].join("\n") };
+````
+
+Keep the command on one line inside the block, and never let a value put a
+backtick fence (```` ``` ````) in it: either ends the block early, the rest
+renders as markdown, and Copy copies a truncated command. Say in the text around
+it what it does: the admin may copy it without reading it. Inline `` `code` ``
+gets no bar.
