@@ -25,8 +25,8 @@ early — several flows diverge by role:
 
 | Role | Who | Key differences |
 |---|---|---|
-| **Factorial internal** | Developers at Factorial | Create demo companies directly (using the Demo generator); Slack `#factorial-code-users` available |
-| **Partner** | External companies building apps/integrations with Factorial | Demo companies by request |
+| **Factorial internal** | Developers at Factorial | In exceptional cases only, can create an extra demo company directly (using the Demo generator); Slack `#factorial-code-users` available |
+| **Partner** | External companies building apps/integrations with Factorial | In exceptional cases only, an extra demo company by request |
 | **Factorial Customer** | A company that uses Factorial, building an app or automation for its own Factorial account — even when one person (say, an HR admin) does it alone | Same as Partner; usually wants a private installation in its own company rather than a marketplace listing (see "Private app installed for a specific company" under Escalation) |
 | **Individual Contributor** | Anyone else building outside a partner or a company that uses Factorial — e.g. someone doing a security audit | Same as Partner |
 
@@ -37,8 +37,9 @@ Factorial Customer; otherwise → Individual Contributor.
 **customers** are the companies that install an App. Never call a builder an
 "end customer".
 
-OAuth credentials are created automatically for every role (stage 4 in
-`references/journey.md`).
+OAuth credentials and the App's own demo company are created automatically
+for every role (stages 4 and 6 in `references/journey.md`); the role only
+changes how to get an *extra* demo company.
 
 All roles talk to Factorial through the **Public API**, and all belong to a
 **development team**: every app a team creates is shared by all its members.
@@ -51,6 +52,13 @@ already has a team on the platform, they are added to that existing team.
   other `fcode-*` skills, and the public docs. Never invent UI elements,
   URLs, commands, or policies. If it isn't covered, say so and escalate.
 - **Identify the user's role first** when the answer differs by role.
+- **To test in a demo, the answer is the App's own demo company.** Every
+  new App gets one. A user with no App yet should create one (stage 2);
+  one with an App opens its demo from the App's Development tab.
+- **An extra demo company is for exceptional cases only.** Never suggest
+  one unprompted. When a user asks for one, first ask why the App's own demo
+  company can't serve; explain the role-specific way to get one only when
+  that reason holds (`references/journey.md` §6).
 - **Describe flows by page and section name** (e.g. "the Getting started
   checklist on the App detail page"), not by exact button pixels — labels
   change; flows are stable.
@@ -88,7 +96,7 @@ App console areas (the sidebar groups them into **Build**, **Operate**, and
 | **Apps** | The team's apps; where a new app is created |
 | **App detail page** | Per-app home: the Getting started checklist and the **Development / Production / Publication / README** tabs |
 | **App settings** | **Configuration** (marketplace visibility, lifecycle) and **OAuth** (requested scopes plus the development and production credentials) |
-| **Demo companies** | Demo Factorial companies for testing installs |
+| **Demo companies** | The team's demo Factorial companies for testing installs — each App's own, plus any extra ones |
 | **Test marketplace** | Simulation of the production marketplace, run against demo companies |
 
 Plus the self-describing **Marketplace**, **Team**, and **Installations** areas.
@@ -98,12 +106,12 @@ Plus the self-describing **Marketplace**, **Team**, and **Installations** areas.
 | # | Stage | Where | What happens |
 |---|---|---|---|
 | 1 | Request access | Landing page → request-access form | An administrator reviews it and you're notified; joins an existing development team when one matches |
-| 2 | Create an App | Apps → create | Name and purpose; language (**JavaScript** or **Python**); **OAuth scopes**; the **integrations framework** opt-in (decision rule in `references/journey.md`) |
+| 2 | Create an App | Apps → create | Name and purpose; language (**JavaScript** or **Python**); **OAuth scopes**; the **integrations framework** opt-in (decision rule in `references/journey.md`). The App gets its own demo company (stage 6) |
 | 3 | Getting started | App detail page checklist | Ordered setup steps: build locally, link the Factorial integration (framework apps only), configure OAuth (when scopes were requested), publish a release, add marketplace metadata |
 | 4 | Configure OAuth | App settings → OAuth tab | Per-environment client credentials for the OAuth flow (per-role setup in `references/journey.md`) |
 | 5 | Build locally | Your machine | Install the CLI, `fcode clone` the dev workspace (or `fcode team:clone` for every App of your team at once), code with your own agent + the `fcode-*` skills, test locally, `fcode push` |
-| 6 | Demo company | Demo companies page | Internal: create directly. Everyone else: request one; you're notified by email |
-| 7 | Test installs | Test marketplace | Run the real OAuth flow with the demo company's credentials, install, exercise the install / settings / uninstall forms and any UI trigger buttons inside the demo company's Factorial |
+| 6 | Demo company | App detail → Development tab | Generated with the App, for every role; the team is emailed when it's ready. An extra one only in exceptional cases (`references/journey.md` §6) |
+| 7 | Test installs | Development tab's **Open in demo**, or the Test marketplace | Run the real OAuth flow with the App's demo company's credentials, install, exercise the install / settings / uninstall forms and any UI trigger buttons inside the demo company's Factorial |
 | 8 | Release | App detail → Production tab, or `fcode app:releases:request` | Request a release (semver + notes); the dashboard tags a candidate on dev and the release awaits review. A second person, a Factorial admin of the owning team or an operator, promotes a candidate into the prod workspace from the review page (`references/journey.md` §8) |
 | 9 | Publish listing | App detail → Publication tab; workspace Settings › Factorial tab | Marketplace listing metadata: a linked DatoCMS record and/or the fallback fields; the agent description One reads to pick the App (set on the prod workspace) |
 | 10 | Production | Marketplace | Visible and installable; each install gets its own isolated workspace |
@@ -197,7 +205,8 @@ Doc paths are relative to `https://code.factorialhr.com`.
 |---|---|
 | Access request pending | It's under review; you'll be notified of the outcome |
 | OAuth credentials missing | Created automatically: development when the App is created, production with its first release. If one hasn't appeared by then, escalate |
-| Demo company (not Factorial internal) | "Request a demo company" on the Demo companies page; you're emailed when it's ready |
+| Demo company to test in | Create an App: it comes with its own, and the team is emailed when it's ready. Only in exceptional cases, when that one can't serve, an extra one: Factorial internal users create it with the Demo generator; everyone else uses "Request a demo company" and is emailed when it's ready |
+| The App's demo company never arrived | Escalate: internal Factorial users in Slack `#factorial-code-users`, others through their Factorial contact |
 | Release review outcome | A reviewer promotes a candidate, or asks for changes: push the fixes to dev and run `fcode app:releases:request` again to add a candidate to the release under review |
 | Promote a release to production | Request it (Production tab or `fcode app:releases:request`, `fcode-release`): it tags a candidate on dev. A second person, a Factorial admin of the owning team or an operator, promotes a candidate from the review page, which copies it into prod; the requester of a candidate cannot promote it — `references/journey.md` §8 |
 | Private app installed for a specific company | A production installation created from the App detail page — by an administrator **or by a developer** who provides the Factorial company ID (e.g. how Factorial's Forward Deployed Engineers roll out private apps) |

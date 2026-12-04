@@ -62,9 +62,19 @@ instead — see the routing table in `SKILL.md`.
 
 ## Demo companies & Test marketplace
 
-- **"I can't create a demo company, only request one."** Direct creation
-  (and the Demo generator) is for Factorial internal users; everyone else
-  requests one and gets an email when it's provisioned.
+- **"How do I get a demo company to test in?"** Create an App: it comes
+  with its own demo company, generated in the background, and the team is
+  emailed when it's ready. Open it from the App's Development tab (**Open in
+  demo**). With no demo company yet, the Demo companies page only offers
+  **Create an App and its demo**.
+- **"The App's demo company isn't there yet."** It is generated after the App
+  is created and can take a while; the team is emailed when it's ready. If
+  it never arrives, escalate (SKILL.md › Escalation).
+- **"I can't create a demo company, only request one."** That is only for an
+  *extra* demo company, for exceptional cases when the App's own can't serve
+  — first ask why it can't.
+  Direct creation (and the Demo generator) is for Factorial internal users;
+  everyone else requests one and gets an email when it's provisioned.
 - **"My app isn't listed in the Test marketplace."** It lists the apps in
   *your team's* development environment — check you're in the right team and
   the app is live.

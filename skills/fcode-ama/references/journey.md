@@ -176,13 +176,32 @@ and continue integration testing there. CLI reference: `fcode-cli` skill and
 
 ## 6. Demo companies
 
-Demo companies simulate Factorial customers for the testing phase. They are
-managed on the **Demo companies** page and belong to the development team.
+Demo companies simulate Factorial customers for the testing phase. They
+belong to the development team and are listed on the **Demo companies** page.
 
-- **Internal**: create demo companies directly using the **Demo generator**,
-  and save them in Factorial Code.
-- **Everyone else**: use **Request a demo company**; an administrator
-  provisions it and you are notified by email when it's ready.
+**Every App gets its own demo company, for every role.** Creating the App
+starts generating it in the background, and the team is emailed when it's
+ready. It runs only that App, and it is the default place to test: the App's
+**Development** tab shows it, with **Open in demo** (the App's Marketplace
+page in that company, signed in) and its login. Nobody needs a demo company
+before building, so a user who asks how to test in a demo and has no App
+yet should create one (stage 2) — the Demo companies page itself, while the
+team has none, only offers **Create an App and its demo**.
+
+**An extra demo company is for exceptional cases only**, when the App's own
+demo company can't be used for a reason the App itself doesn't solve. Most
+teams never need one: don't suggest it unprompted, and when someone asks for
+one, first ask why the App's own demo company can't serve. When that reason
+holds, how to get one depends on the team's role:
+
+- **Internal**: create it directly with the **Demo generator**, and save it
+  in Factorial Code.
+- **Partner, Factorial Customer, Individual Contributor**: use **Request a
+  demo company**; an administrator provisions it and you are notified by
+  email when it's ready.
+
+Both appear on the Demo companies page once the team has a demo company,
+and on the Development tab under **Use another demo company**.
 
 ## 7. Test marketplace — test the install
 
@@ -190,7 +209,7 @@ The **Test marketplace** is a simulation of the production Factorial
 marketplace that runs against demo companies. It lists the apps in the
 team's development environment. From there you:
 
-1. Pick the app and the demo company.
+1. Pick the app and the demo company — by default the App's own.
 2. Go through the real **OAuth flow** with that demo company's access
    credentials.
 3. Perform the **install**.
