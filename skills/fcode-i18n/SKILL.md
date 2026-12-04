@@ -262,8 +262,8 @@ Locales are versioned like processes and modules (model in
 and aliases are movable pointers — but **per locale**: `production` on `en`
 and `production` on `es` are two different aliases.
 
-**Translations follow the workspace version.** Creating one
-(`fcode settings:versions:create`, see `fcode-cli`) publishes a version of every
+**Translations follow the workspace version.** Publishing a workspace version
+(by requesting a release, see `fcode-release`) publishes a version of every
 owned locale and leaves `fcode.i18n` calls and form schema tokens as written.
 An execution at a workspace version (a tag, or an alias such as `stable`) reads
 the workspace's own locales as they were published at that version, layered key

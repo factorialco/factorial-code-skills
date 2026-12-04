@@ -35,9 +35,10 @@ When making and testing changes in an already-cloned workspace:
 
 Pushing updates the **current** (unversioned) code only: consumers pinned to the
 `stable` alias — which webhook URLs should always be — keep
-running the released version until the alias moves. Releases (publishing a
-workspace version and re-pointing `stable`) happen separately, normally from the
-web UI (see below).
+running the released version until the alias moves. Publishing a workspace
+version and re-pointing `stable` happen separately: for an App, request a
+release with `fcode app:releases:request` (`fcode-release`). The CLI cannot
+create a version or move an alias directly (see below).
 
 ## Gotchas
 
@@ -50,10 +51,11 @@ web UI (see below).
   when local and cloud diverge — `settings:pull` included, which refuses to wipe an
   unpushed `settings.json`. Run `fcode diff` first to show the user exactly what
   would be discarded, and only use `--force` with explicit user confirmation.
-- **Editing `versions` / `aliases` in `settings.json` releases on push**: adding a tag
-  publishes that workspace version, removing one deletes it from the cloud
-  (cascading), re-pointing an alias is a release or rollback. Same rule as
-  `settings:versions:*` / `settings:aliases:*` — **don't touch unless explicitly asked.**
+- **`versions` / `aliases` in `settings.json` are read-only.** They mirror the
+  cloud: `pull` / `push` / `status` / `diff` refresh them, and `push` warns when
+  you hand-edited them before replacing them with the cloud's list. Editing them
+  never publishes a version or moves an alias: an App publishes one with
+  `fcode app:releases:request` (`fcode-release`).
 - **Never edit inherited resources.** `variables.inherited.env`,
   `i18n/<locale>.inherited.yaml`, and inherited processes/modules are owned by
   parent workspaces, regenerated on pull, and never pushed (see below).
@@ -342,46 +344,40 @@ writes the cloud settings into the file, `settings:push` applies the file, and
 Plain `fcode pull` / `fcode push` include them too, running them **last** so a
 referenced error-handler process slug resolves against processes that already exist.
 
-The `versions` / `aliases` fields sync like the rest of the file: `settings:push`
-diffs them against the cloud and applies the difference — publishing versions
-listed locally but not yet in the cloud (carrying their `comment`), asking per
-version before deleting one removed from the file (the deletion **cascades**;
-`--force` skips the prompt), and creating, re-pointing or deleting aliases to
-match. `settings:status` compares them too, and `settings:pull` refuses to
-overwrite a `settings.json` with unpushed local edits.
+The `versions` / `aliases` fields are a **read-only mirror** of the cloud:
+`settings:pull`, `settings:push`, `settings:status` and `settings:diff` refresh
+them from the cloud. `settings:push` warns when you hand-edited them, then
+replaces them with the cloud's list — `settings:push` never publishes a version
+or moves an alias.
 
-### `fcode settings:versions:*` / `fcode settings:aliases:*`
+### `fcode settings:versions:list` / `fcode settings:aliases:list`
 
 Workspace versioning publishes a version of the **whole workspace**: every
 process, module and locale the team owns gets a version with the same tag. The
 source is snapshotted as written; executions at the tag resolve the workspace's
-own modules and locales at it (model in `fcode-core-concepts`). Releases
-normally happen from the web UI (team settings → **Versions** tab) — these commands are the imperative equivalent, and
-editing `settings.json`'s `versions` / `aliases` then pushing is the declarative one.
-**Don't create versions or move `stable` unless explicitly asked.**
+own modules and locales at it (model in `fcode-core-concepts`).
+
+**Where versions are written:**
+
+- **An App** publishes a version by **requesting a release** —
+  `fcode app:releases:request <version>` or the App's releases in the
+  dashboard; procedure in `fcode-release`. `stable` moves when a release is
+  promoted or set as stable.
+- **A workspace that is not an App** (a shared parent such as
+  `shared-utils` or `base-app`) has no releases. Its versions and aliases are
+  created, re-pointed and deleted in the **Versions** tab of the team settings
+  in the web application. Deleting a version there cascades (see
+  `fcode-core-concepts`).
+
+The `settings:versions:*` / `settings:aliases:*` commands only list:
 
 ```sh
-fcode settings:versions:create v1.0.0 --comment "First stable release"
 fcode settings:versions:list
-fcode settings:versions:delete v1.0.0     # cascades; asks confirmation unless --force
-
-fcode settings:aliases:set stable v1.0.0  # create or re-point; rollback = older tag
 fcode settings:aliases:list
-fcode settings:aliases:delete stable
 ```
 
-- **`settings:versions:create`** skips entities already carrying the exact tag and
-  reports a per-entity summary (created / skipped / failed — the version's
-  manifest), then pulls so the `versions/<tag>/` folders and `settings.json` refresh
-  locally. Re-running the same tag after a partial failure only publishes what
-  is still missing.
-- **`settings:versions:delete` cascades**: every owned process, module, locale and
-  dependency version with the tag is deleted, together with the aliases,
-  executions, and schedules referencing them.
-- **`settings:aliases:set` upserts** — it creates the alias or re-points an existing
-  one on every owned entity that has the target tag published (entities without
-  it are skipped and reported). Re-pointing `stable` at an older tag **is** the
-  rollback: every consumer pinned to `stable` switches in one operation.
+The `versions` / `aliases` in `settings.json` are a read-only mirror; a
+hand-edited entry is refreshed on the next pull or push, with a warning.
 
 ### `fcode i18n:*`
 
@@ -587,8 +583,8 @@ exists first).
 | `webhookAuth` | object, optional | `{ headerName?, variableKey }` — the configuration every `authMode: TEAM` webhook inherits |
 | `factorial` | object, optional | `{ agentDescription?, availableInOne? }` — the App's description for Factorial One (below) |
 | `primaryLocale` | string, optional | The workspace's main language: the locale used when a caller names none, and the key-level fallback for untranslated keys (see `fcode-i18n`) |
-| `versions` | array, optional | Workspace versions: `{ tag, comment?, createdAt? }` — declaring a new `tag` and pushing publishes it; omit `createdAt`, the cloud fills it in |
-| `aliases` | array, optional | Workspace aliases: `{ name, tag }` |
+| `versions` | array, optional | Workspace versions: `{ tag, comment?, createdAt? }` — read-only mirror of the cloud, refreshed on pull/push; a hand edit is discarded with a warning |
+| `aliases` | array, optional | Workspace aliases: `{ name, tag }` — read-only mirror, same as `versions` |
 
 ```json
 {
@@ -616,11 +612,10 @@ hand-written list of slugs stays valid. The `version` is a tag or an alias of
 rejected. What pinning changes is in `fcode-core-concepts`; don't add or change
 one unless explicitly asked.
 
-`versions` and `aliases` are **synced state**, not a read-only mirror: they count
-towards the content hash (edits show as modified in `fcode status`) and
-`settings:push` applies them, with the diff semantics above. Only the set of tags and
-the `name` → `tag` pairings are compared — a published version's `comment` can
-no longer be changed, and `createdAt` is server-assigned.
+`versions` and `aliases` are a **read-only mirror**: `settings:push` does not
+apply them. It warns when they differ from the cloud, then rewrites them with the
+cloud's list. To publish a version or move an alias, see
+`fcode settings:versions:list` above.
 
 ### The error handler process
 
