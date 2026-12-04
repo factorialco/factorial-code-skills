@@ -172,6 +172,10 @@ class Journal:
         directory.mkdir(parents=True, exist_ok=True)
         write_atomic(directory, key, b"")
 
+    def unmark(self, kind: str, key: str) -> None:
+        """Forgets ``key``; forgetting it again changes nothing."""
+        (self.root / kind / key).unlink(missing_ok=True)
+
 
 class Connector:
     """Watches one agent instance folder."""
@@ -202,7 +206,8 @@ class Connector:
     def scan(self) -> None:
         """Handles everything new: push batches oldest first, then acks, then failures. A
         problem with one entry is logged and doesn't stop the others, except a batch to retry
-        later: the batches after it wait, so none is applied before it."""
+        later (``RetryLater``, or a file Windows can't read or write yet): the batches after it
+        wait, so none is applied before it. Only a manifest that doesn't parse is skipped."""
         for batch_id in self._entries(self.to_connector, directories=True):
             if self._guard(f"push batch {batch_id}", lambda: self.handle_push(batch_id)) is False:
                 break
@@ -213,15 +218,20 @@ class Connector:
                 self._guard(f"failed entry {name}", lambda: self.handle_failed(name))
 
     def handle_push(self, batch_id: str) -> bool:
-        """Imports a push batch once and replies to it. Returns False when the importer asked to
-        retry later (``RetryLater``), True once the batch has its reply."""
+        """Imports a push batch once and replies to it. Returns False when the batch must be
+        retried later: the importer raised ``RetryLater``, or reading the manifest or writing the
+        reply failed (an antivirus holding the file, say). Returns True once it has its reply."""
         reply_path = self.from_connector / (batch_id + REPLY_SUFFIX)
         if self.journal.has("replied", batch_id) or reply_path.exists():
             self.journal.mark("replied", batch_id)
             return True
         path = self.to_connector / batch_id
-        manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
-        batch = PushBatch(batch_id, path, manifest)
+        try:
+            text = (path / "manifest.json").read_text(encoding="utf-8")
+        except OSError as error:
+            log.warning("push batch %s: manifest unreadable, later wait: %s", batch_id, error)
+            return False
+        batch = PushBatch(batch_id, path, json.loads(text))
         resumed = self.journal.has("started", batch_id)
         self.journal.mark("started", batch_id)
         log.info(
@@ -234,11 +244,16 @@ class Connector:
             reply = self.importer.import_batch(batch, resumed)
         except RetryLater as error:
             log.warning("push batch %s: retrying later, later batches wait: %s", batch_id, error)
+            self.journal.unmark("started", batch_id)
             return False
         except Exception as error:  # noqa: BLE001 - every failure is reported in the reply.
             log.exception("push batch %s: import failed", batch_id)
             reply = self.importer.failure_reply(batch, error)
-        write_atomic(self.from_connector, batch_id + REPLY_SUFFIX, reply)
+        try:
+            write_atomic(self.from_connector, batch_id + REPLY_SUFFIX, reply)
+        except OSError as error:
+            log.warning("push batch %s: reply not written, later batches wait: %s", batch_id, error)
+            return False
         self.journal.mark("replied", batch_id)
         log.info("push batch %s: replied", batch_id)
         return True

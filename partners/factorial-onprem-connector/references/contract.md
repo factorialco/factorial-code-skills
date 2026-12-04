@@ -55,7 +55,7 @@ refused replies.
 
 - Batch id: ULID, 26 characters of Crockford base32 (`0-9`, `A-Z` without `I L O U`),
   the first 10 encoding the creation time in milliseconds. Use a ULID library, or the
-  20-line generator in the sample connector.
+  short `new_ulid` function in the sample connector.
 - File name: `^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$`. Reserved in any case:
   `manifest.json`, `meta.json`, `error.json`, `reply`, `ack`. No two names in a batch
   equal ignoring case. Not ending in `.`, and not a Windows device name: the part before
