@@ -35,8 +35,9 @@ Keep it outside the agent folder, on a disk that survives restarts, and use one 
 folder. A Windows service starts in `C:\Windows\System32`, so a relative path would land
 there.
 
-A batch whose import raises `RetryLater` holds back the batches after it, so a later batch
-is never applied before an earlier one. If the software stays unavailable, reply with
+A batch whose import raises `RetryLater`, or whose manifest can't be read or reply can't be
+written yet (an antivirus holding the file), holds back the batches after it, so a later batch
+is never applied before an earlier one. Only a manifest that doesn't parse is skipped. If the software stays unavailable, reply with
 `failure_reply` to close the batch and let the others through.
 
 Paths are long on Windows: the default folder, `to-connector\<batch id>\` and a 200-character
