@@ -7,7 +7,7 @@ the teams in use first, and lets the admin review and save. The pattern is the
 same for any Factorial-to-vendor mapping: accounts to a chart of accounts, tax
 codes, cost centers, wage types, absence codes or positions. Only the two lists
 and the matching rule change. The contract (row shape, suggestions, in-use,
-"not mapped", options) is owned by `fcode-forms` §Pairing tables; this file is
+"not mapped", options) is owned by `fcode-forms` `references/pairing-tables.md`; this file is
 the code.
 
 ## Architecture
@@ -75,7 +75,7 @@ fallback: an empty pairing object, used when the pre-render does not run.
 `pairWithOne` is optional: a "Set up with One" button above the table that asks
 One to suggest a department for the open rows, each with a reason, for the admin
 to accept. It submits nothing, and where the host offers no One it renders
-nothing. Contract in `fcode-forms` §Set up with One.
+nothing. Contract in `fcode-forms` `references/set-up-with-one.md`.
 
 ## Pre-render — build the section
 
@@ -172,7 +172,7 @@ Notes on the pre-render:
 - **No list to choose from?** If the vendor can't list its departments (no
   API for them, or no access), set `ui:options.freeText: true`, leave out
   `x-fcode-choices` and the name matching: each row becomes a text input the admin types the department code
-  into (`fcode-forms` §Pairing tables, typed rows). Give the rows a `pattern`
+  into (`fcode-forms` `references/pairing-tables.md`, typed rows). Give the rows a `pattern`
   for the code's format, and in the save process check the format instead of
   membership in the vendor's list. Without the flag those rows are dropped, so
   opt in only when there really is no list, not because the vendor is unreachable

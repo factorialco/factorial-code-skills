@@ -50,7 +50,7 @@ so its `ui:` options apply.
 - **Action button** — a `boolean` with `"ui": { "ui:field": "button" }` is a
   button that sets it to `true` and submits the form, for a second action
   beside the submit ("Check connection", "Disconnect"). Contract, button looks
-  and `enabledWhen` in `fcode-forms` §Submit and action buttons; see
+  and `enabledWhen` in `fcode-forms` `references/buttons.md`; see
   `oneActionButton` in the sample.
 - **Choices** — `enum` (select), `oneOf` of `{ const, title }` (labeled radio
   with `ui:widget: "radio"`), or an array with `ui:widget: "checkboxes"` +
@@ -76,7 +76,7 @@ so its `ui:` options apply.
 - **Grid of values** — an `object` of fixed rows (each an `object`) or an
   `array` of objects with `"ui": { "ui:field": "table" }` renders as one
   editable table whose columns, rows and cells come from the schema. Contract
-  in `fcode-forms` §Tables; see `oneTableField` in the sample.
+  in `fcode-forms` `references/tables.md`; see `oneTableField` in the sample.
 - **Conditional fields** — use top-level `dependencies` to show/hide fields based
   on another field's value (see `anotherBooleanField` in the sample).
 - **Content around a field** — a per-field `markdown` object with `before` /
@@ -92,7 +92,7 @@ so its `ui:` options apply.
   `"ui": { "ui:widget": "oauth", "ui:options": { "authorizationUrl": … } }`
   renders a button that completes an OAuth flow in a popup (`"ui:field":
   "oauth"` for an `object`; see `oneOauthConnectField` in the sample). Contract
-  and callback in `fcode-forms` §Connect an external account.
+  and callback in `fcode-forms` `references/oauth.md`.
 - **Pair records with another system** — an `object` with
   `"ui": { "ui:field": "pairing" }` whose properties are one row each (a
   `string`; the other system's records as choices, once for the section in
@@ -104,12 +104,12 @@ so its `ui:` options apply.
   `"x-fcode-in-use": true` narrows the default list; `default` is the stored
   pair. Use it for any mapping of more than a handful of Factorial records
   (accounts, tax codes, cost centers, wage types, absence codes, positions).
-  Contract and semantics in `fcode-forms` §Pairing tables; see `accountPairing`
+  Contract and semantics in `fcode-forms` `references/pairing-tables.md`; see `accountPairing`
   in the sample.
 - **Let One fill the form** — a `"type": "object"` property with
   `"ui": { "ui:field": "launch-one", "ui:options": { "label", "prompt", … } }`
   renders a "Set up with One" button inside Factorial and submits nothing; see
-  `fcode-forms` §Set up with One.
+  `fcode-forms` `references/set-up-with-one.md`.
 - **Employees** — Factorial's employee picker (search, filters, avatars). An
   `array` of `string` picks several people and a `string` picks one; mark it with
   `"x-fcode-entity": "employee"` and draw it with `"ui:widget": "employee"`. The
