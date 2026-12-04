@@ -20,7 +20,7 @@ repeat the explanation across skills.
 | UI trigger buttons inside Factorial: location contract, what the process receives, the `{ data }` / `{ errors }` envelope, form-backed triggers, icon allowlist | `fcode-ui-triggers` |
 | Locales & translations: locale files and inheritance, the `fcode.i18n` helper, form-schema i18n tokens, execution-locale selection, locale versioning, `i18n:*` commands | `fcode-i18n` |
 | Agent working method, MCP tools | `fcode-agent` |
-| Pre-production app validation: the check catalog and its severities (Blocker/Warning/Suggestion), the `APP_VALIDATION_REPORT.md` format, the read-only review procedure and verdict rules — each checked *rule* stays with its owning skill | `fcode-code-validation` |
+| Pre-production app validation: the check catalog and its severities (Blocker/Warning/Suggestion), the `APP_VALIDATION_REPORT.md` and `.json` formats, the read-only review procedure (live or at a candidate tag) and verdict rules — each checked *rule* stays with its owning skill | `fcode-code-validation` |
 | Releasing an app to production: `fcode app:releases:request` / `view` / `discard` / `list`, candidates and promotion, the validation gate and the confirmation rules | `fcode-release` |
 | Worked, adaptable examples (code, not rules — rules live with their owner) | `fcode-examples` |
 | Analysing a third-party specification against the integrations framework: domain classification, per-capability endpoint matching by direction, field and value mapping, the fully / partially / not-supported rubric, the integration mapping document format | `integration-capability-analysis` |

@@ -18,13 +18,39 @@ Severity legend: **B** Blocker (any one → ❌), **W** Warning, **S**
 Suggestion. A row's severity is the default; escalate or downgrade only when
 the row itself says so, and state the reason in the finding.
 
+**Reviewing a candidate tag.** The tag holds only code: process source,
+`README.md` and `parametersSchema.json`, module source, and the dependency
+manifests. The checks below also read inputs the tag does not hold, so their
+evidence comes partly or wholly from the live working copy; mark such a
+finding as read from live:
+
+- STRUCT-04, STRUCT-05, STRUCT-06 (variable names), STRUCT-07
+  (process-scoped dependency files)
+- FORM-01, FORM-03, FORM-04, FORM-05, FORM-06, FORM-07, FORM-14, FORM-15,
+  FORM-16
+- I18N-02, I18N-03, I18N-06
+- SEC-03, SEC-04, SEC-05, SEC-10
+- MAIL-01, MAIL-02, MAIL-05 (whether an entry point is public)
+- REUSE-04
+- REL-04, REL-05 (locale size), REL-06
+
+STRUCT-01 and STRUCT-02 are "N/A — candidate tag": the CLI names the entry
+file when it writes a version (`<slug>.js|py` for a module, `index.js` or
+`main.py` for a process), so the tag folder always has the right one. REL-02
+is "N/A — candidate tag" too: nothing local is compared with the cloud.
+REL-01 counts the processes under `processes/<slug>/versions/<tag>/`, not
+the live ones.
+
 ## STRUCT — structure & platform rules
 
 Layout checks (01, 02, 06, 07) only apply fully when reviewing a
 **pre-existing local workspace** that may hold unpushed changes; a fresh
 clone mirrors the cloud state, so on a fresh clone give them a quick sanity
 pass and mark the category "N/A — fresh clone" when clean. Code-level checks
-(03, 04, 05, 09) always run.
+(03, 04, 05, 09) always run. With a candidate tag this note does not apply,
+although the workspace is a fresh clone: STRUCT-01 and STRUCT-02 are N/A,
+and STRUCT-06 and STRUCT-07 run in full, reading each input from the side
+*Reviewing a candidate tag* above gives.
 
 | ID | Check | Sev | Owner |
 |---|---|---|---|
