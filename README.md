@@ -36,6 +36,7 @@ npx skills add factorialco/factorial-code-skills --skill fcode-javascript
 | [`fcode-i18n`](skills/fcode-i18n) | Workspace locales and translations: locale files, the `fcode.i18n` helper, translated form schemas, and the `i18n:*` CLI commands. |
 | [`fcode-code-validation`](skills/fcode-code-validation) | Pre-production review of an app: clone the workspace read-only, run the static check catalog, and write `APP_VALIDATION_REPORT.md` with a ✅/❌ release verdict. |
 | [`fcode-release`](skills/fcode-release) | Release an app to production with `fcode app:releases:request`, which tags a candidate of its `dev-` workspace for review; a second person promotes a candidate into `prod-`. Gated by validation and explicit confirmation. |
+| [`fcode-onprem-agent`](skills/fcode-onprem-agent) | Exchanging files with software on the customer's own machines through the on-premise agent: pushing files, handling replies and incoming files in `onprem-agent-events`, scopes, and the agent install step. |
 | [`fcode-examples`](skills/fcode-examples) | Reference implementations: a marketplace payroll integration, an inbound import tracked as a sync run, a custom app with install/uninstall lifecycle, and utility processes. |
 
 ### Integrations framework
@@ -48,6 +49,19 @@ documented in the API reference: [payroll integrations](https://apidoc.factorial
 | Skill | What it covers |
 |-------|----------------|
 | [`integration-capability-analysis`](skills/integration-capability-analysis) | Analysing a third-party API or file specification against the framework's capabilities, producing an integration mapping document: per capability, the verdict, the vendor endpoints to use, and the field-by-field mapping between the two APIs. |
+
+### Partner skills
+
+Skills for partners building software around Factorial, not Apps on Factorial Code. They
+live in [`partners/`](partners), and the `fcode` CLI doesn't install them.
+
+| Skill | What it covers |
+|-------|----------------|
+| [`factorial-onprem-connector`](partners/factorial-onprem-connector) | Writing the connector next to an on-premise package that exchanges files with a Factorial App through the on-premise agent's folder, with a sample connector in Python. |
+
+```bash
+npx skills add https://github.com/factorialco/factorial-code-skills/tree/main/partners/factorial-onprem-connector
+```
 
 ## Format
 

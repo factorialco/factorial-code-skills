@@ -524,6 +524,13 @@ The rules:
     without it (mobile, external assistants) One may run the process from the
     chat once the user approves.
 
+**Skipping later steps.** A step's process may return `skipSteps`, a list of
+the slugs of later `process` steps that don't apply (an install flow that skips
+a setup step already done). The flow passes over them, shows them as skipped,
+and the last step that still applies submits the flow. Only steps after the
+current one can be named: any other name is ignored with a console warning, as
+is a value that is not a list.
+
 **Overriding the next step.** A process may still return `nextProcessId`:
 
 - naming a **later declared step**, the flow jumps there and the steps in
