@@ -106,6 +106,7 @@ including one that fails part-way.
   "counts": { "blocker": 1, "warning": 2, "suggestion": 0 },
   "not_applicable": [
     { "category": "LIFE", "reason": "no lifecycle" },
+    { "category": "STRUCT", "checks": ["STRUCT-01", "STRUCT-02"], "reason": "candidate tag" },
     { "category": "REL", "checks": ["REL-02"], "reason": "candidate tag" }
   ],
   "findings": [
@@ -123,16 +124,27 @@ including one that fails part-way.
 }
 ```
 
+- `schema_version` is `1`. It changes only when the shape changes.
+- `workspace` is the `dev-` slug reviewed and `tag` the candidate's tag.
+- `reviewed_at` is the UTC time the review finished, in ISO 8601.
 - `status` is `blocked` when `counts.blocker` is above zero, even when the
   review then failed; otherwise `failed` when the review could not finish;
   otherwise `passed`. When the review could not finish, `error` says why in
   one sentence, and `counts` and `findings` hold what was found before the
-  failure.
+  failure; otherwise `error` is `null`. A non-null `error` always means the
+  review is incomplete, whatever the `status`.
+- `counts` holds the number of findings per severity: `blocker`,
+  `warning` and `suggestion`.
+- `not_applicable` lists the categories, or single checks, that did not
+  apply: `category` is the catalog prefix, `checks` (optional) names the
+  checks when not the whole category, and `reason` says why in a few words.
 - `severity` is the catalog's: `Blocker`, `Warning` or `Suggestion`.
 - `source` is always `validation-skill`. `code` is the catalog id.
-- `location` lists the logical paths, as in the Markdown report. Line
-  numbers come from the side `read_from` names: the tag's for code, live
-  for the rest. It may be empty for a workspace-wide finding.
+- `location` lists the logical paths, as in the Markdown report. Each line
+  number comes from the side its file is read from: the tag's for a
+  process's source, `README.md` and `parametersSchema.json`, a module's
+  source and the dependency manifests; live for every other file. It may be
+  empty for a workspace-wide finding.
 - `read_from` is `tag`, `live`, or `mixed` when the evidence spans both
   (`checks.md` lists the checks that read live).
 - `title`, `message` and `fix` are plain text: the same title, rule and fix

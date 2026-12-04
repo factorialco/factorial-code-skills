@@ -65,7 +65,9 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
 - **Never ask.** No disambiguation, no install, no question about
   divergence. Anything that would need a person is a failed run: a missing
   `fcode` CLI, a failed `fcode clone` or `fcode pull`, or a tag that no
-  process or module has under `versions/<tag>/`.
+  process or module has under `versions/<tag>/`. In that last case, `error`
+  names the global CLI setting `ignoreProcessVersions=true` as a possible
+  cause: it makes `fcode pull` skip the process version folders.
 - **The candidate is what the tag holds.** A tag covers every process and
   module the workspace owned when it was created, each in
   `processes/<slug>/versions/<tag>/` and `modules/<slug>/versions/<tag>/`;
@@ -88,7 +90,8 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
   `APP_VALIDATION_REPORT.json` next to it in the shape
   `references/report-template.md` defines. On a failed run, write the JSON
   with `"status": "failed"` and the reason whenever the workspace folder
-  exists; the caller treats a missing JSON as failed too.
+  exists; the caller treats a missing JSON as failed too. The Markdown report
+  is optional on a failed run: the caller reads only the JSON.
 
 ## Severity model
 
@@ -125,8 +128,8 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
    Whether step 2 was a fresh clone or a pre-existing local workspace
    decides if the STRUCT layout checks run fully or are marked
    "N/A — fresh clone". With a candidate tag, follow `references/checks.md`
-   *Reviewing a candidate tag* instead: STRUCT-01 and STRUCT-02 run on the
-   files under `versions/<tag>/`, and STRUCT-06 and STRUCT-07 run on live.
+   *Reviewing a candidate tag* instead: it says which checks are N/A and
+   which read live.
 5. **Classify.** Apply each catalog row's severity; deviate only where the
    row allows it, and say why in the finding.
 6. **Write the report** to `<workspace>/APP_VALIDATION_REPORT.md` following

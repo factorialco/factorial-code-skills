@@ -34,11 +34,12 @@ finding as read from live:
 - REUSE-04
 - REL-04, REL-05 (locale size), REL-06
 
-STRUCT-01 and STRUCT-02 run on the tag: a module's entry file is
-`modules/<slug>/versions/<tag>/<slug>.js|py`, a process's is
-`processes/<slug>/versions/<tag>/index.js|main.py`. The tag holds the code
-that was pushed, so a wrong entry file is still wrong there. REL-02 is
-"N/A — candidate tag": nothing local is compared with the cloud.
+STRUCT-01 and STRUCT-02 are "N/A — candidate tag": the CLI names the entry
+file when it writes a version (`<slug>.js|py` for a module, `index.js` or
+`main.py` for a process), so the tag folder always has the right one. REL-02
+is "N/A — candidate tag" too: nothing local is compared with the cloud.
+REL-01 counts the processes under `processes/<slug>/versions/<tag>/`, not
+the live ones.
 
 ## STRUCT — structure & platform rules
 
@@ -47,8 +48,9 @@ Layout checks (01, 02, 06, 07) only apply fully when reviewing a
 clone mirrors the cloud state, so on a fresh clone give them a quick sanity
 pass and mark the category "N/A — fresh clone" when clean. Code-level checks
 (03, 04, 05, 09) always run. With a candidate tag this note does not apply,
-although the workspace is a fresh clone: see *Reviewing a candidate tag*
-above.
+although the workspace is a fresh clone: STRUCT-01 and STRUCT-02 are N/A,
+and STRUCT-06 and STRUCT-07 run in full, reading each input from the side
+*Reviewing a candidate tag* above gives.
 
 | ID | Check | Sev | Owner |
 |---|---|---|---|
