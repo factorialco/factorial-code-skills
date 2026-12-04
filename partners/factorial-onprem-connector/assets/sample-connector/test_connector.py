@@ -170,7 +170,7 @@ class ConnectorTest(unittest.TestCase):
             self.importer.fail_with = None
             self.connector.scan()
         self.assertEqual(self.from_connector(), [f"{batch_id}.reply"])
-        self.assertEqual(self.importer.imported, [(batch_id, False), (batch_id, True)])
+        self.assertEqual(self.importer.imported, [(batch_id, False), (batch_id, False)])
 
     def test_a_reply_waiting_for_upload_is_seen_again_without_errors_on_windows(self):
         batch_id = self.agent.push({"a.csv": b"1"})
@@ -322,6 +322,41 @@ class ConnectorTest(unittest.TestCase):
         self.assertEqual(
             self.agent.upload_reply(batch_id), b"error;ValueError: employee 7 unknown\n"
         )
+
+    def test_a_reply_that_cannot_be_written_holds_back_the_later_ones(self):
+        first, second = "01KA0000000000000000000001", "01KA0000000000000000000002"
+        for batch_id in (first, second):
+            self.agent.push({"a.csv": b"1"}, batch_id=batch_id)
+        real_write = connector.write_atomic
+
+        def locked(directory, name, data):
+            if name == first + connector.REPLY_SUFFIX:
+                raise PermissionError("[WinError 32] the file is used by another process")
+            return real_write(directory, name, data)
+
+        with mock.patch.object(connector, "write_atomic", locked):
+            self.connector.scan()
+        self.assertEqual(self.importer.imported, [(first, False)])
+        self.assertEqual(self.from_connector(), [])
+        self.connector.scan()
+        self.assertEqual(self.importer.imported, [(first, False), (first, True), (second, False)])
+
+    def test_a_manifest_that_cannot_be_read_holds_back_the_later_ones(self):
+        first, second = "01KA0000000000000000000001", "01KA0000000000000000000002"
+        for batch_id in (first, second):
+            self.agent.push({"a.csv": b"1"}, batch_id=batch_id)
+        real_read = Path.read_text
+
+        def locked(path, *args, **kwargs):
+            if path.name == "manifest.json" and path.parent.name == first:
+                raise PermissionError("[WinError 32] the file is used by another process")
+            return real_read(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_text", locked):
+            self.connector.scan()
+        self.assertEqual(self.importer.imported, [])
+        self.connector.scan()
+        self.assertEqual([b for b, _ in self.importer.imported], [first, second])
 
     def test_one_bad_batch_does_not_stop_the_others(self):
         broken = self.agent.push({"a.csv": b"1"})
