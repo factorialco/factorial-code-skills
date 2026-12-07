@@ -34,7 +34,7 @@ POPUP  code.factorialhr.com/platform/api/oauth/authorize?state=…
 CALLBACK  the platform verifies and spends the state, then invokes
           github-oauth-callback with code · codeVerifier · redirectUri · data
          │ exchanges code · stores token server-side
-         │ 302 → https://code.factorialhr.com/sdk/oauth-callback.html?status=success&value=<login>
+         │ 302 → https://code.factorialhr.com/sdk/oauth-callback.html?status=success&value=<login>&state=…&locale=<locale>
          ▼
 FORM   onComplete: "reload" → pre-render runs again → "Connected as <login>"
        submit → star-repository verifies the connection, then calls GitHub
@@ -209,7 +209,11 @@ async function main() {
   const { code, codeVerifier, redirectUri, state, error } = fcode.context.parameters;
 
   // Echoed so the SDK page can bind the outcome to the popup the form opened.
-  const echo = state ? { state } : {};
+  // The locale keeps the page's own headings in the language of the message.
+  const echo = {
+    ...(state ? { state } : {}),
+    ...(fcode.i18n.locale ? { locale: fcode.i18n.locale } : {}),
+  };
 
   if (error) {
     return sdkRedirect({ status: "error", message: "GitHub authorization was refused.", ...echo });
