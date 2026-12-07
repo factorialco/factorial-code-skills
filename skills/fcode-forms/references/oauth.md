@@ -110,8 +110,9 @@ as everywhere; `markdown.before/after` for longer copy).
    submission must verify the connection on its side.
 
 **Field value.** `boolean` → `true`; `string` → the `value` parameter;
-`object` → every parameter except `status`, `message`, `state` and `locale`. Empty until connected,
-so marking the field `required` keeps the form from being submitted before the
+`object` → every parameter except `status`, `message`, `state` and `locale`.
+These four names are reserved for the page: don't use them as an extra parameter
+an `object` field should receive. Empty until connected, so marking the field `required` keeps the form from being submitted before the
 account is connected. Closing the popup early counts as cancelled and re-enables
 the button. An error shows its `message` (where: **Showing the error** below)
 **and reloads the form definition, whatever `onComplete` says**: the callback
@@ -128,9 +129,11 @@ literal. `errorTitle` translates with `fcode.i18n` tokens like any schema text;
 `message` comes from the callback URL, so the completion process translates it
 with `fcode.i18n()` before redirecting. It runs in the locale of the execution
 that started the flow (the form's pre-render), so `fcode.i18n()` there answers
-in the viewer's language with nothing to pass (`fcode-i18n`); if that execution
-named no locale, `fcode.i18n.locale` is empty until the process first calls
-`fcode.i18n(`, then it is the workspace's primary locale. The pop-up-blocked
+in the viewer's language with nothing to pass (`fcode-i18n`). If that execution
+named no locale, the process translates in the workspace's primary locale.
+`fcode.i18n.locale` is then that primary when the process or one of its modules
+contains an `fcode.i18n(` call, and empty otherwise. The platform checks the
+source before the run, so the order of the calls doesn't matter. The pop-up-blocked
 message is always shown and never titled: the inline line under `inline`, a
 title-less callout under `callout` and `none`. With
 `errorDisplay: "none"` the form still reloads on error but the SDK renders and
