@@ -199,7 +199,7 @@ const flow = await fcode.oauth.start({
   onComplete: "oauth-callback",     // the process that receives the code
   data: { companyId },              // carried back untouched; never a secret
   extraParams: { nonce },           // optional, provider-specific
-  locale: "de",                     // optional; defaults to this execution's locale
+  locale: "de",                     // override only: omit it to keep this execution's (the viewer's) locale
   pkce: true,                       // default
 });
 flow.authorizationUrl; // hand this to the form's oauth widget
@@ -208,7 +208,8 @@ flow.authorizationUrl; // hand this to the form's oauth widget
 `onComplete` is invoked with `code`, `codeVerifier`, `redirectUri`, `data` and
 `state` in `fcode.context.parameters` (or `error` / `errorDescription` when the
 provider refused). Replay `redirectUri` in the token exchange — providers compare
-it byte for byte. The completion process runs in that locale; append
+it byte for byte. The completion process runs in the flow's locale (the
+`locale` option, or this execution's locale by default); append
 `fcode.i18n.locale` to the callback page URL (see `fcode-forms`
 `references/oauth.md`). See `fcode-examples` `references/oauth-connect.md`.
 
