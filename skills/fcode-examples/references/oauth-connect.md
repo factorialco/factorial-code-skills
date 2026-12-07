@@ -209,7 +209,9 @@ async function main() {
   const { code, codeVerifier, redirectUri, state, error } = fcode.context.parameters;
 
   // Echoed so the SDK page can bind the outcome to the popup the form opened.
-  // The locale keeps the page's own headings in the language of the message.
+  // The locale puts the page's own headings in the viewer's language. In a
+  // translated app, build each message with fcode.i18n() too (fcode-forms
+  // references/oauth.md).
   const echo = {
     ...(state ? { state } : {}),
     ...(fcode.i18n.locale ? { locale: fcode.i18n.locale } : {}),
