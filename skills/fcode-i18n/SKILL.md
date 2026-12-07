@@ -176,6 +176,7 @@ the `leave*` keys of `ui:steps.config`).
 | Run now | Locale selector in the run dialog |
 | Schedule | Locale selector when creating or editing the schedule |
 | Rerun | Reuses the original execution's stored locale |
+| OAuth completion | The locale of the execution that called `fcode.oauth.start()` (override with its `locale` option); none → primary |
 | Per call | `locale` in the helper's options — that lookup only, value may be dynamic |
 
 A malformed locale on the public endpoints is a `400`; an unknown-but-valid
