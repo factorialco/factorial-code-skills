@@ -112,8 +112,10 @@ as everywhere; `markdown.before/after` for longer copy).
 **Field value.** `boolean` → `true`; `string` → the `value` parameter;
 `object` → every parameter except `status`, `message`, `state` and `locale`.
 These four names are reserved for the page: don't use them as an extra parameter
-an `object` field should receive. Empty until connected, so marking the field `required` keeps the form from being submitted before the
-account is connected. Closing the popup early counts as cancelled and re-enables
+an `object` field should receive. Leaving `locale` out needs
+`@factorialco/fcode-react-forms` 3.30.0; older renderers pass it through into
+the submitted value. Empty until connected, so marking the field `required`
+keeps the form from being submitted before the account is connected. Closing the popup early counts as cancelled and re-enables
 the button. An error shows its `message` (where: **Showing the error** below)
 **and reloads the form definition, whatever `onComplete` says**: the callback
 has run and may have consumed the one-time `state` in the authorization URL, so
