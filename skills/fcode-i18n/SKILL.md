@@ -117,6 +117,12 @@ locale = fcode.i18n.locale
   if none was named — never worse than without the option. `fcode.i18n.locale`
   keeps reporting the execution's locale. Form-schema tokens do **not** take
   this option — a render is already in the language the request chose.
+- `fcode.i18n.locale` — readable even when no `fcode.i18n(` call is detected
+  (aliasing only breaks the lookup). With a call detected, it is the
+  execution's locale, or the primary when none was named. Without one, it is
+  the locale the execution named, and **empty** (`undefined` / `None`) when none
+  was: guard it before putting it in a URL, or a JavaScript string join sends
+  the literal `undefined`.
 - Interpolation is a **single pass over own properties**: a substituted value
   containing `%{...}` is never rescanned (one argument can't reach another),
   and `%{constructor}` resolves nothing. Missing keys and arguments never
