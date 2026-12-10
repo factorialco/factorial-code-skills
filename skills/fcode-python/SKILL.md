@@ -202,6 +202,7 @@ flow = fcode.oauth.start(
     on_complete="oauth-callback",      # the process that receives the code
     data={"companyId": company_id},    # carried back untouched; never a secret
     extra_params={"nonce": nonce},     # optional, provider-specific
+    locale="de",                       # override only: omit it to keep this execution's (the viewer's) locale
     pkce=True,                         # default
 )
 flow.authorization_url  # hand this to the form's oauth widget
@@ -210,7 +211,10 @@ flow.authorization_url  # hand this to the form's oauth widget
 `on_complete` is invoked with `code`, `codeVerifier`, `redirectUri`, `data` and
 `state` in `fcode.context.parameters` (or `error` / `errorDescription` when the
 provider refused). Replay `redirectUri` in the token exchange — providers compare
-it byte for byte. See `fcode-examples` `references/oauth-connect.md`.
+it byte for byte. The completion process runs in the flow's locale (the
+`locale` option, or this execution's locale by default); append
+`fcode.i18n.locale` to the callback page URL (see `fcode-forms`
+`references/oauth.md`). See `fcode-examples` `references/oauth-connect.md`.
 
 `fcode.variables.set/delete` only persist server-side; they are not reflected in
 `fcode.env` within the same run (`fcode.env` is a snapshot taken at start).

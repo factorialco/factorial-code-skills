@@ -117,6 +117,12 @@ locale = fcode.i18n.locale
   if none was named — never worse than without the option. `fcode.i18n.locale`
   keeps reporting the execution's locale. Form-schema tokens do **not** take
   this option — a render is already in the language the request chose.
+- `fcode.i18n.locale` — readable even when no `fcode.i18n(` call is detected
+  (aliasing only breaks the lookup). With a call detected, it is the
+  execution's locale, or the primary when none was named. Without one, it is
+  the locale the execution named, and **empty** (`undefined` / `None`) when none
+  was: guard it before putting it in a URL, or a JavaScript string join sends
+  the literal `undefined`.
 - Interpolation is a **single pass over own properties**: a substituted value
   containing `%{...}` is never rescanned (one argument can't reach another),
   and `%{constructor}` resolves nothing. Missing keys and arguments never
@@ -176,6 +182,7 @@ the `leave*` keys of `ui:steps.config`).
 | Run now | Locale selector in the run dialog |
 | Schedule | Locale selector when creating or editing the schedule |
 | Rerun | Reuses the original execution's stored locale |
+| OAuth completion | The locale of the execution that called `fcode.oauth.start()` (override with its `locale` option); none → primary |
 | Per call | `locale` in the helper's options — that lookup only, value may be dynamic |
 
 A malformed locale on the public endpoints is a `400`; an unknown-but-valid

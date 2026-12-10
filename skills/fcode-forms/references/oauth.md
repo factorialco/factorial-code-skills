@@ -79,7 +79,8 @@ as everywhere; `markdown.before/after` for longer copy).
      headers: {
        Location: "https://code.factorialhr.com/sdk/oauth-callback.html"
          + "?status=success&value=" + encodeURIComponent(login)
-         + "&state=" + encodeURIComponent(state),
+         + "&state=" + encodeURIComponent(state)
+         + (fcode.i18n.locale ? "&locale=" + encodeURIComponent(fcode.i18n.locale) : ""),
      },
    };
    ```
@@ -88,8 +89,16 @@ as everywhere; `markdown.before/after` for longer copy).
    the very window it opened — then closes itself. Query parameters: `status`
    (`success`; anything else counts as an error), `value` (becomes the field
    value), `state` (**required**, echoed from the callback parameters), `message`
-   (the text shown under the button, or in the callout, on error), plus any
-   extra parameter an `object` field should receive.
+   (the text shown under the button, or in the callout, on error), `locale`
+   (optional: the language of the page's own headings and hint), plus any extra
+   parameter an `object` field should receive.
+
+   Pass `fcode.i18n.locale` as `locale` on every exit, the error ones included,
+   so the page's headings and your `message` come out in one language. A
+   regional variant reads its language (`de-AT` reads `de`) and a bare language
+   a regional locale of it (`pt` reads `pt-BR`); a locale the page has no text
+   for reads English. Without `locale`, the page follows the browser's
+   languages, then English.
 
    Echo `state` on **every** exit, the error ones included. It is what binds the
    outcome to the popup the form opened, and a completion that omits it is
@@ -102,10 +111,13 @@ as everywhere; `markdown.before/after` for longer copy).
    submission must verify the connection on its side.
 
 **Field value.** `boolean` → `true`; `string` → the `value` parameter;
-`object` → every parameter except `status` / `message`. Empty until connected,
-so marking the field `required` keeps the form from being submitted before the
-account is connected. Closing the popup early counts as cancelled and re-enables
-the button. An error shows its `message` (where: **Showing the error** below)
+`object` → every parameter except `status`, `message`, `state` and `locale`.
+These four names are reserved for the page: don't use them as an extra parameter
+an `object` field should receive. Leaving `locale` out needs
+`@factorialco/fcode-react-forms` 3.30.0; older renderers pass it through into
+the submitted value. Empty until connected, so marking the field `required`
+keeps the form from being submitted before the account is connected. Closing
+the popup early counts as cancelled and re-enables the button. An error shows its `message` (where: **Showing the error** below)
 **and reloads the form definition, whatever `onComplete` says**: the callback
 has run and may have consumed the one-time `state` in the authorization URL, so
 only a fresh `preRenderProcess` run can put a working URL behind the button.
@@ -118,11 +130,14 @@ button. Set `errorDisplay: "callout"` to render it as a critical callout
 implies `callout`. Title and message are plain text — markdown and HTML stay
 literal. `errorTitle` translates with `fcode.i18n` tokens like any schema text;
 `message` comes from the callback URL, so the completion process translates it
-with `fcode.i18n()` before redirecting. It runs from the provider's redirect and
-does not know the viewer's locale: pass one in `fcode.oauth.start()`'s `data`
-and hand it to the lookup as `{ locale }` (`fcode-i18n`). The pop-up-blocked
-message is always shown and never titled: the inline line under `inline`, a
-title-less callout under `callout` and `none`. With
+with `fcode.i18n()` before redirecting. It runs in the locale of the execution
+that started the flow (the form's pre-render), so `fcode.i18n()` there answers
+in the viewer's language with nothing to pass (`fcode-i18n`). If that execution
+named no locale, the process translates in the workspace's primary locale,
+and `fcode.i18n.locale` may be empty (rules in `fcode-i18n`, **The `fcode.i18n`
+helper**): guard it, as the snippet above does. The pop-up-blocked message is
+always shown and never titled: the inline line under `inline`, a title-less
+callout under `callout` and `none`. With
 `errorDisplay: "none"` the form still reloads on error but the SDK renders and
 announces nothing, so the app must show and announce the error itself. Needs
 `@factorialco/fcode-react-forms` 3.25.0 / `@factorialco/rjsf-f0` 3.11.0; older
