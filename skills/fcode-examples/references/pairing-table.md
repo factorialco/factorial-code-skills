@@ -179,6 +179,16 @@ Notes on the pre-render:
   right now: that is the case below, where the admin fixes the connection
   instead.
 
+- **Pairs that came from Acme itself?** If Acme already records each team's
+  department and the pre-render stores those as `default`s, say so in the
+  status: add `statuses: { acme: { as: "confirmed", label: "Set in Acme" } }`
+  to `ui:options` and mark the row with
+  `"x-fcode-status": { key: "acme", value: <that code> }` (`fcode-forms`
+  `references/pairing-tables.md`, your own status labels). Keep the `value`
+  equal to the row's `default`: the label then goes back to Confirmed as soon
+  as the admin picks another department. Only the text changes; the save
+  process reads the submission as before.
+
 - **`""` is the explicit "Not mapped" choice.** The admin picks it in the table,
   it is stored as `""`, and it comes back as the row's `default`, Confirmed.
   Never send `"default": ""` as a blank: a row with nothing stored has no

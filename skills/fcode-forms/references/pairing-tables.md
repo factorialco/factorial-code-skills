@@ -1,6 +1,6 @@
 # Pairing tables
 
-Reference for `fcode-forms`: mapping many Factorial records to another system's records with `"ui:field": "pairing"` — row statuses, `x-fcode-suggestion` proposals (never `default`), typed rows, "Not mapped", and building the table in a `preRenderProcess`.
+Reference for `fcode-forms`: mapping many Factorial records to another system's records with `"ui:field": "pairing"` — row statuses, `x-fcode-suggestion` proposals (never `default`), typed rows, your own status labels (`x-fcode-status`), "Not mapped", and building the table in a `preRenderProcess`.
 
 Integrations map Factorial records to their counterparts elsewhere: expense
 accounts to a NetSuite chart of accounts, payroll concepts to DATEV wage types,
@@ -12,10 +12,16 @@ input where they can't be listed, see "Typed rows" below), and a
 status — **Confirmed** (has a value, including an explicit "Not mapped"),
 **Suggested** (the picker shows the proposal, marked as not chosen yet; the
 app's reason on hover), **No longer available** (the stored pair is no longer a
-choice) or **Needs a choice** — plus, above the table, **Accept N suggestions**
-and a **Needs a choice (N)** filter that narrows the list to the open rows (a
-row paired meanwhile stays listed until the filter is turned off), and
-**Accept** on each row showing a suggestion.
+choice) or **Needs a choice**. Above the table, counts in the same words
+(**Confirmed: 3 · Suggested: 2 · Needs a choice: 1**, statuses no row has left
+out, a no-longer-available row counted as needing a choice) cover every row the
+table lists, and **Accept N suggestions** accepts every pending proposal it
+lists; each suggested row has its own **Accept**. From 10 listed rows, with
+some confirmed and some not, **Hide confirmed** leaves the rows still to do on
+view and then reads **Show confirmed (N)**. A row confirmed while it is on
+stays in place until it is turned on again; suggested rows are never hidden
+(so Accept N suggestions only accepts rows on view), and the filter turns
+itself off once it hides nothing.
 
 ```json
 "accounts": {
@@ -77,8 +83,7 @@ The contract:
   API to list the records or the app has no access to it — don't invent a fake
   choice list. It reads Needs a
   value (not Needs a choice) until something is typed, then Confirmed; blanking
-  it clears the row. When every row of a section is typed, the filter reads
-  Needs a value (N).
+  it clears the row. The counts above the table list them as Needs a value.
   Suggestions and `default` work as on any row. Typed rows have no "Not
   mapped" and never read No longer available. Since anything can be typed,
   constrain the row (`pattern`, `maxLength`: the error shows on that row) and
@@ -97,6 +102,48 @@ The contract:
     }
   }
   ```
+- **Your own status labels, for rows that deserve their own text.** A row the
+  app filled in from another system can say so ("Set in LAUDS") instead of
+  plain Confirmed. Define the labels once in the section's
+  `ui:options.statuses` (`{ key: { as, label } }`) and mark rows with
+  `x-fcode-status`. `as` is the built-in status the label stands for
+  (`confirmed`, `suggested`, `open` or `unavailable`) and `label` is the text
+  shown in its place; `{value}` in it is the option's display label, or the raw
+  value when it has none. The marker is the key alone (`"x-fcode-status":
+  "lauds"`) or `{ "key", "value" }`; when present, `value` must be a string
+  (leave it out rather than send `null`). The label shows only while the row is
+  in the `as` state and, when the marker has a `value`, while the row shows
+  that value (on an unavailable row, the pair that is no longer available);
+  otherwise the built-in label shows. A suggestion made by One always keeps
+  "Suggested by One". Only the text changes: the colour, the counts above the
+  table, Hide confirmed, Accept / Accept all and the submitted data stay as they
+  are. Give a label about where a value came from its `value`: without it, the
+  label stays after the admin picks another record. Bad input (an unknown
+  `as`, no `label`, a marker naming no status of the section) warns and is
+  ignored, and the row stays with its usual label.
+
+  ```json
+  "accounts": {
+    "type": "object",
+    "title": "Expense accounts",
+    "ui": {
+      "ui:field": "pairing",
+      "ui:options": { "statuses": { "lauds": { "as": "confirmed", "label": "Set in LAUDS" } } }
+    },
+    "x-fcode-choices": [{ "const": "c_42", "title": "6100 · Travel" }],
+    "properties": {
+      "acc_42": {
+        "type": "string",
+        "title": "Travel",
+        "default": "c_42",
+        "x-fcode-status": { "key": "lauds", "value": "c_42" }
+      }
+    }
+  }
+  ```
+
+  Give the marked row a `default` equal to the marker's `value`: without one
+  the row is open, and a `confirmed` label never shows.
 - **`x-fcode-in-use: true`** marks Factorial records in use. While any row is
   marked, the table lists only those plus rows paired or suggested, and
   **Add row** brings in any other row. Mark them on long lists: each edit
@@ -113,18 +160,23 @@ The contract:
   ordinary dropdowns submits, so the handler reads it as it always did; the
   process must still check every value against the other system's records
   (parameters are untrusted, §What a form may trust).
-- **`ui:options`** (all optional): `columns` (two headers), `inUseNote`, and
+- **`ui:options`** (all optional): `columns` (two headers), `inUseNote`,
+  `freeText` (typed rows), `statuses` (your own status labels, above), and
   `labels` overriding the table text — `status`, `confirmed`, `suggested`,
-  `suggestedByOne`, `oneSuggests` (`{value}`), `use`, `needsChoice`, `needsValue`, `unavailable` (`{value}`), `accept`,
-  `acceptAll` (`{count}`),
-  `summary` (`{confirmed}`, `{toReview}`), `placeholder`, `addRow`,
-  `needsChoiceFilter` (`{count}`), `needsValueFilter` (`{count}`), `empty`.
-  Translate them with `fcode.i18n`
-  tokens (`fcode-i18n`). A bad option falls back to its default with a console
-  warning.
+  `suggestedByOne`, `oneSuggests` (`{value}`), `use`, `needsChoice`,
+  `needsValue`, `unavailable` (`{value}`), `accept`, `acceptAll` (`{count}`),
+  `acceptOne` (one pending suggestion; without it, your own `acceptAll` is
+  used), `confirmedCount`, `suggestedCount`, `needsChoiceCount`,
+  `needsValueCount` (the counts above the table, `{count}`), `placeholder`,
+  `addRow`, `hideConfirmed`, `showConfirmed` (`{count}`, the rows hidden),
+  `empty`. Translate them with `fcode.i18n` tokens (`fcode-i18n`). Don't use
+  `summary` (deprecated: when set, it replaces the counts) or
+  `needsChoiceFilter` / `needsValueFilter` (no longer shown; set without
+  `hideConfirmed` or `showConfirmed`, they turn Hide confirmed off). A bad
+  option falls back to its default with a console warning.
 - **Validation** works per row: a row listed in the section's `required` must be
   paired, and the error shows on that row, which is always listed, even when
-  the in-use list or the filter would leave it out.
+  the in-use list or Hide confirmed would leave it out.
 
 Build the section in a `preRenderProcess` (`references/advanced.md`): rows from
 the Factorial records, `x-fcode-choices` from the other system, `default` from
