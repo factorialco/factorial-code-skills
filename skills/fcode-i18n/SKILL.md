@@ -1,6 +1,6 @@
 ---
 name: fcode-i18n
-description: Workspace locales and translations for Factorial Code — i18n/<locale>.yaml files, the fcode.i18n helper in code and in form schemas, execution-locale selection, per-call locale overrides, primary-locale fallback, locale versioning, and the i18n:* CLI commands. Use when adding a locale, internationalizing process code or form text, rendering several languages in one execution, or testing and syncing translations.
+description: Workspace locales and translations for Factorial Code — i18n/<locale>.yaml files, the fcode.i18n helper in code and in form schemas, execution-locale selection, per-call locale overrides, primary-locale fallback, locale versioning, translating the copy a release changes, and the i18n:* and app:i18n:* CLI commands. Use when adding a locale, internationalizing process code or form text, translating an App before a release, rendering several languages in one execution, or testing and syncing translations.
 license: MIT
 metadata:
   category: factorial-code
@@ -51,6 +51,12 @@ in `fcode-forms`.
   snapshots keep running.
 - **A YAML key written without a value counts as untranslated** — it falls
   through to the fallback locale rather than resolving to an empty string.
+- **Translations ship with the release that changes the copy.** Every
+  release candidate is checked against the App's source locale and the
+  release last deployed. When the App requires locales, a candidate that
+  leaves changed copy untranslated in one of them cannot be promoted without
+  an operator. Translate before you request (see "Translating for a
+  release").
 
 ## Locale files
 
@@ -254,6 +260,73 @@ transformation you perform, with the CLI as the sync vehicle:
    argument.
 7. **Push**: `fcode i18n:push` (or aggregate `fcode push`), plus
    `fcode settings:push` if `primaryLocale` changed.
+
+## Translating for a release
+
+Copy is translated in the release that adds or changes it, as Factorial's
+monolith translates in the pull request that adds the English. The release
+candidate plays the pull request: its base is the release last deployed.
+
+**What the App declares.** On the dashboard, App settings › Configuration ›
+Translations holds two values (any App member may change them):
+
+- **Source locale** (`i18n_source_locale`, `en` by default): the locale the
+  copy is written in. Every other locale translates it.
+- **Required locales** (`i18n_locales`): the locales every release must
+  translate. "Use Factorial's locales" fills in the 20 locales the Factorial
+  product ships. Unset, the check only informs.
+
+**What is checked**, for each locale against the source, only on the keys the
+release changes since the release last deployed (gaps already in production
+are counted but never block):
+
+| Issue | Meaning |
+|---|---|
+| `missing` | The source has the key; the locale does not (or the key has no value). |
+| `extra` | The locale has a key the source does not. |
+| `empty` | The source copy is not empty; the translation is. |
+| `placeholders` | The translation lost a `%{name}` of the source, or uses an unknown one. |
+| `html` | The translation has other HTML tags (`<b>`, `<br>`, `<a href>`...) than the source. A bracketed word that is no HTML element, such as `<installer>`, is text to translate. |
+| `encoding` | A line or paragraph separator (U+2028, U+2029), which breaks JavaScript strings. |
+| `stale` | The source copy changed in this release; the translation did not. |
+
+A required locale with no file, or a file that does not parse, also blocks.
+
+**Procedure**, from the App folder of a team checkout (`fcode team:clone`):
+
+1. Write the source copy in `app/i18n/<source>.yaml`, as usual.
+2. List what to translate:
+
+   ```sh
+   fcode app:i18n:changes          # summary, then per locale: key, issue, source text
+   fcode app:i18n:changes --json   # { report, todo }: todo[].todo[] has key, kind, source, translation
+   ```
+
+   It sends the local `app/i18n/` files (not the inherited ones) to the
+   dashboard, which compares them with the release last deployed. Nothing is
+   pushed. `--strict` exits `1` when the report would block promotion.
+3. Translate each listed key into each listed locale. Keep every
+   `%{placeholder}` and every HTML tag of the source, and markdown formatting
+   in result messages. Translate a `stale` key again from its new source
+   text. Write the translations as one JSON object of locales to dotted keys:
+
+   ```sh
+   fcode app:i18n:apply translations.json
+   echo '{"es": {"order-sync.form.title": "Sincronizar pedidos"}}' | fcode app:i18n:apply -
+   ```
+
+   It keeps each file's comments, order and nesting, and creates missing
+   files: track those with `fcode i18n:add <locale>` inside `app/`. Editing
+   the YAML by hand works too.
+4. Run `fcode app:i18n:changes` again until it reports nothing for the
+   required locales, then `fcode push` inside `app/`.
+5. Request the release (`fcode-release`). The request shows the same check;
+   the review page shows the candidate's **Translations** card.
+
+**Promotion.** A blocking report disables Promote for everyone but operators,
+who must confirm they promote with missing translations. Customers using a
+locale with a gap see the primary locale's copy, or the raw key (see
+"How the execution locale is chosen").
 
 ## Versioning locales
 
