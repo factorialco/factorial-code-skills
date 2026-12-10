@@ -274,7 +274,7 @@ Read these with `skill_read` when the form needs the feature:
 | `references/multi-step.md` | Steps (`ui:steps`), a wizard across processes (`process` steps), or `nextProcessId` chaining |
 | `references/oauth.md` | To connect a third-party account (Slack, GitHub, …): `"ui:widget": "oauth"` and the `fcode.oauth` flow |
 | `references/buttons.md` | Submit button text or variant, or action buttons (`"ui:field": "button"`): Check connection, Skip, Disconnect |
-| `references/pairing-tables.md` | To map Factorial records to another system's records (`"ui:field": "pairing"`, `x-fcode-suggestion`) |
+| `references/pairing-tables.md` | To map Factorial records to another system's records (`"ui:field": "pairing"`, `x-fcode-suggestion`, `x-fcode-status`) |
 | `references/tables.md` | A grid of values or an editable list of rows (`"ui:field": "table"`) |
 | `references/set-up-with-one.md` | A "Set up with One" button (`"ui:field": "launch-one"`) that hands the form to One |
 | `references/advanced.md` | How forms look inside Factorial, variables (`embedFormOptions.variables`, `$ref` and Mustache, precedence, the empty-value rule), the server-side pre-render (who is opening the form, pre-filling current values into install/settings forms), reacting to user input without client code, code blocks in messages |

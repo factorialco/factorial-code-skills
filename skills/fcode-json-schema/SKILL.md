@@ -102,7 +102,9 @@ so its `ui:` options apply.
   table instead of a dropdown per record. Per row,
   `"x-fcode-suggestion": { "value", "reason" }` proposes a match and
   `"x-fcode-in-use": true` narrows the default list; `default` is the stored
-  pair. Use it for any mapping of more than a handful of Factorial records
+  pair; `"x-fcode-status": "key"` or `{ "key", "value" }` shows the row's
+  status in the app's own words, from the section's `ui:options.statuses`
+  (`{ key: { as, label } }`). Use it for any mapping of more than a handful of Factorial records
   (accounts, tax codes, cost centers, wage types, absence codes, positions).
   Contract and semantics in `fcode-forms` `references/pairing-tables.md`; see `accountPairing`
   in the sample.
