@@ -18,7 +18,7 @@ repeat the explanation across skills.
 | Forms inside Factorial, public-form consequences, pre-render / pre-fill contract, multi-step | `fcode-forms` |
 | Factorial Actions: the `factorial` block field by field (master switch, `awaitResult`, `requiredPolicies`, entry-point sub-blocks), the Factorial One `agentTool` contract and how to write it, reserved lifecycle slugs and `lifecycleRole`, the legacy `form` / `uiTrigger` mirror rules, what is live per phase | `fcode-factorial-actions` |
 | UI trigger buttons inside Factorial: location contract, what the process receives, the `{ data }` / `{ errors }` envelope, form-backed triggers, icon allowlist | `fcode-ui-triggers` |
-| Locales & translations: locale files and inheritance, the `fcode.i18n` helper, form-schema i18n tokens, execution-locale selection, locale versioning, `i18n:*` commands | `fcode-i18n` |
+| Locales & translations: locale files and inheritance, the `fcode.i18n` helper, form-schema i18n tokens, execution-locale selection, locale versioning, translating the copy a release changes, `i18n:*` and `app:i18n:*` commands | `fcode-i18n` |
 | Agent working method, MCP tools | `fcode-agent` |
 | Pre-production app validation: the check catalog and its severities (Blocker/Warning/Suggestion), the `APP_VALIDATION_REPORT.md` and `.json` formats, the read-only review procedure (live or at a candidate tag) and verdict rules — each checked *rule* stays with its owning skill | `fcode-code-validation` |
 | Releasing an app to production: `fcode app:releases:request` / `view` / `discard` / `list`, candidates and promotion, the validation gate and the confirmation rules | `fcode-release` |

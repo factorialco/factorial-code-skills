@@ -1,6 +1,6 @@
 # Remotes, team clones and App commands
 
-Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), and the `app:releases:*` commands.
+Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), the `app:releases:*` commands, and the `app:i18n:*` commands.
 
 ## `fcode remote:add <workspace-slug>`
 
@@ -137,4 +137,18 @@ fcode app:releases:view                        # the release in progress; [versi
 fcode app:releases:request 1.4.0 --notes "Adds the payroll export" --dry-run
 fcode app:releases:request --notes "Fixes the date format" --yes   # adds a candidate
 fcode app:releases:discard --yes               # [version], --json
+```
+
+## `fcode app:i18n:changes` / `apply`
+
+List the copies a release must translate, and write translations into the
+App's locale files, from the App folder or anywhere inside its `app/`.
+`changes` sends the own `app/i18n/*.yaml` files to the dashboard, which checks
+them against the source locale and the release last deployed; nothing is
+pushed. `apply` writes a JSON of locales to dotted keys into `app/i18n/`. What
+is checked, the flags and the procedure: `fcode-i18n` §Translating for a release.
+
+```sh
+fcode app:i18n:changes                 # --json, --strict (exit 1 when promotion would be blocked)
+fcode app:i18n:apply translations.json # or - for stdin
 ```

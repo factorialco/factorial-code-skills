@@ -37,7 +37,9 @@ finding as read from live:
 STRUCT-01 and STRUCT-02 are "N/A — candidate tag": the CLI names the entry
 file when it writes a version (`<slug>.js|py` for a module, `index.js` or
 `main.py` for a process), so the tag folder always has the right one. REL-02
-is "N/A — candidate tag" too: nothing local is compared with the cloud.
+is "N/A — candidate tag" too: nothing local is compared with the cloud. So is
+I18N-07: the dashboard checks each candidate's translations itself and shows
+them on the review page.
 REL-01 counts the processes under `processes/<slug>/versions/<tag>/`, not
 the live ones.
 
@@ -106,8 +108,8 @@ own rules and note the mix in the report header.
 ## I18N — internationalization
 
 Lack of i18n is **never a Blocker** — a private app may legitimately ship in
-one language. Only I18N-01 blocks, and it is a reserved-name runtime issue,
-not a coverage issue.
+one language. I18N-01 blocks as a reserved-name runtime issue, and I18N-07
+only for the locales the App itself requires.
 
 | ID | Check | Sev | Owner |
 |---|---|---|---|
@@ -117,6 +119,7 @@ not a coverage issue.
 | I18N-04 | Dynamic parts use `%{placeholders}` — never concatenated translated fragments; form-token args are a flat object of scalars | W | `fcode-i18n` §Internationalizing existing code, §Gotchas |
 | I18N-05 | Logs, developer-facing errors, datastore keys, variable names, and slugs are NOT translated | S | `fcode-i18n` §Internationalizing existing code |
 | I18N-06 | Keys named `<process-slug>.<area>.<name>` with shared strings under `common.*` | S | `fcode-i18n` §Internationalizing existing code |
+| I18N-07 | Every locale the App requires translates the copy changed since the last release: `fcode app:i18n:changes --json` reports `blocking: false`. **B** when the App requires locales (promotion refuses it anyway), **S** listing the gaps when it requires none | B/S | `fcode-i18n` §Translating for a release |
 
 ## SEC — security & secrets
 

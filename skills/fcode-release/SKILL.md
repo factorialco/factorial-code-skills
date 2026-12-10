@@ -101,6 +101,11 @@ Gate every release with `fcode-code-validation` — see the procedure.
   it, while it is still higher than the last deployed release. Without a
   version and with no release under review, the command suggests the next
   patch in a terminal and fails elsewhere.
+- **Translations ship with the release.** Each candidate is checked for the
+  copy it changes against the App's required locales; a blocking check stops
+  Promote for everyone but operators. Translate before you request
+  (`fcode-i18n` §Translating for a release). The request shows the check but
+  never refuses on it.
 - **Always confirm before requesting.** Summarize what promoting the
   candidate would change in prod (the deletions and the missing variables)
   and wait for an explicit yes — prod code serves live installations. Also
@@ -117,7 +122,11 @@ Gate every release with `fcode-code-validation` — see the procedure.
    for the dev workspace — run `fcode-code-validation` when it is missing or
    stale. On ❌, list the Blockers and refuse; proceed only on an explicit
    user override.
-3. **Check the state:**
+3. **Translations.** Run `fcode app:i18n:changes`. When it lists copies for
+   a required locale, translate them and push before you go on
+   (`fcode-i18n` §Translating for a release). When the App requires no
+   locales, tell the user what it lists and carry on.
+4. **Check the state:**
 
    ```sh
    fcode app:releases:view
@@ -134,7 +143,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
    With a release in progress, follow the gotcha "One release in progress
    per App". Otherwise pick the version as the user wants it (patch, minor
    or major), within the gotcha "Versions are semver".
-4. **Preview:**
+5. **Preview:**
 
    ```sh
    fcode app:releases:request <version> --notes "<what this candidate changes>" --dry-run
@@ -153,15 +162,18 @@ Gate every release with `fcode-code-validation` — see the procedure.
    - **parents not pinned to `stable`**: every parent of dev that publishes
      `stable` must be pinned to it before a request. The summary names each
      one and how to pin it; with one listed, the request is refused, so fix
-     it before you ask the user to confirm.
+     it before you ask the user to confirm;
+   - **translations**: the check of step 3 on the local `app/i18n/` files.
+     When it says promotion is blocked, go back to step 3 unless the user
+     wants an operator to promote past it.
 
    `Last change in dev` says when dev last changed and who changed it: check
    it matches what the user expects to release. When the request adds a
    candidate, the summary says which candidate number it adds.
-5. **Confirm.** Show the user the version, whether the request opens the
-   release or adds a candidate, the notes, and the lists from step 4. Wait
+6. **Confirm.** Show the user the version, whether the request opens the
+   release or adds a candidate, the notes, and the lists from step 5. Wait
    for an explicit yes.
-6. **Request:**
+7. **Request:**
 
    ```sh
    fcode app:releases:request <version> --notes "<what this candidate changes>" --yes
@@ -187,9 +199,10 @@ Gate every release with `fcode-code-validation` — see the procedure.
    `--json` (with `--yes` or `--dry-run`) prints the same as one JSON
    object: `action` is `opened` or `added`, `candidate` holds the candidate
    and its tag, `tag` is `tagged`, `running` or `failed`, `reviewUrl` is the
-   review page, and `followError` says why the command stopped following the
-   tag job (exit `1`).
-7. **Report the outcome:** the candidate tag, the review page URL, what
+   review page, `i18n` is the translations check (null with `i18nError` when
+   it could not run), and `followError` says why the command stopped
+   following the tag job (exit `1`).
+8. **Report the outcome:** the candidate tag, the review page URL, what
    promotion would delete from prod, and the variables the user still has to
    set there. Tell the user:
    - to try the candidate on dev before promotion with
@@ -205,7 +218,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
    admin moves `stable` to it. Installations that follow the
    prod workspace live, rather than `stable`, run the promoted code as soon
    as the copy ends.
-8. **Discard, when asked.** To close a release without promoting it:
+9. **Discard, when asked.** To close a release without promoting it:
 
    ```sh
    fcode app:releases:discard [version] --yes
