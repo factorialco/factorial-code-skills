@@ -54,12 +54,15 @@ action is ready when one does.
   `uiTrigger.awaitResult`, so a button moved to the `factorial` block **becomes
   synchronous** unless you write `"awaitResult": false`. Keep synchronous
   actions under the ~50 s budget (`fcode-ui-triggers`).
-- **`requiredPolicies` only accepts the supported keys.** Factorial checks them
-  before it runs anything. A push or save naming any key outside
-  [Supported policy keys](#supported-policy-keys) fails, and the error lists the
-  supported ones. Never invent a key or guess one from a permission's name
-  (`company.admin` does not exist). Prefer several small alternatives over one
-  long group.
+- **`requiredPolicies` only accepts supported keys — look them up, never guess.**
+  Run `fcode policies:list` (or `--json`) in the workspace: it prints every
+  supported key and who holds it, and the platform keeps that list, so it is
+  always current. A push naming any other key fails and the error lists the
+  supported ones. A key that reads right is not enough (`company.admin` does
+  not exist). If none fits, do not leave the list empty — that opens the action
+  to everyone who reaches it: use a stricter key (`company.manage_admins` when in
+  doubt) and ask the Factorial Code team to add the right one. Prefer several
+  small alternatives over one long group.
 - **No policies means open.** An empty list, or no list at all, lets anyone who
   can reach the entry point run the action — the entry point's own gate (a
   button's location permissions, an installed app) is all that remains. An empty
@@ -105,7 +108,7 @@ action is ready when one does.
 |---|---|---|
 | `enabled` | boolean, `false` | Master switch for every entry point below |
 | `awaitResult` | boolean, `true` | `true`: Factorial waits and receives the process's return value **unchanged** (`fcode-ui-triggers`). `false`: Factorial only learns the execution **started**; the process reports back itself (FactorialClient, notification). Use `false` for imports and bulk work |
-| `requiredPolicies` | `string[][]`, `[]` | **OR of AND-groups** of Factorial policy keys the user must hold: `[["a","b"],["c"]]` reads *(a and b) or c*. Empty = anyone who reaches the entry point. Only the [supported keys](#supported-policy-keys). Console: one alternative per line, commas between the keys of a group |
+| `requiredPolicies` | `string[][]`, `[]` | **OR of AND-groups** of Factorial policy keys the user must hold: `[["a","b"],["c"]]` reads *(a and b) or c*. Empty = anyone who reaches the entry point. Only the keys `fcode policies:list` prints. Console: one alternative per line, commas between the keys of a group |
 | `uiTrigger.enabled` | boolean | Render the action as a button inside Factorial |
 | `uiTrigger.locationId` | string | Factorial UI location the button renders at (e.g. `calendar.header.admin`). **Required while enabled**, ≤ 200 chars, given by the Factorial team owning the page — see `fcode-ui-triggers` for the location contract |
 | `uiTrigger.label` | string | Button text. **The only i18n field**: plain text or `fcode.i18n("key")` tokens |
@@ -115,33 +118,6 @@ action is ready when one does.
 | `form.public` | boolean, `false` | Releases the form to anyone holding its link, with no Factorial account. It is the switch for the legacy `form.authMode`, which the form endpoints enforce, and the two are kept mirrored: on writes `NONE`, off writes `FACTORIAL`. Leave it off unless the form is meant for people outside Factorial; nothing authenticates a caller once it is on |
 | `agentTool.enabled` | boolean | Let the Factorial One assistant call the process as a tool. The rest of the sub-block is the tool contract (next section); on a lifecycle form it guides One through the form (see "Reserved lifecycle slugs") |
 | `backend.enabled` | boolean | Let Factorial backend jobs run the process with no user in front of it |
-
-### Supported policy keys
-
-These are the only keys `requiredPolicies` accepts. Pick the one that matches
-who should run the action. If none fits, do not leave the list empty — that
-opens the action to everyone who reaches it. Use a stricter key
-(`company.manage_admins` when in doubt) and ask the Factorial Code team to add
-the right one.
-
-| Key | Who holds it |
-|---|---|
-| `api_keys.manage` | Users who manage the company's API keys |
-| `attendance.access_brazil_exports` | Users who access the Brazilian attendance exports |
-| `attendance.edit_time_tracking_policy` | Users who edit time-tracking policies |
-| `attendance.see_attendance_widget` | Users who see the attendance widget |
-| `company.manage_admins` | Users who manage the company's admins — the closest to "admin only" |
-| `company.manage_timeoff` | Users who manage time off |
-| `company_permissions.manage` | Users who manage permissions |
-| `compensations.payroll_result.import` | Users who import payroll results |
-| `documents.bulk_files.see` | Users who see bulk-uploaded files |
-| `documents.internal_documents.edit` | Users who edit internal documents |
-| `employee.create` | Users who create employees |
-| `expenses.manage` | Users who manage expenses |
-| `finance.contacts.import_from_integration` | Users who import finance contacts from an integration |
-| `marketplace.integrations.install` | Users who install integrations |
-| `payroll.manage_payroll` | Users who manage payroll |
-| `teams.create` | Users who create teams |
 
 ## The Factorial One tool contract (`agentTool`)
 
@@ -383,9 +359,8 @@ an `fcode.storage://…` reference — `fcode-forms`).
 1. `factorial.enabled` on, and only the entry points you mean to expose enabled.
 2. `awaitResult` decided explicitly: `false` for anything slow; a synchronous
    action returns a shape the entry point it runs under can read.
-3. `requiredPolicies` keys taken from [Supported policy keys](#supported-policy-keys),
-   not guessed — or deliberately empty, which leaves the action open to anyone
-   who reaches it.
+3. `requiredPolicies` keys taken from `fcode policies:list`, not guessed — or
+   deliberately empty, which leaves the action open to anyone who reaches it.
 4. `agentTool`: `effect` set, `whenNotToUse` names the neighbour tools, dry runs
    point at their real process with `simulatesFor`.
 5. No ordinary action uses `install`, `settings`, `uninstall` or `sync` as slug;
