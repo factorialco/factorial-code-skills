@@ -311,6 +311,12 @@ must translate every key into it, not only the changed ones (see
 "Translating for a release"). Plan the translation before you add it, or
 the release blocks.
 
+Each required locale needs a file of the workspace's own: a parent's file
+does not count, since the release translates the App's copy. The platform's
+Locales page warns about a required locale with no such file; locally,
+compare `requiredLocales` with the files in `i18n/` (or run `fcode
+app:i18n:changes`, which reports the missing file).
+
 ## Translating for a release
 
 Copy is translated in the release that adds or changes it, as Factorial's
