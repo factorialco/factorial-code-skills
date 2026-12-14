@@ -126,10 +126,11 @@ Gate every release with `fcode-code-validation` — see the procedure.
 3. **Translations.** Run `fcode app:i18n:changes` inside the App's workspace
    (its `app/` checkout, or any `fcode clone dev-<app>`). When it lists
    copies for a required locale, translate them and push before you go on
-   (`fcode-i18n` §Translating for a release). When the workspace requires no
-   locales and the App has copy, ask the user which languages it needs
-   (`fcode-i18n` §Choosing the App's languages); if they want none, tell them
-   what it lists and carry on.
+   (`fcode-i18n` §Translating for a release). When neither `settings.json`
+   nor `settings.inherited.json` sets `requiredLocales` and the App has copy,
+   ask the user which languages it needs (`fcode-i18n` §Choosing the App's
+   languages); if they want none, write `"requiredLocales": []` so later
+   releases don't ask again, tell them what it lists, and carry on.
 4. **Check the state:**
 
    ```sh

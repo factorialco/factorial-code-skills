@@ -285,8 +285,9 @@ App with copy and no `requiredLocales` in `settings.json` or
 - **Which languages must every release be translated into?** Offer the
   locales the Factorial product ships as one answer, so the App matches the
   product it runs in: `ca`, `de`, `el`, `en`, `en-GB`, `en-US`, `es`, `es-MX`,
-  `fr`, `fr-NG`, `it`, `nl`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `sk`, `sr`, `sv`,
-  `tr`. Or a shorter list of their own, such as the countries they sell in.
+  `eu`, `fr`, `fr-NG`, `it`, `nl`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `sk`, `sr`,
+  `sv`, `tr` (`ca`, `el`, `eu` and `sr` are not public yet). Or a shorter list
+  of their own, such as the countries they sell in.
 - **Which language is the copy written in?** That is `primaryLocale`, usually
   `en`.
 
@@ -329,11 +330,16 @@ workspace (Settings › Details in the platform edits the same values):
 - **`primaryLocale`**: the locale the copy is written in, and the source the
   check compares every other locale with. When the App has no file for it,
   the source is its alphabetically first locale file, as at run time.
-- **`requiredLocales`**: the locales every release must translate. Absent or
-  `null`, the check only informs (see "Choosing the App's languages").
+- **`requiredLocales`**: the locales every release must translate. Absent, it
+  inherits a parent's list (none by default); `null` or `[]`, the check only
+  informs (see "Choosing the App's languages").
 
 The dashboard reads both from the `dev-` workspace when it tags a candidate,
-own or inherited, so push `settings.json` before you request the release.
+own or inherited, so push `settings.json` before you request the release. The
+check is stored with the candidate, and its Translations card shows that
+stored check. Promotion checks again when the settings or the release last
+deployed changed since, but the locale files are the candidate's own: after
+fixing them, push and request a new candidate.
 
 **What is checked**, for each locale against the source, only on the keys the
 release changes since the release last deployed (gaps already in production

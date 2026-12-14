@@ -119,7 +119,7 @@ only for the locales the App itself requires.
 | I18N-04 | Dynamic parts use `%{placeholders}` — never concatenated translated fragments; form-token args are a flat object of scalars | W | `fcode-i18n` §Internationalizing existing code, §Gotchas |
 | I18N-05 | Logs, developer-facing errors, datastore keys, variable names, and slugs are NOT translated | S | `fcode-i18n` §Internationalizing existing code |
 | I18N-06 | Keys named `<process-slug>.<area>.<name>` with shared strings under `common.*` | S | `fcode-i18n` §Internationalizing existing code |
-| I18N-07 | Every locale `settings.json` requires (`requiredLocales`, own or inherited) translates the copy changed since the last release: `fcode app:i18n:changes --json` reports `blocking: false`. **B** when the workspace requires locales (promotion refuses it anyway), **S** listing the gaps when it requires none | B/S | `fcode-i18n` §Translating for a release |
+| I18N-07 | Every locale `settings.json` requires (`requiredLocales`, own or inherited) translates the copy changed since the last release: `fcode app:i18n:changes --json` reports `report.blocking: false`. **B** when the workspace requires locales (promotion refuses it anyway), **S** listing the gaps when it requires none | B/S | `fcode-i18n` §Translating for a release |
 
 ## SEC — security & secrets
 
