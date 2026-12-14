@@ -23,8 +23,9 @@ own link.
 - **The form *is* the process's `parametersSchema.json`** — there is no separate
   form definition. To change fields/validation/labels, edit the schema.
 - **Never ask for a Factorial ID as text** — use a native picker (employees,
-  teams, workplaces, legal entities; see `fcode-json-schema`) or a select a
-  pre-render fills (`references/advanced.md` §A select of Factorial records).
+  teams, workplaces, legal entities) or a select a pre-render fills
+  (`references/advanced.md` §A select of Factorial records). Pickers only
+  render inside Factorial; see `fcode-json-schema` for public forms.
 - **The `Forms` flag must be enabled** — in the **Trigger from Factorial**
   section of the process Dashboard, or via `factorial.form.enabled` (legacy:
   `"form": { "enabled": true }`) in the process's `metadata.json` + `fcode push`

@@ -162,8 +162,7 @@ so its `ui:` options apply.
   (`factorial.form.public`) an entity field falls back to a plain select
   when it lists its choices with `enum` / `oneOf`, and to a short notice
   otherwise (`ui:options.unavailableMessage` replaces the text). Keep a form
-  with an entity field private (`fcode-factorial-actions`), or give it a
-  pre-rendered select instead.
+  with an entity field private (`fcode-factorial-actions`).
 - **Keep both keys on an entity field.** `x-fcode-entity` says what the field
   means and is what Factorial One reads; `ui:widget` only draws it, and One never
   sees `ui` keys. Without `x-fcode-entity`, One does not know to pass IDs.
