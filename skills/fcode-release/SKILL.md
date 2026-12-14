@@ -102,7 +102,8 @@ Gate every release with `fcode-code-validation` — see the procedure.
   version and with no release under review, the command suggests the next
   patch in a terminal and fails elsewhere.
 - **Translations ship with the release.** Each candidate is checked for the
-  copy it changes against the App's required locales; a blocking check stops
+  copy it changes against the locales the `dev-` workspace's `settings.json`
+  requires (`requiredLocales`, own or inherited); a blocking check stops
   Promote for everyone but operators. Translate before you request
   (`fcode-i18n` §Translating for a release). The request shows the check but
   never refuses on it.
@@ -122,10 +123,13 @@ Gate every release with `fcode-code-validation` — see the procedure.
    for the dev workspace — run `fcode-code-validation` when it is missing or
    stale. On ❌, list the Blockers and refuse; proceed only on an explicit
    user override.
-3. **Translations.** Run `fcode app:i18n:changes`. When it lists copies for
-   a required locale, translate them and push before you go on
-   (`fcode-i18n` §Translating for a release). When the App requires no
-   locales, tell the user what it lists and carry on.
+3. **Translations.** Run `fcode app:i18n:changes` inside the App's workspace
+   (its `app/` checkout, or any `fcode clone dev-<app>`). When it lists
+   copies for a required locale, translate them and push before you go on
+   (`fcode-i18n` §Translating for a release). When the workspace requires no
+   locales and the App has copy, ask the user which languages it needs
+   (`fcode-i18n` §Choosing the App's languages); if they want none, tell them
+   what it lists and carry on.
 4. **Check the state:**
 
    ```sh

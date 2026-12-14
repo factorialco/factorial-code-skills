@@ -59,7 +59,7 @@ the everyday flow.
 |---|---|
 | `references/metadata-json.md` | Editing a process's `metadata.json`: every field, `webhook` auth modes (`NONE` / `TEAM` / `CUSTOM`), the `factorial` block (form, UI trigger, agent tool, backend), legacy `form` / `uiTrigger`, examples, push/pull rules |
 | `references/webhooks.md` | Testing a webhook locally with `fcode http`, the webhook URL and `version_tag=stable`, reading `fcode.context.request` to verify an HMAC signature, the workspace `webhookAuth` |
-| `references/settings-json.md` | Editing `settings.json`: `parentTeams` and version pins, `zoneId`, the error handler process and its parameters, inherited settings, `webhookAuth`, the Factorial One `agentDescription` / `availableInOne`, `primaryLocale`; publishing workspace versions and moving the `stable` alias (`settings:versions:*`, `settings:aliases:*`, `settings:push`) |
+| `references/settings-json.md` | Editing `settings.json`: `parentTeams` and version pins, `zoneId`, the error handler process and its parameters, inherited settings, `webhookAuth`, the Factorial One `agentDescription` / `availableInOne`, `primaryLocale`, `requiredLocales`; publishing workspace versions and moving the `stable` alias (`settings:versions:*`, `settings:aliases:*`, `settings:push`) |
 | `references/variables.md` | Blank variable values (and how they delete a variable on push), overriding an inherited variable, `variables.meta.json` and sensitive variables, getting secret values and `FACTORIAL_TOKEN` for local runs, company tokens on installations |
 | `references/team-and-app.md` | `remote:add` / `remote:set`, cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, `app:push` for the README and `MARKETPLACE.md`, `app:releases:*`, `app:i18n:*` |
 
@@ -255,7 +255,7 @@ Action block, see `fcode-factorial-actions`), and the legacy `form` /
 
 A singleton file at the workspace root holding workspace-level settings
 (`parentTeams`, `zoneId`, `errorHandlerConfig`, `webhookAuth`, `factorial`,
-`primaryLocale`, `versions`, `aliases`). Synced by `fcode settings:pull` /
+`primaryLocale`, `requiredLocales`, `versions`, `aliases`). Synced by `fcode settings:pull` /
 `settings:push` / `settings:status`, and included in plain `fcode push` /
 `pull` (pushed last, so a referenced error-handler process exists first).
 Settings the workspace inherits are written to the read-only

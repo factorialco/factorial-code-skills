@@ -1,6 +1,6 @@
 # Workspace settings — `settings.json`, versions and aliases
 
-Reference for `fcode-cli`: every field of the workspace `settings.json` (`parentTeams`, `zoneId`, `errorHandlerConfig`, `webhookAuth`, `factorial`, `primaryLocale`, `versions`, `aliases`), the error handler process and its parameters, inherited settings and `settings.inherited.json`, the Factorial One description, and the `settings:*`, `settings:versions:*` and `settings:aliases:*` commands that publish workspace versions and move the `stable` alias.
+Reference for `fcode-cli`: every field of the workspace `settings.json` (`parentTeams`, `zoneId`, `errorHandlerConfig`, `webhookAuth`, `factorial`, `primaryLocale`, `requiredLocales`, `versions`, `aliases`), the error handler process and its parameters, inherited settings and `settings.inherited.json`, the Factorial One description, and the `settings:*`, `settings:versions:*` and `settings:aliases:*` commands that publish workspace versions and move the `stable` alias.
 
 ## Fields
 
@@ -17,6 +17,7 @@ exists first).
 | `webhookAuth` | object, optional | `{ headerName?, variableKey }` — the configuration every `authMode: TEAM` webhook inherits |
 | `factorial` | object, optional | `{ agentDescription?, availableInOne? }` — the App's description for Factorial One (below) |
 | `primaryLocale` | string, optional | The workspace's main language: the locale used when a caller names none, and the key-level fallback for untranslated keys (see `fcode-i18n`) |
+| `requiredLocales` | array of strings, optional | The locales every App release must translate its copy into before it can be promoted, at most 100 (see `fcode-i18n` §Choosing the App's languages); `null` or `[]` for none. Ask the user which languages before setting it |
 | `versions` | array, optional | Workspace versions: `{ tag, comment?, createdAt? }` — declaring a new `tag` and pushing publishes it; omit `createdAt`, the cloud fills it in |
 | `aliases` | array, optional | Workspace aliases: `{ name, tag }` |
 
@@ -89,22 +90,22 @@ ends in **error**, with `fcode.context.parameters`:
 
 ## Inherited settings
 
-Seven settings inherit through `parentTeams`: the timezone (`zoneId`), parameters
+Eight settings inherit through `parentTeams`: the timezone (`zoneId`), parameters
 schema validation (console only, not in the file), the error handler
-(`errorHandlerConfig`), `webhookAuth`, `primaryLocale`, and
+(`errorHandlerConfig`), `webhookAuth`, `primaryLocale`, `requiredLocales`, and
 `factorial.agentDescription` / `factorial.availableInOne`. Each is in one of three
 states:
 
 - **Absent ⇒ inherit**: the value comes from the first direct parent (in
   `parentTeams` order) that sets one of its own, else the platform default
   (`Europe/Madrid`, validation off, no handler, no webhook auth, the first
-  locale, no description, available in One). A parent that itself inherits or
+  locale, no required locales, no description, available in One). A parent that itself inherits or
   cleared the setting is skipped. Not transitive, and version pins don't apply:
   settings always resolve live.
 - **A value ⇒ own**, which wins over every parent.
 - **`null` ⇒ none**: neither a value nor inheritance. Only `errorHandlerConfig`,
-  `webhookAuth` and `factorial.agentDescription` accept it; the others always
-  have a value.
+  `webhookAuth`, `requiredLocales` (where `[]` means the same) and
+  `factorial.agentDescription` accept it; the others always have a value.
 
 `fcode pull` writes only the workspace's own values (and `null`s) to
 `settings.json`, and the inherited ones to `settings.inherited.json` —

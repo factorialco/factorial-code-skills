@@ -142,11 +142,14 @@ fcode app:releases:discard --yes               # [version], --json
 ## `fcode app:i18n:changes` / `apply`
 
 List the copies a release must translate, and write translations into the
-App's locale files, from the App folder or anywhere inside its `app/`.
-`changes` sends the own `app/i18n/*.yaml` files to the dashboard, which checks
-them against the source locale and the release last deployed; nothing is
-pushed. `apply` writes a JSON of locales to dotted keys into `app/i18n/`. What
-is checked, the flags and the procedure: `fcode-i18n` §Translating for a release.
+App's locale files. They run inside any clone of the App's workspace (a plain
+`fcode clone dev-<app>` names the App in its slug, no team folder needed), in
+a team App folder, or anywhere inside its `app/`. `changes` sends the
+workspace's own `i18n/*.yaml` files and its `primaryLocale` and
+`requiredLocales` (`settings.json`, own or inherited) to the dashboard, which
+checks them against the release last deployed; nothing is pushed. `apply`
+writes a JSON of locales to dotted keys into `i18n/`. What is checked, the
+flags and the procedure: `fcode-i18n` §Translating for a release.
 
 ```sh
 fcode app:i18n:changes                 # --json, --strict (exit 1 when promotion would be blocked)
