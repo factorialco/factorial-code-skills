@@ -54,11 +54,18 @@ page.meta.has_next_page;  // true: the list has more records than this page
 
 ```javascript
 // 50 records per request, 500 records at most.
-const some = await factorial.employees.employees.all({ limit: 50, maxItems: 500 });
+const some = await factorial.employees.employees.all({
+  limit: 50,
+  maxItems: 500,
+});
 ```
 
 `limit`, `after_id` and `before_id` work at runtime but are not in the SDK's
 typed `query`; a TypeScript-aware editor may flag them.
+
+The top-level `limit` of `paginate()` and `all()` needs
+`@factorialco/api-client` 3.0.0 or later, which the base workspaces provide.
+On 2.x it is ignored and every page holds 100 records.
 
 ## The page: pagination `meta`
 
@@ -76,7 +83,11 @@ To page by hand, pass the previous page's `end_cursor` as `after_id` until
 let afterId;
 do {
   const { data: page } = await factorial.employees.employees.list({
-    query: { only_active: true, limit: 100, ...(afterId && { after_id: afterId }) },
+    query: {
+      only_active: true,
+      limit: 100,
+      ...(afterId && { after_id: afterId }),
+    },
   });
   // use page.data
   afterId = page.meta?.has_next_page ? page.meta.end_cursor : undefined;
@@ -89,8 +100,8 @@ do {
   contracts and documents can pass 100 records in a company. A single
   `list()` there loses every record after the first page, with no error.
 - **A single `list()` is correct only for one page on purpose**: a probe
-  (`query: { limit: 1 }`), a "latest N" view, or a filter that returns at most
-  100 records (for example at most 100 `"ids[]"`).
+  (`query: { limit: 1 }`), or a filter that returns at most 100 records (for
+  example at most 100 `"ids[]"`).
 - **Narrow with `query`, not after the fact.** Pages are sequential: `all()`
   on 5,000 records sends 50 requests. Filter by ids, dates or
   `updated_at_gteq` where the endpoint has them.

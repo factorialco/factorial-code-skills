@@ -71,9 +71,8 @@ fails raises; the helpers never return a partial list as if it were complete.
 - **A list that can grow reads every page.** Employees, leaves, shifts,
   contracts and documents can pass 100 records in a company. A single
   `list()` there loses every record after the first page, with no error.
-- **A single `list()` is correct only for one page on purpose**: a "latest N"
-  view, or a filter that returns at most 100 records (for example at most 100
-  `ids`).
+- **A single `list()` is correct only for one page on purpose**: a filter
+  that returns at most 100 records (for example at most 100 `ids`).
 - **Narrow with filters, not after the fact.** Pages are sequential: `all()`
   on 5,000 records sends 50 requests. Filter by ids, dates or
   `updated_at_gteq` where the endpoint has them.

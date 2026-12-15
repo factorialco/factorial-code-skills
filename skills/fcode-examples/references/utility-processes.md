@@ -21,7 +21,8 @@ async function main() {
   if (!start_date || !end_date) throw new Error("start_date and end_date are required (YYYY-MM-DD)");
   if (!recipient_email) throw new Error("recipient_email is required");
 
-  // 1. Fetch data — .all() reads every page of the list (a bare .list() reads one page: 100 records at most).
+  // 1. Fetch data — .all() reads every page of the list; a bare .list()
+  //    reads one page, 100 records at most.
   const { createFactorialClient } = fcode.import("factorial-sdk");
   const factorialClient = createFactorialClient();
   const leaves = await factorialClient.timeoff.leaves.all({

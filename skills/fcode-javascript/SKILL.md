@@ -238,10 +238,14 @@ const { createFactorialClient } = fcode.import("factorial-sdk");
 const factorial = createFactorialClient();
 
 // List all employees: every page, as one array
-const employees = await factorial.employees.employees.all({ query: { only_active: true } });
+const employees = await factorial.employees.employees.all({
+  query: { only_active: true },
+});
 
 // Every page, one record at a time
-for await (const employee of factorial.employees.employees.paginate({ query: { only_active: true } })) {
+for await (const employee of factorial.employees.employees.paginate({
+  query: { only_active: true },
+})) {
   // ...
 }
 ```
