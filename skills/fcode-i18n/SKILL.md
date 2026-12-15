@@ -1,6 +1,6 @@
 ---
 name: fcode-i18n
-description: Workspace locales and translations for Factorial Code — i18n/<locale>.yaml files, the fcode.i18n helper in code and in form schemas, execution-locale selection, per-call locale overrides, primary-locale fallback, locale versioning, and the i18n:* CLI commands. Use when adding a locale, internationalizing process code or form text, rendering several languages in one execution, or testing and syncing translations.
+description: Workspace locales and translations for Factorial Code — i18n/<locale>.yaml files, the fcode.i18n helper in code and in form schemas, execution-locale selection, per-call locale overrides, primary-locale fallback, locale versioning, translating the copy a release changes, and the i18n:* and app:i18n:* CLI commands. Use when adding a locale, internationalizing process code or form text, translating an App before a release, rendering several languages in one execution, or testing and syncing translations.
 license: MIT
 metadata:
   category: factorial-code
@@ -51,6 +51,15 @@ in `fcode-forms`.
   snapshots keep running.
 - **A YAML key written without a value counts as untranslated** — it falls
   through to the fallback locale rather than resolving to an empty string.
+- **Translations ship with the release that changes the copy.** Every
+  release candidate is checked against the workspace's primary locale and the
+  release last deployed. When `settings.json` requires locales
+  (`requiredLocales`), a candidate that leaves changed copy untranslated in one
+  of them cannot be promoted without an operator. Translate before you request
+  (see "Translating for a release").
+- **Don't guess which languages an App needs.** Ask the user before you set
+  `requiredLocales` or create locale files (see "Choosing the App's
+  languages").
 
 ## Locale files
 
@@ -218,7 +227,8 @@ fcode i18n:reset           # discard local changes
   is the agent's job (next section); the CLI only syncs the files.
 - **Pushing an identifier a parent workspace owns creates an override here**,
   layered key by key — it never edits the parent's file.
-- `primaryLocale` lives in `settings.json` and syncs with `fcode settings:push`.
+- `primaryLocale` and `requiredLocales` live in `settings.json` and sync with
+  `fcode settings:push`.
 
 Local runs resolve `fcode.i18n` against the same `i18n/` files, layered
 exactly as the cloud does, so `fcode run my-process` behaves like production.
@@ -237,8 +247,10 @@ flag's spelling (and case) first.
 There is no automated extraction — internationalizing a workspace is a code
 transformation you perform, with the CLI as the sync vehicle:
 
-1. **Agree scope with the user**: which locales, and which is primary. If
-   unset, write `primaryLocale` in `settings.json` and `fcode settings:push`.
+1. **Agree scope with the user**: which locales, and which is primary (see
+   "Choosing the App's languages"). Write `primaryLocale` and
+   `requiredLocales` in `settings.json`; they reach the cloud with
+   `fcode settings:push` (or aggregate `fcode push`).
 2. **Inventory the user-facing strings.** Translate: form-schema titles,
    descriptions, placeholders and `loadingOverlayContent`; result `message`
    strings a form displays (these are markdown — keep any formatting like
@@ -260,7 +272,132 @@ transformation you perform, with the CLI as the sync vehicle:
    the output is a missing translation; a literal `%{name}` is a missing
    argument.
 7. **Push**: `fcode i18n:push` (or aggregate `fcode push`), plus
-   `fcode settings:push` if `primaryLocale` changed.
+   `fcode settings:push` if `primaryLocale` or `requiredLocales` changed.
+
+## Choosing the App's languages
+
+Which languages an App speaks is the user's call, not yours: it depends on
+the customers they sell to. **Ask before you write any locale file or set
+`requiredLocales`**, when you create an App, internationalize one, or find an
+App with copy and no `requiredLocales` in `settings.json` or
+`settings.inherited.json`. Ask two things:
+
+- **Which languages must every release be translated into?** Offer the
+  locales the Factorial product ships as one answer, so the App matches the
+  product it runs in: `ca`, `de`, `el`, `en`, `en-GB`, `en-US`, `es`, `es-MX`,
+  `eu`, `fr`, `fr-NG`, `it`, `nl`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `sk`, `sr`,
+  `sv`, `tr` (`ca`, `el`, `eu` and `sr` are not public yet). Or a shorter list
+  of their own, such as the countries they sell in.
+- **Which language is the copy written in?** That is `primaryLocale`, usually
+  `en`.
+
+Then write them in `settings.json`, create a file per locale (`fcode i18n:add
+<locale>`), and push:
+
+```json
+{
+  "primaryLocale": "en",
+  "requiredLocales": ["ca", "de", "es", "fr", "it", "pt"]
+}
+```
+
+- **Absent** inherits the value of a parent workspace (none by default).
+- **A list** is the workspace's own. The primary locale may be listed or not;
+  it is never checked against itself. At most 100 locale ids.
+- **`null` or `[]`** requires none, even when a parent requires some: the
+  release check then only informs.
+
+A language added later is required from the next release on: that release
+must translate every key into it, not only the changed ones (see
+"Translating for a release"). Plan the translation before you add it, or
+the release blocks.
+
+Each required locale needs a file of the workspace's own: a parent's file
+does not count, since the release translates the App's copy. The platform's
+Locales page warns about a required locale with no such file; locally,
+compare `requiredLocales` with the files in `i18n/` (or run `fcode
+app:i18n:changes`, which reports the missing file).
+
+## Translating for a release
+
+Copy is translated in the release that adds or changes it, as Factorial's
+monolith translates in the pull request that adds the English. The release
+candidate plays the pull request: its base is the release last deployed.
+
+**What the workspace declares**, in the `settings.json` of the App's `dev-`
+workspace (Settings › Details in the platform edits the same values):
+
+- **`primaryLocale`**: the locale the copy is written in, and the source the
+  check compares every other locale with. When the App has no file for it,
+  the source is its alphabetically first locale file, as at run time.
+- **`requiredLocales`**: the locales every release must translate. Absent, it
+  inherits a parent's list (none by default); `null` or `[]`, the check only
+  informs (see "Choosing the App's languages").
+
+The dashboard reads both from the `dev-` workspace when it tags a candidate,
+own or inherited, so push `settings.json` before you request the release. The
+check is stored with the candidate, and its Translations card shows that
+stored check. Promotion checks again when the settings or the release last
+deployed changed since, but the locale files are the candidate's own: after
+fixing them, push and request a new candidate.
+
+**What is checked**, for each locale against the source, only on the keys the
+release changes since the release last deployed (gaps already in production
+are counted but never block):
+
+| Issue | Meaning |
+|---|---|
+| `missing` | The source has the key; the locale does not (or the key has no value). |
+| `extra` | The locale has a key the source does not. |
+| `empty` | The source copy is not empty; the translation is. |
+| `placeholders` | The translation lost a `%{name}` of the source, or uses an unknown one. |
+| `html` | The translation has other HTML tags (`<b>`, `<br>`, `<a href>`...) than the source. A bracketed word that is no HTML element, such as `<installer>`, is text to translate. |
+| `encoding` | A line or paragraph separator (U+2028, U+2029), which breaks JavaScript strings. |
+| `stale` | The source copy changed in this release; the translation did not. |
+
+A required locale with no file, or a file that does not parse, also blocks.
+
+**Procedure**, from inside a clone of the App's workspace (`fcode clone
+dev-<app>`, or the `app/` checkout of a team folder; the team App folder
+itself works too):
+
+1. Write the source copy in `i18n/<primaryLocale>.yaml`, as usual. If
+   `settings.json` sets no `requiredLocales` and inherits none, ask the user
+   which languages to require first (see "Choosing the App's languages").
+2. List what to translate:
+
+   ```sh
+   fcode app:i18n:changes          # summary, then per locale: key, issue, source text
+   fcode app:i18n:changes --json   # { report, todo }: todo[].todo[] has key, kind, source, translation
+   ```
+
+   It sends the local `i18n/` files (not the inherited ones) and the local
+   `primaryLocale` and `requiredLocales` (own or inherited) to the dashboard,
+   which compares them with the release last deployed. Nothing is pushed.
+   `--strict` exits `1` when the report would block promotion.
+3. Translate each listed key into each listed locale. Keep every
+   `%{placeholder}` and every HTML tag of the source, and markdown formatting
+   in result messages. Translate a `stale` key again from its new source
+   text. Write the translations as one JSON object of locales to dotted keys:
+
+   ```sh
+   fcode app:i18n:apply translations.json
+   echo '{"es": {"order-sync.form.title": "Sincronizar pedidos"}}' | fcode app:i18n:apply -
+   ```
+
+   It keeps each file's comments, order and nesting, and creates missing
+   files: track those with `fcode i18n:add <locale>`. Editing the YAML by
+   hand works too.
+4. Run `fcode app:i18n:changes` again until it reports nothing for the
+   required locales, then `fcode push` the workspace (locales and
+   `settings.json`).
+5. Request the release (`fcode-release`). The request shows the same check;
+   the review page shows the candidate's **Translations** card.
+
+**Promotion.** A blocking report disables Promote for everyone but operators,
+who must confirm they promote with missing translations. Customers using a
+locale with a gap see the primary locale's copy, or the raw key (see
+"How the execution locale is chosen").
 
 ## Versioning locales
 
