@@ -31,9 +31,9 @@ theme or script to bring. What you control lives in the schema:
   dialog 640px wide; a step that declares it opens that dialog at 960px while it
   is on screen, so a table or a pairing table fits without scrolling sideways.
   Each step decides for itself: an upload step before a wide preview keeps the
-  narrow dialog. Install, settings and uninstall forms and App tools render on a
-  page that is already wide, so the key changes nothing there. Leave it out of a
-  step without a wide table.
+  narrow dialog. Everywhere else the form renders inline (install, settings and
+  uninstall pages, App tools, One's chat), so the key changes nothing there.
+  Leave it out of a step without a wide table.
 
 How the f0 rendering maps a few fields: a **file** field is a dropzone with
 one chip per picked file (name, size, remove), its text overridable with
