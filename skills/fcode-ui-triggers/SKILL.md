@@ -57,7 +57,8 @@ legacy mirror and the Factorial One / backend entry points are in
   Factorial checks `factorial.requiredPolicies`
   (`fcode-factorial-actions`) against the clicking user before it runs anything,
   on top of a policy-scoped read of the location's resource. An action with no
-  policies listed is open to anyone who can reach the button.
+  policies listed is open to anyone who can reach the button, so leave it empty
+  only when that is the intent; keys come from `fcode policies:list`.
 - **Uncaught errors show a generic message.** A throw / crash reaches the user as
   "The action could not be completed" with no detail. Return `{ errors: [...] }`
   for anything the user should read.
@@ -266,8 +267,9 @@ contract from the team that owns the page.
    Factorial team.
 2. `factorial.awaitResult` decided explicitly — `true` (the default) only for
    fast, user-visible outcomes; `false` otherwise.
-3. `factorial.requiredPolicies` filled in, or deliberately left empty because
-   the button is open to anyone who can reach it.
+3. `factorial.requiredPolicies` filled in from `fcode policies:list`; empty only
+   when the button is meant for anyone who can reach it, never because no key
+   fits (`fcode-factorial-actions`).
 4. A form-backed trigger declares the pre-filled keys it reads, and any file
    parameter carries `x-fcode-file`.
 5. Tested from a dev installation in Factorial, then released to `prod-` so

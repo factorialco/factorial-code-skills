@@ -55,19 +55,25 @@ action is ready when one does.
   synchronous** unless you write `"awaitResult": false`. Keep synchronous
   actions under the ~50 s budget (`fcode-ui-triggers`).
 - **`requiredPolicies` only accepts supported keys — look them up, never guess.**
-  Run `fcode policies:list` (or `--json`) in the workspace: it prints every
-  supported key and who holds it, and the platform keeps that list, so it is
-  always current. A push naming any other key fails and the error lists the
-  supported ones. A key that reads right is not enough (`company.admin` does
-  not exist). If none fits, do not leave the list empty — that opens the action
-  to everyone who reaches it: use a stricter key (`company.manage_admins` when in
-  doubt) and ask the Factorial Code team to add the right one. Prefer several
+  Run `fcode policies:list` (or `--json`): it prints every supported key and who
+  holds it, and the platform keeps that list, so it is always current. A push
+  naming any other key fails and the error lists the supported ones. A key that
+  reads right is not enough (`company.admin` does not exist). Prefer several
   small alternatives over one long group.
-- **No policies means open.** An empty list, or no list at all, lets anyone who
-  can reach the entry point run the action — the entry point's own gate (a
-  button's location permissions, an installed app) is all that remains. An empty
-  *group* inside a non-empty list is dropped rather than treated as "allow all",
-  so `[["a"], []]` still requires `a`.
+- **A key stored before the check existed locks the action.** Processes saved
+  earlier may still hold an unsupported key such as `company.admin`. Factorial
+  never grants a key it does not know, so the AND-group holding it always fails
+  — with no other alternative, nobody can run the action — and the next push of
+  that process is refused until the key is replaced from `fcode policies:list`.
+- **No policies means open — only for actions meant for everyone.** An empty
+  list, or no list at all, lets anyone who can reach the entry point run the
+  action — the entry point's own gate (a button's location permissions, an
+  installed app) is all that remains. Leave it empty only when that is the
+  intent. When an action should be restricted but no supported key fits, never
+  fall back to empty: use a stricter key (`company.manage_admins` when in doubt)
+  and ask the Factorial Code team to add the right one. An empty *group* inside
+  a non-empty list is dropped rather than treated as "allow all", so
+  `[["a"], []]` still requires `a`.
 - **Only `uiTrigger.label` is translatable.** It is the one text users see, so
   it takes `fcode.i18n("key")` tokens (`fcode-i18n`). The `agentTool` texts are
   for the model — plain text, one language, never shown to users. The process's
@@ -359,8 +365,9 @@ an `fcode.storage://…` reference — `fcode-forms`).
 1. `factorial.enabled` on, and only the entry points you mean to expose enabled.
 2. `awaitResult` decided explicitly: `false` for anything slow; a synchronous
    action returns a shape the entry point it runs under can read.
-3. `requiredPolicies` keys taken from `fcode policies:list`, not guessed — or
-   deliberately empty, which leaves the action open to anyone who reaches it.
+3. `requiredPolicies` keys taken from `fcode policies:list`, not guessed. Empty
+   only for an action meant for anyone who reaches it; a restricted action with
+   no fitting key uses a stricter one, never an empty list.
 4. `agentTool`: `effect` set, `whenNotToUse` names the neighbour tools, dry runs
    point at their real process with `simulatesFor`.
 5. No ordinary action uses `install`, `settings`, `uninstall` or `sync` as slug;
