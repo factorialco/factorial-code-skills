@@ -242,6 +242,15 @@
         }
       }
     },
+    "legalEntity": {
+      "type": "string",
+      "title": "Legal entity",
+      "description": "Factorial's legal entity picker inside Factorial. The value is one legal entity ID. team and workplace work the same way.",
+      "x-fcode-entity": "legalEntity",
+      "ui": {
+        "ui:widget": "legalEntity"
+      }
+    },
     "accountPairing": {
       "type": "object",
       "title": "Expense accounts",

@@ -112,42 +112,66 @@ so its `ui:` options apply.
   `"ui": { "ui:field": "launch-one", "ui:options": { "label", "prompt", … } }`
   renders a "Set up with One" button inside Factorial and submits nothing; see
   `fcode-forms` `references/set-up-with-one.md`.
-- **Employees** — Factorial's employee picker (search, filters, avatars). An
-  `array` of `string` picks several people and a `string` picks one; mark it with
-  `"x-fcode-entity": "employee"` and draw it with `"ui:widget": "employee"`. The
-  value is Factorial **employee IDs** (not access IDs), the same IDs the public
-  API and Factorial One use. Optional `ui:options`: `onlyActive` (default `true`;
-  `false` lists inactive employees too) and `filters`, the filter names to offer
-  (e.g. `["team", "legalEntity"]`). See `employees` in the sample.
+- **Factorial records** — a field that picks Factorial records is never a
+  text box for an ID. Four kinds have a native picker inside Factorial (search,
+  paginated): mark the field with `x-fcode-entity` and draw it with the
+  `ui:widget` of the same name.
+
+  | `x-fcode-entity` and `ui:widget` | Picks | Value |
+  |---|---|---|
+  | `employee` | people (search, filters, avatars) | employee IDs, not access IDs |
+  | `team` | teams | team IDs |
+  | `workplace` | workplaces | workplace IDs (the public API's `locations`) |
+  | `legalEntity` | legal entities | legal entity IDs |
+
+  An `array` of `string` picks several and a `string` picks one; a required
+  list also needs `"minItems": 1`, since `required` alone accepts an empty
+  list. The values are the public API's IDs, as strings, the same IDs
+  Factorial One passes. Only the
+  employee picker takes `ui:options`: `onlyActive` (default `true`; `false`
+  lists inactive employees too) and `filters`, the filter names to offer
+  (e.g. `["team", "legalEntity"]`). See `employees` and `legalEntity` in the
+  sample.
 
   ```json
-  "employees": {
+  "teams": {
     "type": "array",
-    "title": "Employees",
+    "title": "Teams",
     "items": { "type": "string" },
-    "x-fcode-entity": "employee",
-    "ui": { "ui:widget": "employee", "ui:options": { "filters": ["team", "legalEntity"] } }
+    "x-fcode-entity": "team",
+    "ui": { "ui:widget": "team" }
   }
   ```
+- **Any other Factorial record, or part of a supported kind** — a time-off
+  allowance or leave type, a project, a cost center, a job role, or only some
+  of the records a picker lists (only the Portuguese legal entities): a select
+  whose choices a `preRenderProcess` loads from the public API, a `oneOf` of
+  `{ "const": "<id>", "title": "<name>" }`. Recipe in `fcode-forms`
+  `references/advanced.md` §A select of Factorial records.
 
 ## Gotchas
 
 - **A file field** (`"ui:widget": "file"`) is auto-uploaded to Storage before
   the process runs; the parameter arrives as an `fcode.storage://…` reference,
   not the file contents. Strip the prefix before `fcode.storage.download(...)`.
-- **The employee picker only exists inside Factorial.** On a public form
-  (`factorial.form.public`) the field falls back to a plain select
+- **Never ask for a Factorial ID as text.** Nobody knows the numeric ID of
+  their legal entity or allowance, so a "Legal entity ID" box gets typos, names
+  and IDs from another company. Use a native picker or a pre-rendered select
+  (fields above), whatever the record.
+- **Factorial's pickers only exist inside Factorial.** On a public form
+  (`factorial.form.public`) an entity field falls back to a plain select
   when it lists its choices with `enum` / `oneOf`, and to a short notice
   otherwise (`ui:options.unavailableMessage` replaces the text). Keep a form
-  with an employee field private (`fcode-factorial-actions`).
-- **Keep both keys on an employee field.** `x-fcode-entity` says what the field
+  with an entity field private (`fcode-factorial-actions`).
+- **Keep both keys on an entity field.** `x-fcode-entity` says what the field
   means and is what Factorial One reads; `ui:widget` only draws it, and One never
-  sees `ui` keys. Without `x-fcode-entity`, One does not know to pass employee IDs.
-- **The picker lists the employees the person filling in the form may see**, not
-  what the App may see. Check every employee ID the process receives before acting
-  on it.
-- **There is no "select all".** The user picks each person; the process never
-  receives "everyone matching a filter".
+  sees `ui` keys. Without `x-fcode-entity`, One does not know to pass IDs.
+- **A picker lists what the person filling in the form may see**, not what the
+  App may see. Check every ID the process receives before acting on it.
+- **A picker has no "select all" and no filter of your own.** The user picks
+  each record, and the process never receives "everything matching a filter".
+  When only some records are valid (one country's legal entities, one policy's
+  allowances), use a pre-rendered select of exactly those.
 - **A pairing row's suggestion is not its `default`.** Put a proposal in
   `x-fcode-suggestion`, never in `default`: a `default` is a stored pair, shown
   as confirmed and submitted as it is, while a suggestion is only submitted
@@ -175,19 +199,18 @@ so its `ui:` options apply.
 - **Size a choice field for the biggest customer.** Every option of an
   `enum`, a `oneOf` of `{ const, title }` or the `fcode-forms` module's
   `selectField` / `multiSelectField` ships inside the schema, so a list fed
-  from a directory that grows with the company (every employee, every
-  manager, all projects or cost centers) turns into thousands of options for
-  a large account. Nobody can pick from that. Small organisational lists (teams, legal entities,
-  locations, roles) stay in the tens even for large accounts and are fine to
-  list whole. The forms SDK has no searchable or remote-loading picker, so for
-  people, projects or cost centers ask for something bounded instead: a team,
-  legal entity, role or location the process resolves to people; a list
-  narrowed by the API's filters to the people who can plausibly be chosen
-  (keep it to a couple of hundred at most); or emails / ids as text. Free text
-  drops the limit a select gave, so the process must check both that the
-  person exists and that the caller may choose them (for example as an
-  approver), and reject anything else with a clear message — parameters are
-  untrusted (`fcode-forms` §What a form may trust).
+  from a directory that grows with the company (all projects or cost centers)
+  turns into thousands of options for a large account. Nobody can pick from
+  that. Small organisational lists (allowances, leave types, roles) stay in the
+  tens even for large accounts and are fine to list whole. People, teams,
+  workplaces and legal entities have native pickers that page and search, so
+  never list them in a select unless you need part of them. For a large
+  directory, narrow the pre-rendered list with the API's filters to the records
+  that can plausibly be chosen (keep it to a couple of hundred at most), or ask
+  for something bounded the process resolves (a team, legal entity or
+  workplace). Parameters are untrusted (`fcode-forms` §What a form may trust),
+  so the process checks that each ID it receives is one the form offered and
+  the caller may choose, and rejects anything else with a clear message.
 - **Visible text can be translated**: schema strings (titles, descriptions,
   `ui:placeholder`) accept `fcode.i18n("key")` tokens, substituted server-side
   before the form is served — see `fcode-i18n`.

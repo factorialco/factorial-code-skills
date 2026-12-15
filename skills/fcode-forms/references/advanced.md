@@ -42,8 +42,8 @@ A schema can hold placeholders filled in each time the form is served:
 - **Mustache tokens** inside any text, default or list — `{{newPlan}}`, or a
   section such as `{{#benefits}}* {{.}}\n{{/benefits}}`.
 - **`$ref` references** that replace a whole node — `{"$ref": "#/variables/name"}`
-  in place of a property, an `enum`, a `default`, a title or a `markdown`
-  object.
+  in place of a property, an `enum`, a `default`, a title, a `markdown`
+  object or the `required` list.
 
 ```json
 {
@@ -140,8 +140,11 @@ to `null` is dropped on every surface, One included:
 }
 ```
 
-Keep such a field out of `required`. The notice sits on the root schema, so the
-form still shows it when the field is gone (One never shows `markdown`).
+Keep such a field out of the schema's own `required`, since a field that is
+gone can't be required. When it must be required whenever it is there, have
+the pre-render return the `required` list as a variable too (§A select of
+Factorial records). The notice sits on the root schema, so the form still shows
+it when the field is gone (One never shows `markdown`).
 
 ```javascript
 // processes/menu-edit-prerender/index.js
@@ -249,6 +252,136 @@ browser, so the rule stands. Two more things:
 - **A pre-render failure fails the form load**, so a settings form whose
   pre-render throws becomes unopenable. Default missing state instead of throwing
   (`?? 60`, `|| "{}"`), and reserve throwing for genuinely unusable state.
+
+## A select of Factorial records
+
+Employees, teams, workplaces and legal entities have native pickers
+(`fcode-json-schema` §Factorial records). For any other record (a time-off
+allowance or leave type, a project, a cost center, a job role), and for part of
+a supported kind (only the Portuguese legal entities), load the choices in a
+`preRenderProcess` and serve a select. **Never ask for the record's ID as
+text.**
+
+The pre-render returns each select as a whole property, a `oneOf` of
+`{ const, title }` with the ID as a string, and the form's `required` list with
+it. When there is nothing to choose it returns the property as `null` and says
+why in a notice: an empty `oneOf` is not a valid select, and a field that is
+gone can't stay in `required`. It does the same when nobody is known to be
+opening the form (`fcode.context.factorial` absent, as on a public link), so
+the company's records never reach an anonymous visitor.
+
+```json
+{
+  "type": "object",
+  "title": "Compensatory rest",
+  "preRenderProcess": "compensatory-rest-prerender",
+  "embedFormOptions": { "variables": { "notice": { "before": "" } } },
+  "markdown": { "$ref": "#/variables/notice" },
+  "required": { "$ref": "#/variables/required" },
+  "properties": {
+    "legalEntityId": { "$ref": "#/variables/legalEntityField" },
+    "allowanceId": { "$ref": "#/variables/allowanceField" }
+  }
+}
+```
+
+```javascript
+// processes/compensatory-rest-prerender/index.js
+const selectField = (title, records, label) =>
+  records.length === 0
+    ? null
+    : {
+        type: "string",
+        title,
+        oneOf: records.map((record) => ({ const: String(record.id), title: label(record) })),
+      };
+
+/** The restrictive form: no records, and a notice that says why. */
+const withoutChoices = (notice) => ({
+  variables: {
+    legalEntityField: null,
+    allowanceField: null,
+    required: [],
+    notice: { before: notice },
+  },
+});
+
+async function main() {
+  // A public link or a service read has no trusted viewer: list nothing.
+  if (fcode.context.factorial === undefined) {
+    return withoutChoices("Open this form from Factorial to fill it in.");
+  }
+
+  const { createFactorialClient } = fcode.import("factorial-sdk");
+  const factorial = createFactorialClient();
+
+  let legalEntities;
+  let allowances;
+  try {
+    [legalEntities, allowances] = await Promise.all([
+      factorial.companies.legalEntities.all(),
+      // Compensatory rest is the time off funded by overtime hours.
+      factorial.timeoff.allowances.all({ query: { by_overtime: true } }),
+    ]);
+  } catch (error) {
+    // A pre-render that throws leaves the form unopenable: say what failed instead.
+    console.error("Could not load legal entities or allowances", error);
+    return withoutChoices("Factorial could not be reached. Try again in a few minutes.");
+  }
+
+  const legalEntityField = selectField(
+    "Portuguese legal entity",
+    legalEntities.filter((entity) => entity.country === "pt"),
+    (entity) => entity.legal_name
+  );
+  const allowanceField = selectField(
+    "Compensatory rest allowance",
+    allowances,
+    (allowance) => allowance.name
+  );
+
+  const required = [];
+  const missing = [];
+  if (legalEntityField) required.push("legalEntityId");
+  else missing.push("a Portuguese legal entity");
+  if (allowanceField) required.push("allowanceId");
+  else missing.push("a time-off allowance funded by overtime");
+
+  return {
+    variables: {
+      legalEntityField,
+      allowanceField,
+      required,
+      notice: {
+        before: missing.length ? `Create ${missing.join(" and ")} in Factorial first.` : "",
+      },
+    },
+  };
+}
+
+module.exports = { main };
+```
+
+- **The list is what the App may see**, not what the person filling in the
+  form may see: the pre-render reads the API with the App's installation token.
+  Narrow it with the API's filters to the records that make sense for this form.
+- **Never on a public form.** With the App's token, a pre-rendered select would
+  hand the company's records to anyone with the link. Return the restrictive
+  version when `fcode.context.factorial` is absent, as above (§Who is opening
+  the form).
+- **Size it for the biggest customer.** Every option ships in the schema. Keep
+  a list that can grow to thousands (all projects, all cost centers) down to a
+  couple of hundred with the API's filters (`fcode-json-schema` §Gotchas).
+- **The submit process re-checks every ID.** Parameters are untrusted, so check
+  that each ID is one the pre-render would offer, with the same filter (a
+  Portuguese legal entity, an allowance funded by overtime), and refuse
+  anything else with a clear message.
+- **A pre-render failure fails the form load.** Catch an API error, log it, and
+  return the fields as `null` with a notice that says what failed, as above, so
+  the form still opens.
+- **The server does not enforce a `required` that comes from a variable.** It
+  validates the schema without the pre-render's values, so the submit process
+  checks that each field is there.
 
 ## Reacting to user input
 
