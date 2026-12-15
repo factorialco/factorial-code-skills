@@ -55,11 +55,11 @@ action is ready when one does.
   synchronous** unless you write `"awaitResult": false`. Keep synchronous
   actions under the ~50 s budget (`fcode-ui-triggers`).
 - **`requiredPolicies` only accepts supported keys — look them up, never guess.**
-  Run `fcode policies:list` (or `--json`): it prints every supported key and who
-  holds it, and the platform keeps that list, so it is always current. A push
-  naming any other key fails and the error lists the supported ones. A key that
-  reads right is not enough (`company.admin` does not exist). Prefer several
-  small alternatives over one long group.
+  Run `fcode policies:list` (or `--json`) in the workspace: it prints every
+  supported key and who holds it, and the platform keeps that list, so it is
+  always current. A push naming any other key fails and the error lists the
+  supported ones. A key that reads right is not enough (`company.admin` does
+  not exist). Prefer several small alternatives over one long group.
 - **A key stored before the check existed locks the action.** Processes saved
   earlier may still hold an unsupported key such as `company.admin`. Factorial
   never grants a key it does not know, so the AND-group holding it always fails

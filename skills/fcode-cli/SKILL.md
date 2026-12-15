@@ -214,8 +214,9 @@ the internationalization workflow in `fcode-i18n`.
   `fcode app:releases:*`** — every App of a development team at once, the App's
   README and marketplace listing, releases: `references/team-and-app.md` (the
   release procedure is `fcode-release`).
-- **`fcode policies:list [--json]`** — the Factorial policy keys a process may
-  name in `factorial.requiredPolicies`, and who holds each: `fcode-factorial-actions`.
+- **`fcode policies:list [--json]`**, run in a workspace — the Factorial policy
+  keys a process may name in `factorial.requiredPolicies`, and who holds each:
+  `fcode-factorial-actions`.
 - **`fcode settings:pull` / `settings:push` / `settings:status`,
   `settings:versions:*`, `settings:aliases:*`** — sync `settings.json`, publish a
   workspace version, move `stable`: `references/settings-json.md`. **Don't create
