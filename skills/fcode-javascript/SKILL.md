@@ -42,6 +42,11 @@ Guidelines for writing JavaScript that runs on Factorial Code. Runtime is
   the caught error with context via `fcode-logs` (see Logging), and throw
   actionable errors. Use `const`/`let`, never `var`.
 - Never hardcode or log secrets — read them from `process.env`.
+- **A Factorial API list is paginated** — on the `factorial-sdk` client,
+  `list()` reads one page, 100 records at most. To list all employees (or any
+  whole list) call `all()` or `paginate()`. The pagination parameters
+  (`limit`, `maxItems`, `after_id`, `before_id`) are in the
+  `factorial-api-sdks` skill, §Pagination.
 
 ## Process template
 
@@ -225,34 +230,6 @@ the only way to change the value from here — and `delete()` on one is a
 **silent no-op**, so an uninstall process never removes a parent's credential
 (check `resolvingTeamSlug` if it must report what it actually removed).
 `fcode.env.setEnvVar` / `delEnvVar` behave the same way.
-
-## Factorial API lists & pagination
-
-Every Factorial API list is paginated: one request returns at most 100
-records. On the client from the inherited `factorial-sdk` module
-(`fcode-examples` §The base workspaces), `list()` reads **one page**; `all()`
-and `paginate()` read every page.
-
-```javascript
-const { createFactorialClient } = fcode.import("factorial-sdk");
-const factorial = createFactorialClient();
-
-// List all employees: every page, as one array
-const employees = await factorial.employees.employees.all({
-  query: { only_active: true },
-});
-
-// Every page, one record at a time
-for await (const employee of factorial.employees.employees.paginate({
-  query: { only_active: true },
-})) {
-  // ...
-}
-```
-
-A single `list()` on a list that can pass 100 records loses the rest, with no
-error. The parameters (`limit`, `maxItems`, `after_id`, `before_id`), the page
-`meta` and paging by hand: `references/factorial-api-pagination.md`.
 
 ## Sending email
 
