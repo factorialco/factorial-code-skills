@@ -29,7 +29,7 @@ finding as read from live:
 - FORM-01, FORM-03, FORM-04, FORM-05, FORM-06, FORM-07, FORM-14, FORM-15,
   FORM-16
 - I18N-02, I18N-03, I18N-06
-- SEC-03, SEC-04, SEC-05, SEC-10
+- SEC-03, SEC-04, SEC-05, SEC-10, SEC-12
 - MAIL-01, MAIL-02, MAIL-05 (whether an entry point is public)
 - REUSE-04
 - REL-04, REL-05 (locale size), REL-06
@@ -137,6 +137,7 @@ only for the locales the App itself requires.
 | SEC-09 | OAuth scopes match the API calls actually made — request only what the app needs (static approximation; note uncertainty). Exposing One tools does not justify `one:read` / `one:write`; only One API calls in the code do | S | `fcode-ama` references/journey.md §2, §4 |
 | SEC-10 | Every Factorial webhook subscription the app creates (`setupWebhook` from `factorial-utils`, or a direct API call) carries a challenge token, and the platform verifies it before the receiving process runs: `authMode: CUSTOM` with `auth: { headerName: "x-factorial-wh-challenge", variableKey: "FACTORIAL_CHALLENGE_TOKEN" }`, or `authMode: TEAM` with that pair as the workspace `webhookAuth` — no platform auth on such a process is **B**. The process code never reads `x-factorial-wh-challenge` or `FACTORIAL_CHALLENGE_TOKEN` itself: an in-code check is **W** — with platform auth it is redundant, and it broke when header names changed case (2026-10-29). A call to the deprecated `checkWebhookChallenge()` / `check_webhook_challenge()` helper is **W** too (it logs a deprecation warning on every call): add `authMode: CUSTOM` first, then remove the call. A process whose only protection is that call is **B** until it has platform auth. Reading the token to pass it to `setupWebhook` is fine | B/W | `fcode-cli` §Workspace settings, `fcode-examples` §The base workspaces |
 | SEC-11 | Secrets kept in the datastore (OAuth/API tokens, credentials, personal data) are written with the encrypted flag — `set(key, value, true)` / `True`; a plain `set` of such a value is **W** | W | `fcode-javascript`/`fcode-python` §Datastore & storage |
+| SEC-12 | Every `factorial.requiredPolicies` key in a `metadata.json` is one `fcode policies:list --json` prints — any other (e.g. `company.admin`, stored before the check existed) is never granted, so its group can never pass and the next push or release of that process is refused. Name the key and the process | B | `fcode-factorial-actions` §Gotchas |
 
 ## MAIL — email delivery
 
