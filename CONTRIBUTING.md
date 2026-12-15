@@ -13,7 +13,7 @@ repeat the explanation across skills.
 | Platform model: processes, modules, execution context, variables, the inheritance model (processes, modules, variables, locales, dependencies), datastore vs storage, versioning & alias model, plans & limits | `fcode-core-concepts` |
 | Platform journey & support: access requests, development teams, app creation, OAuth app setup, demo companies, Dev/production marketplace experience, installations, the workspace-kinds map (`dev-` / `prod-` / `deploy-` / `base-app`), release & promotion flow, publication (DatoCMS, private apps), escalation channels, support-agent behavior | `fcode-ama` |
 | CLI commands and flow, `metadata.json` / `settings.json` field reference, webhook auth mechanics, the three variables files, `variables.meta.json`, inherited resources on disk, the `FACTORIAL_TOKEN` OAuth procedure, `version_tag` on URLs | `fcode-cli` |
-| Language usage: runtime helpers, code snippets, logging, dependencies, return values | `fcode-javascript` / `fcode-python` |
+| Language usage: runtime helpers, code snippets, logging, dependencies, return values, paging Factorial API lists with the SDK (`list()` / `all()` / `paginate()`) | `fcode-javascript` / `fcode-python` |
 | `parametersSchema.json` field types, widgets, validation | `fcode-json-schema` |
 | Forms inside Factorial, public-form consequences, pre-render / pre-fill contract, multi-step | `fcode-forms` |
 | Factorial Actions: the `factorial` block field by field (master switch, `awaitResult`, `requiredPolicies`, entry-point sub-blocks), the Factorial One `agentTool` contract and how to write it, reserved lifecycle slugs and `lifecycleRole`, the legacy `form` / `uiTrigger` mirror rules, what is live per phase | `fcode-factorial-actions` |

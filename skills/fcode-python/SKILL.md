@@ -229,6 +229,29 @@ is a **silent no-op**, so an uninstall process never removes a parent's
 credential (check `resolving_team_slug` if it must report what it actually
 removed). `fcode.env.set_env_var` / `del_env_var` behave the same way.
 
+## Factorial API lists & pagination
+
+Every Factorial API list is paginated: one request returns at most 100
+records. On the client from the inherited `factorial-sdk` module
+(`fcode-examples` §The base workspaces), `list()` reads **one page**; `all()`
+and `paginate()` read every page.
+
+```python
+sdk = fcode.import_module("factorial-sdk")
+factorial = sdk.create_factorial_client()
+
+# List all employees: every page, as one list
+employees = factorial.employees.employees.all(only_active=True)
+
+# Every page, one record at a time
+for employee in factorial.employees.employees.paginate(only_active=True):
+    ...
+```
+
+A single `list()` on a list that can pass 100 records loses the rest, with no
+error. The parameters (`limit`, `max_items`), the cursor (`after_id`,
+`before_id`) and the page `meta`: `references/factorial-api-pagination.md`.
+
 ## Sending email
 
 Send email with the built-in `fcode.send_mail` — no SMTP setup required (model
