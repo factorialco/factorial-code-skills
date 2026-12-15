@@ -72,7 +72,7 @@ JSON report*).
 ## Checks passed
 
 - STRUCT: 03, 05, 06, 07, 08 (01, 02 N/A — fresh clone)
-- LANG: 01–06
+- LANG: 01–06, 08
 - FORM: 01, 03, 04, 06–11
 - I18N: 01, 03–06
 - SEC: 02–09
