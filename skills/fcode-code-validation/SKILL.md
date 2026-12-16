@@ -64,7 +64,9 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
 
 - **Never ask.** No disambiguation, no install, no question about
   divergence. Anything that would need a person is a failed run: a missing
-  `fcode` CLI, a failed `fcode clone` or `fcode pull`, or a tag that no
+  `fcode` CLI or one older than 3.3.0 (`fcode --version`; older ones do not
+  pull the processes and modules deleted live, so the review would miss
+  them), a failed `fcode clone` or `fcode pull`, or a tag that no
   process or module has under `versions/<tag>/`. In that last case, `error`
   names the global CLI setting `ignoreProcessVersions=true` as a possible
   cause: it makes `fcode pull` skip the process version folders.
@@ -74,8 +76,10 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
   dependency manifests are in `dependencies/versions/<tag>/`. Take the list
   of processes and modules from those folders, never from live: a live
   process without the folder was created after the tag and is out of the
-  review. A process or module deleted from live after the tag is not in the
-  clone, so it is not reviewed.
+  review. A process or module deleted from live after the tag is still in
+  the clone, read-only, with its `versions/<tag>/` folder: it ships with the
+  candidate, so review it like the others, and never report the deletion
+  itself as a finding.
 - **Read code at the tag, the rest from live.** The tag holds a process's
   source, `README.md` and `parametersSchema.json`, and a module's source.
   Everything else is not versioned, so read it from the live working copy:
