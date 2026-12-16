@@ -256,7 +256,9 @@ platform resolves for it (field reference in `fcode-cli`; forms in
 The rules for the first three, the reserved slugs, are in
 `fcode-factorial-actions`.
 
-Everything exercised here behaves identically in the production marketplace.
+Everything exercised here behaves identically in the production marketplace,
+where installations get the forms (and every other entry point) as the App's
+stable release publishes them, not as `dev-…` has them now.
 
 ## 8. Release and promotion to production
 
@@ -291,6 +293,17 @@ what the base workspaces provide), and correct handling of secrets and
 credentials. The reviewer either asks for changes, which arrive as a new
 candidate, or promotes a tagged candidate.
 
+The review page's diff, against the stable release installations run, also
+lists what changes in each process's **exposure to Factorial** (its
+`factorial` block) and in the four **versioned workspace settings** (primary
+locale, error handler, agent description, Available in Factorial One), and
+warns when the release clears a setting prod sets. A change that widens what
+installations expose — an entry point turned on, a form made public or
+offered on the App's page, a required policy removed or loosened, a Factorial
+One tool asking for less approval, the App made available in One — is tagged
+**Widens exposure** at the top. It does not block the release: the reviewer
+checks it is meant.
+
 Release lifecycle: `requested → deploying → deployed | failed`. A `failed`
 release can go back to `deploying` (promoted again) or to `requested` (its
 version requested again, which adds a candidate). A `requested` or `failed`
@@ -303,8 +316,31 @@ The version is re-checked against the latest deployed one at promotion, not
 only at request: a `failed` or reopened release that sits below a version
 promoted after it is refused, so an older version never reaches production.
 The request dialog and the CLI list those deletions, and the variables prod
-lacks, before you confirm: a release never copies variables or workspace
-settings. The copy retries on its own; when it gives up, the release turns
+lacks, before you confirm.
+
+What the copy brings besides code:
+
+- **Each process with the `factorial` block the candidate published**, so a
+  change made in dev after the candidate was tagged waits for the next
+  release.
+- **The four versioned workspace settings** of the candidate (primary locale,
+  agent description, Available in Factorial One, error handler;
+  `fcode-core-concepts`). Each one the candidate sets becomes prod's own; one
+  it leaves unset makes prod inherit it again. So set them in dev, like the
+  code: a value edited in prod is overwritten by the next release.
+- **The error handler is pointed at prod's copy of the same process**; a
+  handler on a parent workspace's process is kept as it is. The release
+  fails before copying anything when the handler names a process the
+  candidate does not hold, pins one of dev's own processes to a version
+  (`tag`), or names a process of a parent prod does not inherit: fix the
+  handler in dev and request a new candidate.
+- **Never variables or the settings that are not versioned** (timezone,
+  required locales, parameters validation, `webhookAuth`, parent teams):
+  those are prod's own and set there by hand.
+
+Prod's `X.Y.Z` version publishes all of it with the code, and that version is
+what installations read once it is stable. The copy retries on its own (an
+error-handler failure fails at once); when it gives up, the release turns
 `failed` with the error. A failed release can be promoted again or
 discarded, and its version can be requested again. A snapshot containing
 failed entities never becomes a candidate.
@@ -319,8 +355,11 @@ pushing a candidate onto it. The candidate tags stay on dev, and the version
 can be requested again.
 
 Treat prod's code as read-only: changes belong in dev and reach production
-through a release (shared variables and credentials are still managed
-there). A deployed release:
+through a release (shared variables, credentials and the non-versioned
+settings are still managed there). Editing a process's code or `factorial`
+block, or a versioned setting, in prod reaches no installation — they run the
+stable version — and the next release overwrites it; the console says so with
+a notice on prod. A deployed release:
 
 - is the one the **`stable` alias** can point at, so external consumers roll
   out (or back) by alias moves (mechanics in `fcode-core-concepts`); the
@@ -389,9 +428,10 @@ It lives in this stage but is a workspace setting, not part of the
 Publication tab: `factorial.agentDescription` in the App workspace's
 `settings.json`, uploaded by `fcode push`, or the workspace's **Settings ›
 Factorial** tab in the platform web client (field reference: Workspace
-settings in `fcode-cli`). Customers get the **production** workspace's
-(`prod-…`) value; a release does not copy it from `dev-…`, so set it there
-too.
+settings in `fcode-cli`). Set it on `dev-…`: a release copies it into
+`prod-…`, and installations and the marketplace catalogue read it from the
+stable release's version, so a new description reaches customers with the
+next stable release.
 
 It is not a process's `agentTool.description` (`fcode-factorial-actions`):
 the agent description tells One whether to pick the App; a process's
@@ -418,3 +458,37 @@ settings, user-facing utilities, uninstall. Each installing company gets its
 own isolated installation workspace, exactly as in stage 7. The customer
 connect flow (production OAuth) is available once the app has a production
 OAuth application and a deployed release.
+
+### Changing what installations get, and the production restriction
+
+Installations follow the `stable` version of `prod-{appId}`, so a change
+reaches them only when a release carrying it becomes stable. The exceptions
+reach them at once: variables and the non-versioned settings set in prod,
+and the **production restriction**.
+
+The production restriction is the emergency switch for a released App. It is
+kept on prod, outside versions, and applied on top of whatever version each
+installation runs, right away, without a release. It can only take away:
+
+- **per process**: turn the whole process off, or some of its surfaces (the
+  UI trigger button, the form, the Factorial One tool, the backend job), and
+  require more policies of every caller on top of the process's own;
+- **per App**: hide it from Factorial One, over the version's and the
+  installation's Available in Factorial One (about ten minutes to reach One,
+  like any One change).
+
+It never turns a surface on, opens a form or drops a policy, so it cannot
+expose more than the version does; to relax it, lift it. It needs a reason
+(≤ 500 characters) and records who set it and when, in the workspace's audit
+events. Releases and `fcode push` never set, change or lift it. Prod itself
+still shows the process's own settings unrestricted, and the restriction
+applies only once a company has installed the App — the marketplace
+catalogue before installation still follows the stable release.
+
+Who can set it: operators and whoever holds the admin role on prod itself. A
+team admin with a Factorial address works in prod as a developer, so in
+practice everyone asks an operator. It is set and lifted at the end of a
+process's **Factorial** tab, or of **Settings › Factorial** for the App, on
+the live prod workspace (docs: `/docs/settings/workspace-versioning`,
+"Production restriction"). Lift it once a release that fixes the cause is
+the stable one.

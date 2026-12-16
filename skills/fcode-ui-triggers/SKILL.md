@@ -23,7 +23,10 @@ legacy mirror and the Factorial One / backend entry points are in
 - **Only installed marketplace apps get buttons.** Factorial lists the triggers
   of the apps the company has installed, read from their deploy workspaces. A
   process in a plain workspace never shows up, and a trigger reaches customers
-  the way the rest of the app does: dev → prod → deploy through a release.
+  the way the rest of the app does: dev → prod → deploy through a release,
+  once it is the stable one. Editing the button in `prod-…` changes nothing
+  (`fcode-factorial-actions`); to hide a released button at once, an operator
+  sets the production restriction (`fcode-ama`).
 - **The location id must come from the Factorial team that owns the page.**
   Locations are declared in Factorial's code (e.g. `calendar.header.admin`), not
   on the platform. The platform accepts any non-blank `locationId` (≤ 200
@@ -274,5 +277,6 @@ contract from the team that owns the page.
    fits (`fcode-factorial-actions`).
 4. A form-backed trigger declares the pre-filled keys it reads, and any file
    parameter carries `x-fcode-file`.
-5. Tested from a dev installation in Factorial, then released to `prod-` so
-   the deploy workspaces pick it up (`fcode-release`, `fcode-ama`).
+5. Tested from a dev installation in Factorial, then released to `prod-` and
+   made stable so the deploy workspaces pick it up (`fcode-release`,
+   `fcode-ama`).

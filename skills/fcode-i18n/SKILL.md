@@ -420,6 +420,10 @@ by key along the inheritance chain:
   current files when the link is not pinned (see `fcode-core-concepts`).
 
 A form or action schema served at a version resolves its tokens the same way.
+The `primaryLocale` and the token-bearing texts outside the code — a button's
+`uiTrigger.label` and a form's `form.title` — are published with the version
+too, so an installation pinned to it resolves them with that same version's
+translations: a label and its keys always come from one release.
 When the workspace has no version under that tag, and in executions without a
 version, the own locales answer with their current files. A release keeps the
 text it shipped with: fixing a released typo means publishing again — snapshots

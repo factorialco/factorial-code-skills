@@ -1,6 +1,6 @@
 # Versioning and aliases — how executions resolve a version
 
-Reference for `fcode-core-concepts`. What a workspace version and the `stable` alias are is in `SKILL.md`; this file has how an execution at a version resolves modules, locales, parents and sub-processes, why imports and `fcode.i18n` calls are written without a version, aliases and rollback, deleting a version, and protected versions.
+Reference for `fcode-core-concepts`. What a workspace version and the `stable` alias are is in `SKILL.md`; this file has how an execution at a version resolves modules, locales, parents and sub-processes, why imports and `fcode.i18n` calls are written without a version, what else a version pins (each process's exposure to Factorial and four workspace settings), aliases and rollback, deleting a version, and protected versions.
 
 A workspace version snapshots the source exactly as written: imports,
 `fcode.i18n` calls and form schema tokens are never rewritten. What makes a release reproducible is how an **execution at
@@ -31,6 +31,43 @@ explicit version argument (`fcode.import("m", "v1")`, `{ version: ... }`) still
 works only so old snapshots keep running; never write it. Inside a module
 imported with an explicit version, its own bare imports and `fcode.i18n` calls
 follow the caller's execution version, not the module's tag.
+
+A version pins more than code. For **every process** it keeps the
+`factorial` block as it was when published (field meanings in
+`fcode-factorial-actions`):
+
+- the master `enabled` switch, `awaitResult` and `requiredPolicies`;
+- `uiTrigger` (switch, location, label, icon), `form` (switch, `public`,
+  `appTool`, `title`), `agentTool` and `backend`;
+- the legacy `uiTrigger` / `form` mirrors (`form.enabled`, `form.authMode`),
+  including a retired `form.appRole` an older App still carries.
+
+For the **workspace** it keeps four settings: `primaryLocale`,
+`factorial.agentDescription`, `factorial.availableInOne` and
+`errorHandlerConfig` — only the values the workspace sets itself; one it
+leaves unset comes from the pinned workspace's other parents, or the default.
+
+A workspace pinned to the version reads all of this from it, with that
+version's code and translations. For an App that is every installation,
+which follows `stable` on `prod-{appId}`: its buttons, labels, forms,
+Factorial One tools, required policies, lifecycle forms, agent description,
+availability in One, primary locale and error handler come from the stable
+version. A process or entry point a later version adds does not reach it, and
+one a later version turns off stays on, until the pin moves. An action, a
+public form or a process listing served at a tag or alias reads that
+version's too. So **changing these in `prod-{appId}` reaches no
+installation**; they change when a release carrying them becomes stable (the
+release flow is in `fcode-ama`).
+
+Still **live**, whatever version runs: variables; a process's webhook, rate
+limits and execution timeout; and the other workspace settings (timezone,
+required locales, parameters validation, `webhookAuth`, parent teams). They
+decide how the platform runs, protects and connects the workspace, and some
+must change at once (rotating the webhook-auth token). A version published
+before the platform kept exposure and settings has none, and a workspace
+pinned to it still reads the current ones; publishing a new version and
+making it stable pins them. The one live switch over exposure is the
+production restriction (`fcode-ama`), which can only take away.
 
 A **version alias** is a movable pointer to a version. The `stable` alias
 always exists and points at the workspace's stable version. Webhooks, forms and

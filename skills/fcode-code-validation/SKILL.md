@@ -78,8 +78,8 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
   clone, so it is not reviewed.
 - **Read code at the tag, the rest from live.** The tag holds a process's
   source, `README.md` and `parametersSchema.json`, and a module's source.
-  Everything else is not versioned, so read it from the live working copy:
-  `metadata.json` (webhook, form, UI trigger, `factorial` block),
+  Everything else is not in the tag folder, so read it from the live working
+  copy: `metadata.json` (webhook, form, UI trigger, `factorial` block),
   `settings.json`, the variables files, `variables.meta.json`, `i18n/`, and
   process-scoped dependency files. Report which side each finding's evidence
   comes from (`references/checks.md` lists the checks that read live).

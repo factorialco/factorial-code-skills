@@ -36,12 +36,22 @@ Everything an action needs lives in **one settings block, `factorial`**: the
 - `lifecycleRole` derived from the reserved slug and tagged in the console
 
 So today `uiTrigger`, `form`, `agentTool`, `requiredPolicies` and
-`awaitResult` all do something. `backend` is stored and reachable, but no
+`awaitResult` all do something — for an installed company, as the version its
+installation runs published them (next gotcha). `backend` is stored and reachable, but no
 Factorial backend job runs a process through it yet — fill it in now so the
 action is ready when one does.
 
 ## Gotchas
 
+- **Installations read the block from the version they run.** A workspace
+  version publishes each process's whole `factorial` block, with its legacy
+  mirrors and any legacy role (`fcode-core-concepts`), and an installation
+  follows the App's `stable` version. A new or changed button, label, form,
+  tool, policy or lifecycle form reaches companies when a release carrying it
+  becomes stable — not on push, and not when edited in `prod-…`, which the
+  next release overwrites. Change it in `dev-…`. To switch a released
+  process or some of its entry points off at once, an operator sets the
+  production restriction (`fcode-ama`); it can only restrict.
 - **Exposing a One tool needs no `one:read` / `one:write` scope.** One
   invokes it from the `factorial` block. Those scopes are for an App whose
   own code calls Factorial One through the API (`fcode-ama`

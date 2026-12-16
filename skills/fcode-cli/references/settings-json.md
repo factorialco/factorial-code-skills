@@ -84,8 +84,10 @@ ends in **error**, with `fcode.context.parameters`:
   executions (not errors), or when it can't run — its process was deleted, or
   the workspace can't resolve its pinned `tag` — in which case the failure is
   handled as if there were no handler.
-- It is an inherited setting (below): an installation workspace uses its App's
-  handler unless it sets its own. If the handler has a parameters schema, it
+- It is an inherited and versioned setting (below): an installation workspace
+  uses the handler its App's stable version published unless it sets its
+  own. Set an App's handler in `dev-…`; how a release carries it into
+  `prod-…`, and when it refuses to, is in `fcode-ama`. If the handler has a parameters schema, it
   must describe this shape — above all with parameters validation on.
 
 ## Inherited settings
@@ -100,8 +102,9 @@ states:
   `parentTeams` order) that sets one of its own, else the platform default
   (`Europe/Madrid`, validation off, no handler, no webhook auth, the first
   locale, no required locales, no description, available in One). A parent that itself inherits or
-  cleared the setting is skipped. Not transitive, and version pins don't apply:
-  settings always resolve live.
+  cleared the setting is skipped. Not transitive. A pinned parent answers the
+  four versioned settings below with the values its version published; the
+  others always resolve live.
 - **A value ⇒ own**, which wins over every parent.
 - **`null` ⇒ none**: neither a value nor inheritance. Only `errorHandlerConfig`,
   `webhookAuth`, `requiredLocales` (where `[]` means the same) and
@@ -115,6 +118,15 @@ resolver the inherited `primaryLocale` when `settings.json` has none. Removing
 a parent keeps every setting the workspace took from it as its own, at the same
 value — except an error handler whose process came from that parent, which goes
 back to inheriting.
+
+**Versioned settings.** `primaryLocale`, `errorHandlerConfig`,
+`factorial.agentDescription` and `factorial.availableInOne` are published
+with each workspace version — only the workspace's own values — and a
+workspace pinned to that version reads them from it (model in
+`fcode-core-concepts`). For an App, edit them in `dev-…` and push: a release
+copies them into `prod-…` (`fcode-ama`), and installations get them when that
+release is stable. The others are not versioned and act at once where they
+are set, so production's are set in `prod-…` itself.
 
 ## Factorial One (`factorial`)
 
@@ -139,19 +151,21 @@ set in the App workspace's `settings.json` (`app/settings.json` in a team clone)
   (`shortDescription`). What to write in it: see `fcode-ama`.
 - **`availableInOne`** — boolean: `false` keeps the App out of Factorial One
   (when off, One does not use the App). Leave it out to inherit it; the default
-  is `true`.
+  is `true`. To hide a released App from One at once, without a release, an
+  operator uses the production restriction (`fcode-ama`).
 - It syncs like the rest of the file: `fcode push` uploads it, `fcode pull`
   brings it down, `settings:status` / `settings:diff` show it. The CLI refuses a
   description over 300 characters or a non-boolean `availableInOne`, naming the
   file and key. It is also editable in the platform web client, in the
   workspace's **Settings › Factorial** tab (the description field shows only
   while "Available in Factorial One" is on).
-- **Customers get the production workspace's values.** The marketplace
-  catalogue reads them from the App's `prod-…` workspace; only the team's own
-  demo companies read `dev-…`. A release does not copy workspace settings, so
-  set them on `prod-…` too, in the prod workspace's Settings › Factorial tab
-  (`fcode-release`). A change may take about a minute to show in the
-  catalogue.
+- **Set them in `dev-…`; customers get them with the stable release.** Both
+  are versioned settings (above): a release copies them into `prod-…`, and
+  the marketplace catalogue and Factorial One read them from the version the
+  stable release published — only the team's own demo companies read `dev-…`
+  live. Editing them in `prod-…` changes nothing for customers and is
+  overwritten by the next release. A change may take about a minute to show
+  in the catalogue once its release is stable.
 
 ## `fcode settings:pull` / `settings:push` / `settings:status`
 
