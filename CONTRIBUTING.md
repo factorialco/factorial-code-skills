@@ -23,7 +23,7 @@ repeat the explanation across skills.
 | Pre-production app validation: the check catalog and its severities (Blocker/Warning/Suggestion), the `APP_VALIDATION_REPORT.md` and `.json` formats, the read-only review procedure (live or at a candidate tag) and verdict rules — each checked *rule* stays with its owning skill | `fcode-code-validation` |
 | Releasing an app to production: `fcode app:releases:request` / `view` / `discard` / `list`, candidates and promotion, the validation gate and the confirmation rules | `fcode-release` |
 | Worked, adaptable examples (code, not rules — rules live with their owner) | `fcode-examples` |
-| Using the Factorial API SDKs: endpoints and their scopes, list calls and pagination, typed webhook payloads | `factorial-api-sdks`, a skill in [factorialco/factorial-api-sdks](https://github.com/factorialco/factorial-api-sdks) that the CLI installs with these — point to it, never restate it here |
+| Using the Factorial API SDKs: endpoints and their scopes, list calls and pagination, typed webhook payloads | `factorial-api-sdks`, a skill in [factorialco/factorial-api-sdks](https://github.com/factorialco/factorial-api-sdks) that the CLI installs with these — here, a short gotcha plus a pointer to it |
 | Analysing a third-party specification against the integrations framework: domain classification, per-capability endpoint matching by direction, field and value mapping, the fully / partially / not-supported rubric, the integration mapping document format | `integration-capability-analysis` |
 
 `integration-capability-analysis` covers Factorial's integrations framework — the
