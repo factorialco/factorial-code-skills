@@ -172,6 +172,8 @@ The submission goes through Factorial's backend, which injects `company_id`,
 `parametersSchema.json` (a `hidden` widget) if the process reads them. The
 result follows the form conventions (`message`, `formErrors`, `nextProcessId`,
 …); a multistep form follows each step's `nextProcessId` inside the same dialog.
+A step with a wide table can ask for a wider dialog (`fcode-forms`,
+`references/advanced.md`, "Room for a wide step").
 
 ```json
 {
