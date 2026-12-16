@@ -197,6 +197,22 @@ scheme is ignored with a console warning). Install and uninstall forms record
 the installation first and then navigate, so a redirecting form that also wants
 its `message` read sets a `timeout`.
 
+**Close the dialog when there is nothing left to show.** A last screen the user
+only acknowledges ("Got it" on a report with nothing to apply) returns
+`close: true`, and the dialog an action's form opened in inside Factorial closes
+as soon as the submission succeeds, with no result screen:
+
+```js
+return { close: true, message: "Nothing to apply: the file changes nothing in Factorial." };
+```
+
+Keep a `message` that reads on its own: wherever the form is not in a dialog
+(install, settings and uninstall pages, App tools, an embedding page) it is shown
+as usual. `close` counts only when it is exactly `true`, on a result that goes
+nowhere else: with a `nextProcessId` or a flow step the next form opens instead.
+It is a result field, not a schema option, so the process decides after it ran —
+close on the quiet path, and return an `errorMessage` when something went wrong.
+
 When a submit fails, with the process's `formErrors` or the form's own
 validation, the form brings the first error into view, opening its step first
 in a `ui:steps` form: a field's error with its field focused, or, when only the
