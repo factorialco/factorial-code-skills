@@ -44,9 +44,9 @@ Guidelines for writing Python that runs on Factorial Code. Runtime is
 - Never hardcode or log secrets — read them from `os.getenv`.
 - **A Factorial API list is paginated** — on the `factorial-sdk` client,
   `list()` reads one page, 100 records at most. To list all employees (or any
-  whole list) call `all()` or `paginate()`. The pagination parameters
-  (`limit`, `max_items`, `after_id`, `before_id`) are in the
-  `factorial-api-sdks` skill, §Pagination.
+  whole list) call `all()` or `paginate()`: they take the pagination
+  parameters (`limit`, `max_items`) and follow the cursor themselves; `list()`
+  takes neither. See the `factorial-api-sdks` skill, §Pagination.
 
 ## Process template
 
