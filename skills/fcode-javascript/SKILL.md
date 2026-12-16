@@ -42,6 +42,11 @@ Guidelines for writing JavaScript that runs on Factorial Code. Runtime is
   the caught error with context via `fcode-logs` (see Logging), and throw
   actionable errors. Use `const`/`let`, never `var`.
 - Never hardcode or log secrets — read them from `process.env`.
+- **A Factorial API list is paginated** — on the `factorial-sdk` client,
+  `list()` reads one page, 100 records at most. To list all employees (or any
+  whole list) call `all()` or `paginate()`. The pagination parameters
+  (`limit`, `maxItems`, `after_id`, `before_id`) are in the
+  `factorial-api-sdks` skill, §Pagination.
 
 ## Process template
 
