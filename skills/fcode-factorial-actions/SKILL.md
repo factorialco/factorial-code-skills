@@ -26,7 +26,7 @@ Everything an action needs lives in **one settings block, `factorial`**: the
 - The `factorial` block in the console, in `metadata.json`, and as `settings.factorial` in the API
 - **Factorial One tools**: the assistant reads the `agentTool` contract, picks the process when a request matches it, and calls it — asking for approval first unless `effect` is `READ`
 - The **Actions API** Factorial invokes through: list a company's actions, read an action's form schema, invoke it, issue upload grants, and list an app's declared actions before it is installed
-- **`requiredPolicies` enforced** on every invocation, before anything runs
+- **`requiredPolicies` enforced** before every schema read (so before a pre-render), upload grant and invocation; the `install`, `settings` and `uninstall` actions also require the permission to install integrations
 - **`uiTrigger`**: the button lists and runs over this contract, addressed by an opaque `action_id` — no process slug reaches the browser
 - **`form`**: a form opened from Factorial submits through Factorial's backend, which carries the user's identity and injects the trusted context
 - **A form requires Factorial authentication unless `form.public` releases it**, which is the switch for the auth mode the form endpoints check
@@ -68,9 +68,10 @@ action is ready when one does.
 - **No policies means open — only for actions meant for everyone.** An empty
   list, or no list at all, lets anyone who can reach the entry point run the
   action — the entry point's own gate (a button's location permissions, an
-  installed app) is all that remains. Leave it empty only when that is the
-  intent. When an action should be restricted but no supported key fits, never
-  fall back to empty: use a stricter key (`company.manage_admins` when in doubt)
+  installed app) is all that remains; only `install`, `settings` and
+  `uninstall` keep a gate of their own (below). Leave it empty only when that
+  is the intent. When an action should be restricted but no supported key
+  fits, never fall back to empty: use a stricter key (`company.manage_admins` when in doubt)
   and ask the Factorial Code team to add the right one. An empty *group* inside
   a non-empty list is dropped rather than treated as "allow all", so
   `[["a"], []]` still requires `a`.
@@ -189,6 +190,11 @@ The rules for lifecycle forms:
   `uninstall` is that form; nothing else needs setting. When the `install`
   form runs successfully, the platform moves the installation from
   `configuration_pending` to `active`.
+- **Factorial decides who may open and submit them.** Reading, uploading to or
+  submitting the `install`, `settings` and `uninstall` forms needs the
+  permission to install integrations in the company, on top of any
+  `requiredPolicies`. The process, and its pre-render, do not check the
+  installer again.
 - **Never write `form.appRole`.** It is retired: `fcode push` refuses a process
   whose `metadata.json` carries it, with a message per process, and `fcode pull`
   no longer writes it.
@@ -266,8 +272,8 @@ Whatever the entry point, what Factorial sends is described by the process's
 assistant reads it to know what the tool takes, Factorial validates against it.
 Give every parameter a `title` and a `description`, list the mandatory ones in
 `required`, and treat any schema change as a change to **what Factorial may
-call you with**. Trusted keys a UI trigger injects (`company_id`,
-`triggered_from_location`, `access_id`) are described in `fcode-ui-triggers`.
+call you with**. Who calls is not a parameter: it arrives in
+`fcode.context.factorial` (`fcode-forms`, "What a form may trust").
 
 ## The transition from `form` and `uiTrigger`
 
