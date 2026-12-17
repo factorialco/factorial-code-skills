@@ -312,7 +312,11 @@ overview of what `metadata.json` configures (webhook auth modes, the
 
 Processes and modules also carry `versions/<tag>/` subfolders (e.g.
 `versions/v1.0.0/`) holding their published version snapshots — see the
-versioning section above. `dependencies/package.json` holds only the inner
+versioning section above. A process's version folder also has a read-only
+`metadata.json` with the `form`, `uiTrigger` and `factorial` blocks the
+version pins. The workspace root has `versions/<tag>/settings.json` with the
+workspace settings each version pins. Both are what installations on that
+version run; the live files are only what the next release will publish. `dependencies/package.json` holds only the inner
 `dependencies` object (e.g. `{ "axios": "^1.6.0" }`).
 ## General rules
 

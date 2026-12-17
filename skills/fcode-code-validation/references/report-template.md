@@ -27,7 +27,7 @@ JSON report*).
 |---|---|
 | App | <app name from metadata or the user> |
 | Workspace | `<workspace-slug>` (<dev/deploy/prod>; <fresh clone / pre-existing, in sync / diverged — reviewed local state>) |
-| Candidate | `<tag>` — code read at the tag; metadata, settings, variables and i18n read from live *(only with a candidate tag)* |
+| Candidate | `<tag>` — code, pinned process exposure and pinned workspace settings read at the tag; the rest of metadata and settings, variables and i18n read from live *(only with a candidate tag; say which pinned files were missing and read from live instead)* |
 | Language | <JavaScript (Node.js v22) / Python 3.13 / mixed: …> |
 | Reviewed | <YYYY-MM-DD> |
 | Verdict | ❌ **Not ready for promotion** — <N> Blocker(s) *or* ✅ **Ready for promotion** |

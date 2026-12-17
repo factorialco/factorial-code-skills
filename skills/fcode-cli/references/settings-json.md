@@ -208,6 +208,20 @@ fcode settings:aliases:delete stable
   manifest), then pulls so the `versions/<tag>/` folders and `settings.json` refresh
   locally. Re-running the same tag after a partial failure only publishes what
   is still missing.
+- **What each version pins is pulled read-only, never pushed.**
+  - `fcode settings:pull` writes `versions/<tag>/settings.json` at the
+    workspace root with the workspace settings that version pins. Its shape
+    is the root file's: `primaryLocale`, `errorHandlerConfig` by slug,
+    `factorial.agentDescription`, `factorial.availableInOne`. An unset key is
+    left out, because it is inherited.
+  - `fcode pull` writes `processes/<slug>/versions/<tag>/metadata.json` with
+    the process's pinned `form`, `uiTrigger` and `factorial` blocks, and
+    fills it into version folders pulled earlier.
+  - A version published before these were pinned has neither file, and reads
+    the current values.
+
+  Read these files, not the live ones, to know what installations on that
+  version see.
 - **`settings:versions:delete` cascades**: every owned process, module, locale and
   dependency version with the tag is deleted, together with the aliases,
   executions, and schedules referencing them.
