@@ -194,7 +194,8 @@ The rules for lifecycle forms:
   submitting the `install`, `settings` and `uninstall` forms needs the
   permission to install integrations in the company, on top of any
   `requiredPolicies`. The process, and its pre-render, do not check the
-  installer again.
+  installer again. A lifecycle form made `form.public` loses that gate: then
+  `fcode.context.factorial` is absent and nothing has checked the caller.
 - **Never write `form.appRole`.** It is retired: `fcode push` refuses a process
   whose `metadata.json` carries it, with a message per process, and `fcode pull`
   no longer writes it.

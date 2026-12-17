@@ -192,10 +192,12 @@ Two limits to state in the App, not work around:
 An `install` or `settings` form (the reserved lifecycle slugs) re-opened later should **show what is configured
 now**, not an empty form. The schema is static, so the pre-render process is
 the place: read the current state from team variables and the datastore, and
-return it as `#/variables` nodes the schema's `default`s point at. Factorial
-opens these forms only for a person who may install integrations in the
-company, so the pre-render returns the current values without checking the
-viewer; secrets still go out only as set or not set (below). A worked
+return it as `#/variables` nodes the schema's `default`s point at. When
+`fcode.context.factorial` is present, Factorial opened the form only for a
+person who may install integrations in the company, so the pre-render returns
+the current values without checking the viewer; secrets still go out only as
+set or not set (below). When it is absent (a lifecycle form made public), it
+returns no current values. A worked
 example is in `fcode-examples` (`references/custom-app-linear.md`).
 
 ```json

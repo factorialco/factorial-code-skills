@@ -168,9 +168,9 @@ so the process behind the form is still the guard:
   `fcode.context.factorial`, and check every value before acting on it.
 - **Don't repeat Factorial's checks.** Opened from Factorial, the process runs
   only for a person who passed the ones above, so it needs no policy check of
-  its own, and `fcode.context.factorial` carries no policies to check. Check only what is
-  narrower than the action's policies, such as the teams the App's settings
-  name.
+  its own, and `fcode.context.factorial` carries no policies to check. Check
+  only what is narrower than the action's policies, such as the teams the
+  App's settings name. A public form has had no such check.
 - **Return nothing the caller shouldn't already have** — the result of a
   submission, and a `preRenderProcess`'s `variables`, reach whoever opened the
   form. A pre-render has no trusted viewer on a public form
@@ -333,5 +333,12 @@ the form uploads it to `<process slug>/<upload id>/<file name>`, the slug of a
 process of the same form. The platform records no person or submission for an
 upload and does not compare the submitted reference with one: the parameter
 is a string a caller can write by hand. So read, copy or delete only a
-reference with one of those prefixes, and treat the file's content as
-untrusted input. A process cannot verify more than that.
+reference with one of those shapes, and treat the file's content as untrusted
+input. Check the whole shape, not only how it starts: Storage resolves `..`,
+so `upload-grants/../install/x` reaches `install/x`. A process cannot verify
+more than that.
+
+```javascript
+const GRANT_REF = /^fcode\.storage:\/\/upload-grants\/(?!\.\.?\/)[^/]+\/(?!\.\.?$)[^/]+$/;
+if (!GRANT_REF.test(inputFile)) throw new Error("Unexpected file reference");
+```
