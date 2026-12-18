@@ -20,13 +20,17 @@ the row itself says so, and state the reason in the finding.
 
 **Reviewing a candidate tag.** The tag holds the code (process source,
 `README.md` and `parametersSchema.json`, module source, dependency manifests)
-and what the version pins. That is each process's `form`, `uiTrigger` and
-`factorial` blocks in `processes/<slug>/versions/<tag>/metadata.json`, and
-the four pinned workspace settings in `versions/<tag>/settings.json`. Any
-part of a check that reads those blocks or settings reads the tag's files,
-and is not marked as read from live. So when the files exist, SEC-12
-(`requiredPolicies`), REL-04 (`errorHandlerConfig`) and REL-06
-(`agentDescription`) read only the tag. When the tag lacks them (a CLI that
+and what the version pins. That is each process's `form`, `uiTrigger`,
+`factorial` and `webhook` blocks in
+`processes/<slug>/versions/<tag>/metadata.json`, and the four pinned
+workspace settings in `versions/<tag>/settings.json`. Any part of a check
+that reads those blocks or settings reads the tag's files, and is not marked
+as read from live. So when the files exist, SEC-12 (`requiredPolicies`),
+REL-04 (`errorHandlerConfig`) and REL-06 (`agentDescription`) read only the
+tag, and SEC-05 and SEC-10 read the process's webhook there (the workspace
+`webhookAuth` and the variables stay live). A `metadata.json` without
+`webhook` comes from a version published before webhooks were pinned: read
+the webhook from live. When the tag lacks them (a CLI that
 does not pull them yet, or a version published before they were pinned),
 read them from live like the rest. The checks below also read inputs the tag
 does not hold, so their evidence comes partly or wholly from the live

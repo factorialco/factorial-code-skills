@@ -48,6 +48,9 @@ instead — see the routing table in `SKILL.md`.
 - **"`fcode clone dev-<id>` can't find the workspace."** The slug is an
   encoded token, not the app's UUID — copy the exact command from the
   Development tab's "How to build locally" guide (`fcode-cli`).
+- **"`fcode clone team-…` says I don't have access to the team."** A `team-…`
+  name is the development team's roster group, not a workspace: use
+  `fcode team:clone` instead (`fcode-cli`).
 - **"How do I get all my team's apps at once?"** `fcode team:clone` — it lists
   your development teams when run without an id, then creates one folder per
   app with that app's dev workspace inside. `fcode team:pull` afterwards picks

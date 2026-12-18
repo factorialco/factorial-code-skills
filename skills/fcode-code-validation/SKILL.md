@@ -64,7 +64,9 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
 
 - **Never ask.** No disambiguation, no install, no question about
   divergence. Anything that would need a person is a failed run: a missing
-  `fcode` CLI, a failed `fcode clone` or `fcode pull`, or a tag that no
+  `fcode` CLI or one older than 3.3.0 (`fcode --version`; older ones do not
+  pull the processes and modules deleted live, so the review would miss
+  them), a failed `fcode clone` or `fcode pull`, or a tag that no
   process or module has under `versions/<tag>/`. In that last case, `error`
   names the global CLI setting `ignoreProcessVersions=true` as a possible
   cause: it makes `fcode pull` skip the process version folders.
@@ -74,13 +76,15 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
   dependency manifests are in `dependencies/versions/<tag>/`. Take the list
   of processes and modules from those folders, never from live: a live
   process without the folder was created after the tag and is out of the
-  review. A process or module deleted from live after the tag is not in the
-  clone, so it is not reviewed.
+  review. A process or module deleted from live after the tag is still in
+  the clone, read-only, with its `versions/<tag>/` folder: it ships with the
+  candidate, so review it like the others, and never report the deletion
+  itself as a finding.
 - **Read at the tag everything the tag pins, the rest from live.** The tag
   holds a process's source, `README.md` and `parametersSchema.json`, and a
   module's source. It also holds what the release copies to production:
   - `processes/<slug>/versions/<tag>/metadata.json` with the process's
-    `form`, `uiTrigger` and `factorial` blocks;
+    `form`, `uiTrigger`, `factorial` and `webhook` blocks;
   - `versions/<tag>/settings.json` at the workspace root with the workspace
     settings the version pins (`primaryLocale`, `errorHandlerConfig`,
     `factorial.agentDescription`, `factorial.availableInOne`). A key left out
@@ -89,7 +93,7 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
   Read those blocks and settings there, never from live: a change made in
   `dev-` after the tag does not ship. Read from the live working copy only
   what the tag does not hold:
-  - the rest of `metadata.json` (name, description, tags, webhook);
+  - the rest of `metadata.json` (name, description, tags);
   - the rest of `settings.json`;
   - the variables files, `variables.meta.json` and `i18n/`;
   - process-scoped dependency files.
@@ -97,9 +101,10 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
   If a tag folder has no `metadata.json`, or the root has no
   `versions/<tag>/settings.json`, read those values from live too and say so
   in the report header. This happens with a CLI that does not pull them yet,
-  or a version published before they were pinned. Report which side each
-  finding's evidence comes from (`references/checks.md` lists the checks that
-  read live).
+  or a version published before they were pinned; a `metadata.json` without
+  `webhook` comes from a version published before webhooks were pinned, so
+  read the webhook from live. Report which side each finding's evidence comes
+  from (`references/checks.md` lists the checks that read live).
 - **Locations name the logical file.** Cite `processes/<slug>/index.js:12`,
   not the `versions/<tag>/` path. Line numbers come from the side the
   evidence was read from: the tag's for code, live for the rest.
