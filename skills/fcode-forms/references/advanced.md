@@ -129,6 +129,14 @@ public link, and when a service reads the schema without naming a
 person's access. Treat absence as "unknown viewer" and render the restrictive
 version.
 
+**When it is present, Factorial has already checked the viewer.** It applies
+the action's `requiredPolicies`, and on `install`, `settings` and `uninstall`
+the permission to install integrations, before it reads the schema; a viewer
+who fails gets not found and the pre-render never runs. So the pre-render
+needs no check of its own to return what any holder of those policies may see,
+and it could not make one: the object carries no policies. Check only what is
+narrower than the action's policies.
+
 Use it to adapt the form to the person, e.g. only let the teams picked in the
 App's settings see the edit field. **Leave the field out instead of hiding it
 with `ui`**: Factorial One (`entry_point.type` `agent_tool`) gets the schema
@@ -184,7 +192,12 @@ Two limits to state in the App, not work around:
 An `install` or `settings` form (the reserved lifecycle slugs) re-opened later should **show what is configured
 now**, not an empty form. The schema is static, so the pre-render process is
 the place: read the current state from team variables and the datastore, and
-return it as `#/variables` nodes the schema's `default`s point at. A worked
+return it as `#/variables` nodes the schema's `default`s point at. When
+`fcode.context.factorial` is present, Factorial opened the form only for a
+person who may install integrations in the company, so the pre-render returns
+the current values without checking the viewer; secrets still go out only as
+set or not set (below). When it is absent (a lifecycle form made public), it
+returns no current values. A worked
 example is in `fcode-examples` (`references/custom-app-linear.md`).
 
 ```json
