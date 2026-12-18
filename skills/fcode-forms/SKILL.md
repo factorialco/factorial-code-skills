@@ -334,11 +334,13 @@ process of the same form. The platform records no person or submission for an
 upload and does not compare the submitted reference with one: the parameter
 is a string a caller can write by hand. So read, copy or delete only a
 reference with one of those shapes, and treat the file's content as untrusted
-input. Check the whole shape, not only how it starts: Storage resolves `..`,
-so `upload-grants/../install/x` reaches `install/x`. A process cannot verify
-more than that.
+input. Check the whole shape, not only how it starts: `..` reaches other
+files, also percent-encoded (`%2e%2e`), because the download URL resolves it.
+Match what the platform writes instead of excluding dots: the upload id is a
+UUID, and the file name keeps only `A-Z a-z 0-9 . _ -` and never starts with a
+dot. A process cannot verify more than that.
 
 ```javascript
-const GRANT_REF = /^fcode\.storage:\/\/upload-grants\/(?!\.\.?\/)[^/]+\/(?!\.\.?$)[^/]+$/;
+const GRANT_REF = /^fcode\.storage:\/\/upload-grants\/[0-9a-f-]{36}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 if (!GRANT_REF.test(inputFile)) throw new Error("Unexpected file reference");
 ```
