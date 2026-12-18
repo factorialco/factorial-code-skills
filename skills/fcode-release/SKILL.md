@@ -82,8 +82,8 @@ Gate every release with `fcode-code-validation` — see the procedure.
   anything: fix it in dev and request a new candidate.
 - **Exposure changes are flagged, not blocked.** The review page tags a
   change that exposes more to Factorial (an entry point turned on, a public
-  form, fewer policies, a One tool asking less approval, the App made
-  available in One) **Widens exposure**. When the user's change does that,
+  form, fewer policies, a One tool asking less approval, a webhook turned on
+  or made public, the App made available in One) **Widens exposure**. When the user's change does that,
   say so before they confirm, so the reviewer expects it.
 - **"Could not check production" means unknown, not empty.** When the request
   cannot read prod, it says so and still lets you request: the deletions and

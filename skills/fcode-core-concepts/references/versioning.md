@@ -42,6 +42,10 @@ A version pins more than code. For **every process** it keeps the
 - the legacy `uiTrigger` / `form` mirrors (`form.enabled`, `form.authMode`),
   including a retired `form.appRole` an older App still carries.
 
+It also keeps the process's `webhook` block: `enabled`, `authMode` and, for
+`CUSTOM`, the header and the variable name (never the token, which is a
+variable and stays live).
+
 For the **workspace** it keeps four settings: `primaryLocale`,
 `factorial.agentDescription`, `factorial.availableInOne` and
 `errorHandlerConfig` — only the values the workspace sets itself; one it
@@ -50,20 +54,21 @@ leaves unset comes from the pinned workspace's other parents, or the default.
 A workspace pinned to the version reads all of this from it, with that
 version's code and translations. For an App that is every installation,
 which follows `stable` on `prod-{appId}`: its buttons, labels, forms,
-Factorial One tools, required policies, lifecycle forms, agent description,
-availability in One, primary locale and error handler come from the stable
-version. A process or entry point a later version adds does not reach it, and
+Factorial One tools, required policies, lifecycle forms, webhooks (on/off and
+how calls authenticate), agent description, availability in One, primary
+locale and error handler come from the stable version. A process or entry point a later version adds does not reach it, and
 one a later version turns off stays on, until the pin moves. An action, a
-public form or a process listing served at a tag or alias reads that
-version's too. So **changing these in `prod-{appId}` reaches no
+public form, a webhook or a process listing served at a tag or alias reads
+that version's too — a webhook called at an old tag answers as that tag
+published it, even after the live one is closed. So **changing these in `prod-{appId}` reaches no
 installation**; they change when a release carrying them becomes stable (the
 release flow is in `fcode-ama`).
 
-Still **live**, whatever version runs: variables; a process's webhook, rate
-limits and execution timeout; and the other workspace settings (timezone,
+Still **live**, whatever version runs: variables; a process's rate limits and
+execution timeout; and the other workspace settings (timezone,
 required locales, parameters validation, `webhookAuth`, parent teams). They
 decide how the platform runs, protects and connects the workspace, and some
-must change at once (rotating the webhook-auth token). A version published
+must change at once (rotating a webhook token, which is a variable). A version published
 before the platform kept exposure and settings has none, and a workspace
 pinned to it still reads the current ones; publishing a new version and
 making it stable pins them.

@@ -295,12 +295,13 @@ candidate, or promotes a tagged candidate.
 
 The review page's diff, against the stable release installations run, also
 lists what changes in each process's **exposure to Factorial** (its
-`factorial` block) and in the four **versioned workspace settings** (primary
+`factorial` block and its webhook) and in the four **versioned workspace settings** (primary
 locale, error handler, agent description, Available in Factorial One), and
 warns when the release clears a setting prod sets. A change that widens what
 installations expose — an entry point turned on, a form made public or
 offered on the App's page, a required policy removed or loosened, a Factorial
-One tool asking for less approval, the App made available in One — is tagged
+One tool asking for less approval, a webhook turned on or made public, the
+App made available in One — is tagged
 **Widens exposure** at the top. It does not block the release: the reviewer
 checks it is meant.
 
