@@ -168,9 +168,14 @@ action button does (`buttons.md`). It works on a table with nothing to edit.
 }
 ```
 
-The process finds the clicked row and answers with the next form, whose
-pre-render gets the returned `variables` in `fcode.context.parameters`
-(`multi-step.md` "Chaining processes"):
+The process finds the clicked row and answers with the next form
+(`multi-step.md` "Chaining processes"), passing the row's id in `variables`.
+They fill the next form's `#/variables` references and come back on its submit
+in `fcode.context.parameters.metadata.variables`. Inside Factorial its
+pre-render also gets the plain ones (text, numbers, yes/no) in
+`fcode.context.parameters`, always as text. The hosted `forms.js` doesn't pass
+them, so a form that must work there too stores the id first (datastore or a
+team variable) and reads it back in the pre-render:
 
 ```js
 const rows = Object.values(fcode.context.parameters.syncs ?? {}); // a list is already an array
