@@ -59,8 +59,9 @@ own link.
   (`"ui:field": "pairing"`), not a dropdown per record. A row's proposal goes in
   `x-fcode-suggestion`, never in `default`. See `references/pairing-tables.md`.
 - **Any other grid of values is a table** (`"ui:field": "table"`): fixed rows
-  from an `object`, a list the user edits from an `array` of objects. See
-  `references/tables.md`.
+  from an `object`, a list the user edits from an `array` of objects. To open
+  or act on one record, give its row a button (`rowActions`), not a select and
+  a button above the table. See `references/tables.md`.
 - **A second way to submit is an action button, not a checkbox the user ticks
   before submitting**: a `boolean` with `"ui:field": "button"`, which the
   process receives as `true`. An irreversible action is confirmed with a
@@ -276,7 +277,7 @@ Read these with `skill_read` when the form needs the feature:
 | `references/oauth.md` | To connect a third-party account (Slack, GitHub, …): `"ui:widget": "oauth"` and the `fcode.oauth` flow |
 | `references/buttons.md` | Submit button text or variant, or action buttons (`"ui:field": "button"`): Check connection, Skip, Disconnect |
 | `references/pairing-tables.md` | To map Factorial records to another system's records (`"ui:field": "pairing"`, `x-fcode-suggestion`, `x-fcode-status`) |
-| `references/tables.md` | A grid of values or an editable list of rows (`"ui:field": "table"`) |
+| `references/tables.md` | A grid of values, an editable list of rows, or a list of records with buttons on each row (`"ui:field": "table"`, `rowActions`) |
 | `references/set-up-with-one.md` | A "Set up with One" button (`"ui:field": "launch-one"`) that hands the form to One |
 | `references/advanced.md` | How forms look inside Factorial, variables (`embedFormOptions.variables`, `$ref` and Mustache, precedence, the empty-value rule), the server-side pre-render (who is opening the form, pre-filling current values into install/settings forms, a select of Factorial records), reacting to user input without client code, code blocks in messages |
 
