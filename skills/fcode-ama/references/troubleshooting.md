@@ -154,6 +154,25 @@ Release rules (lifecycle, who promotes or discards, four eyes) are in
   `fcode app:releases:list --json`. Fix the cause, then promote it again. A
   failed release below a version deployed after it can no longer be promoted
   (promotion re-checks the version): request the fix as a higher version.
+- **"Customers still see the old button / label / form / agent description
+  after I edited prod."** Expected: installations run the `stable` version
+  of prod, which pins each process's `factorial` block and the four
+  versioned settings, so an edit in prod reaches nobody — and the next
+  release overwrites it. Make the change in dev and release it; it reaches
+  customers when that release is the stable one (`journey.md` §8). Only
+  variables and the non-versioned settings act at once.
+- **"An edit in prod did reach customers."** Their stable version was
+  published before the platform versioned exposure and settings, so it keeps
+  none and they read prod's current values. Releasing a new version and
+  making it stable pins them.
+- **"The release failed on the error handler."** The candidate's handler
+  names a process the candidate lacks, pins one of dev's own processes to a
+  version, or names a parent prod does not inherit. Fix it in dev and request
+  a new candidate (`journey.md` §8).
+- **"We need to switch this off right now."** There is no live switch: turn
+  it off in dev, request a release and promote it to stable (`journey.md`
+  §8 and §10). Editing prod changes nothing for installations on a version
+  that pins it, and the next release overwrites the edit.
 - **"I can't promote or discard the release."** Check who may in
   `journey.md` §8; the requester of a candidate never promotes it.
 - **"I edited the base app but the workspace inheriting it still runs the old
