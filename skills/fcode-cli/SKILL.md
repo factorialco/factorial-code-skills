@@ -20,6 +20,10 @@ then **`fcode clone <workspace-slug>`** to bring a cloud workspace down into a
 tab shows the exact clone command for its dev workspace — copy it from there,
 the slug is an encoded token, not the App's UUID. To bring down **every** App
 your development team owns in one layout, use `fcode team:clone` instead (below).
+A `team-…` name in your token's `groups` or roles (`team-{slug}-{suffix}`, with
+`-admin` etc. on the role) is a development team's **roster group**, never a
+workspace slug: don't pass it to `fcode clone` (it is always denied, whatever
+your access). Use `fcode team:clone` and the team's id instead.
 
 When making and testing changes in an already-cloned workspace:
 
