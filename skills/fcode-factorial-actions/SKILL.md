@@ -35,10 +35,11 @@ Everything an action needs lives in **one settings block, `factorial`**: the
 - `uiTrigger.label` localized with `fcode.i18n("key")` tokens on the `?locale=` listing
 - `lifecycleRole` derived from the reserved slug and tagged in the console
 
-So today `uiTrigger`, `form`, `agentTool`, `requiredPolicies` and
-`awaitResult` all do something. `backend` is stored and reachable, but no
-Factorial backend job runs a process through it yet — fill it in now so the
-action is ready when one does.
+So today `uiTrigger`, `form`, `agentTool`, `requiredPolicies`, `awaitResult`
+and `backend` all do something. The first backend caller is the on-premise
+agent: Factorial runs an App's `onprem-agent-events` process through `backend`
+for every agent event (see `fcode-onprem-agent`). Other Factorial backend jobs
+will use the same entry point, so fill it in where a process is meant for one.
 
 ## Gotchas
 
