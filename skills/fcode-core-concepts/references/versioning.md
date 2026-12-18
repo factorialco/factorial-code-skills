@@ -51,6 +51,11 @@ For the **workspace** it keeps four settings: `primaryLocale`,
 `errorHandlerConfig` — only the values the workspace sets itself; one it
 leaves unset comes from the pinned workspace's other parents, or the default.
 
+A version published before Factorial Code versioned these kept none of them.
+Factorial Code filled them in only for the latest version of each workspace,
+and only where it could prove nothing had changed since it was published; a
+workspace pinned to any other older version reads them live, as before.
+
 A workspace pinned to the version reads all of this from it, with that
 version's code and translations. For an App that is every installation,
 which follows `stable` on `prod-{appId}`: its buttons, labels, forms,
