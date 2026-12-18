@@ -66,8 +66,7 @@ decide how the platform runs, protects and connects the workspace, and some
 must change at once (rotating the webhook-auth token). A version published
 before the platform kept exposure and settings has none, and a workspace
 pinned to it still reads the current ones; publishing a new version and
-making it stable pins them. The one live switch over exposure is the
-production restriction (`fcode-ama`), which can only take away.
+making it stable pins them.
 
 A **version alias** is a movable pointer to a version. The `stable` alias
 always exists and points at the workspace's stable version. Webhooks, forms and

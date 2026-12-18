@@ -459,36 +459,11 @@ own isolated installation workspace, exactly as in stage 7. The customer
 connect flow (production OAuth) is available once the app has a production
 OAuth application and a deployed release.
 
-### Changing what installations get, and the production restriction
+### Changing what installations get
 
 Installations follow the `stable` version of `prod-{appId}`, so a change
-reaches them only when a release carrying it becomes stable. The exceptions
+reaches them only when a release carrying it becomes stable, and that
+includes switching something off: there is no live switch. The exceptions
 reach them at once: variables and the non-versioned settings set in prod,
-and the **production restriction**.
-
-The production restriction is the emergency switch for a released App. It is
-kept on prod, outside versions, and applied on top of whatever version each
-installation runs, right away, without a release. It can only take away:
-
-- **per process**: turn the whole process off, or some of its surfaces (the
-  UI trigger button, the form, the Factorial One tool, the backend job), and
-  require more policies of every caller on top of the process's own;
-- **per App**: hide it from Factorial One, over the version's and the
-  installation's Available in Factorial One (about ten minutes to reach One,
-  like any One change).
-
-It never turns a surface on, opens a form or drops a policy, so it cannot
-expose more than the version does; to relax it, lift it. It needs a reason
-(≤ 500 characters) and records who set it and when, in the workspace's audit
-events. Releases and `fcode push` never set, change or lift it. Prod itself
-still shows the process's own settings unrestricted, and the restriction
-applies only once a company has installed the App — the marketplace
-catalogue before installation still follows the stable release.
-
-Who can set it: operators and whoever holds the admin role on prod itself. A
-team admin with a Factorial address works in prod as a developer, so in
-practice everyone asks an operator. It is set and lifted at the end of a
-process's **Factorial** tab, or of **Settings › Factorial** for the App, on
-the live prod workspace (docs: `/docs/settings/workspace-versioning`,
-"Production restriction"). Lift it once a release that fixes the cause is
-the stable one.
+and installations pinned to a version published before exposure and settings
+were versioned, which still read prod live.

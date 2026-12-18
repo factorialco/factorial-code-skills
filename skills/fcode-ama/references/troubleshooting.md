@@ -166,11 +166,10 @@ Release rules (lifecycle, who promotes or discards, four eyes) are in
   names a process the candidate lacks, pins one of dev's own processes to a
   version, or names a parent prod does not inherit. Fix it in dev and request
   a new candidate (`journey.md` §8).
-- **"We need to switch this off right now."** Don't wait for a release: the
-  production restriction turns a released process or some of its surfaces
-  off, or hides the App from Factorial One, for every installation at once.
-  An operator sets it, with a reason (`journey.md` §10). Then ship the fix
-  and lift it.
+- **"We need to switch this off right now."** There is no live switch: turn
+  it off in dev, request a release and promote it to stable (`journey.md`
+  §8 and §10). Editing prod changes nothing for installations on a version
+  that pins it, and the next release overwrites the edit.
 - **"I can't promote or discard the release."** Check who may in
   `journey.md` §8; the requester of a candidate never promotes it.
 - **"I edited the base app but the workspace inheriting it still runs the old

@@ -136,8 +136,7 @@ Each app maps to workspaces (slugs carry an encoded token, not the raw id):
   editing a process's `factorial` block or a versioned setting there reaches
   nobody and the next release overwrites it. Its variables and non-versioned
   settings are live — shared defaults and credentials for all installations
-  are managed there. The one live switch over what installations expose is
-  the **production restriction** (`references/journey.md` §10).
+  are managed there (`references/journey.md` §10).
 - `deploy-{installationId}` — one per company installation, inheriting from
   the app workspace: it holds only that company's variables and executions,
   fully isolated from other companies. A change in the parent workspace is
@@ -169,8 +168,8 @@ What to tell users:
   the company's `deploy-` workspace, so a trigger reaches customers through the
   release flow (stage 8) like any other change, once that release is the
   stable one; in development, the demo company shows the dev workspace's
-  triggers (stage 7). To take a released button away at once, use the
-  production restriction (`references/journey.md` §10).
+  triggers (stage 7). Taking a released button away also needs a release
+  (`references/journey.md` §10).
 - The **location id comes from Factorial**: there is no catalogue in the
   platform. A developer who wants a button on a page that has no location yet
   needs the owning Factorial team to add one — escalate as a product request.
@@ -215,7 +214,6 @@ Doc paths are relative to `https://code.factorialhr.com`.
 | The App's demo company never arrived | Escalate: internal Factorial users in Slack `#factorial-code-users`, others through their Factorial contact |
 | Release review outcome | A reviewer promotes a candidate, or asks for changes: push the fixes to dev and run `fcode app:releases:request` again to add a candidate to the release under review |
 | Promote a release to production | Request it (Production tab or `fcode app:releases:request`, `fcode-release`): it tags a candidate on dev. A second person, a Factorial admin of the owning team or an operator, promotes a candidate from the review page, which copies it into prod; the requester of a candidate cannot promote it — `references/journey.md` §8 |
-| A released process or the App misbehaves and must be switched off now | The production restriction on prod: turns a process or some of its surfaces off, or hides the App from Factorial One, for every installation at once and without a release. Ask an operator, with the reason — `references/journey.md` §10. Then ship the fix and lift it once that release is stable |
 | Private app installed for a specific company | A production installation created from the App detail page — by an administrator **or by a developer** who provides the Factorial company ID (e.g. how Factorial's Forward Deployed Engineers roll out private apps) |
 | Need a higher limit (execution time, concurrency, datastore, rate, …) | Every workspace is on the same fixed plan — there is no self-service upgrade. Ask us: internal Factorial users in Slack `#factorial-code-users`, others through their Factorial contact. Current values: `fcode-core-concepts` › Plans & limits |
 | Anything not covered | Internal Factorial users: Slack `#factorial-code-users`. Others: the in-platform request flows above |

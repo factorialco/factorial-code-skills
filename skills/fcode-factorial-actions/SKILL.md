@@ -49,9 +49,8 @@ action is ready when one does.
   follows the App's `stable` version. A new or changed button, label, form,
   tool, policy or lifecycle form reaches companies when a release carrying it
   becomes stable — not on push, and not when edited in `prod-…`, which the
-  next release overwrites. Change it in `dev-…`. To switch a released
-  process or some of its entry points off at once, an operator sets the
-  production restriction (`fcode-ama`); it can only restrict.
+  next release overwrites. Change it in `dev-…`; switching a
+  released process off goes through a release too.
 - **Exposing a One tool needs no `one:read` / `one:write` scope.** One
   invokes it from the `factorial` block. Those scopes are for an App whose
   own code calls Factorial One through the API (`fcode-ama`

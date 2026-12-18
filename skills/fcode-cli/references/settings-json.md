@@ -151,8 +151,7 @@ set in the App workspace's `settings.json` (`app/settings.json` in a team clone)
   (`shortDescription`). What to write in it: see `fcode-ama`.
 - **`availableInOne`** — boolean: `false` keeps the App out of Factorial One
   (when off, One does not use the App). Leave it out to inherit it; the default
-  is `true`. To hide a released App from One at once, without a release, an
-  operator uses the production restriction (`fcode-ama`).
+  is `true`.
 - It syncs like the rest of the file: `fcode push` uploads it, `fcode pull`
   brings it down, `settings:status` / `settings:diff` show it. The CLI refuses a
   description over 300 characters or a non-boolean `availableInOne`, naming the
