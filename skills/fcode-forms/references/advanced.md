@@ -132,7 +132,7 @@ version.
 **When it is present, Factorial has already checked the viewer**
 (`fcode-factorial-actions`, "What is live today"); a viewer who fails gets not
 found and the pre-render never runs. So the pre-render
-needs no check of its own to return what any holder of those policies may see,
+needs no check of its own to return what any holder of the action's `requiredPolicies` may see,
 and it could not make one: the object carries no policies. Check only what is
 narrower than the action's policies.
 
