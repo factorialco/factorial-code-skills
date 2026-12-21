@@ -179,7 +179,10 @@ app. The built-in mailer is reserved for **transactional mail** to:
   alert that an import keeps failing), at an address the developer wrote in the
   code or in a team variable of the workspace or a parent workspace that no
   process of the App writes. The caller never chooses that address, and the
-  reader is the developer, so this mail is not translated.
+  reader is the developer, so this mail is not translated. For a partner App
+  that team is a third party to the customer: the mail carries failure details
+  (process, step, error code, counts), never personal data of the customer's
+  employees copied from records or error payloads.
 
 App validation (`fcode-code-validation`) blocks a release on anything else.
 Sending a batch of documents to a system inbox stays inside the envelope only
