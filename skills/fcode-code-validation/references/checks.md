@@ -118,9 +118,9 @@ only for the locales the App itself requires.
 |---|---|---|---|
 | I18N-01 | No form field or webhook body field named `locale` (reserved — stripped before parameters are built, like `version_tag` and `async`) | B | `fcode-i18n` §Gotchas |
 | I18N-02 | When locales exist: the primary locale covers every key referenced in code and schemas (it is the fallback; a gap ships raw dotted keys to end users) | W | `fcode-i18n` §How the execution locale is chosen |
-| I18N-03 | User-visible strings go through `fcode.i18n`: form titles/descriptions/placeholders, result messages, email subjects/bodies, user-visible webhook bodies — **W** when the workspace has locales, **S** when it has none | W/S | `fcode-i18n` §Internationalizing existing code |
+| I18N-03 | User-visible strings go through `fcode.i18n`: form titles/descriptions/placeholders, result messages, email subjects/bodies, user-visible webhook bodies; not mail to the App's own team about this installation's failures (I18N-05) — **W** when the workspace has locales, **S** when it has none | W/S | `fcode-i18n` §Internationalizing existing code |
 | I18N-04 | Dynamic parts use `%{placeholders}` — never concatenated translated fragments; form-token args are a flat object of scalars | W | `fcode-i18n` §Internationalizing existing code, §Gotchas |
-| I18N-05 | Logs, developer-facing errors, datastore keys, variable names, and slugs are NOT translated | S | `fcode-i18n` §Internationalizing existing code |
+| I18N-05 | Logs, developer-facing errors, mail to the App's own team about this installation's failures, datastore keys, variable names, and slugs are NOT translated | S | `fcode-i18n` §Internationalizing existing code |
 | I18N-06 | Keys named `<process-slug>.<area>.<name>` with shared strings under `common.*` | S | `fcode-i18n` §Internationalizing existing code |
 | I18N-07 | Every locale `settings.json` requires (`requiredLocales`, own or inherited) translates the copy changed since the last release: `fcode app:i18n:changes --json` reports `report.blocking: false`. **B** when the workspace requires locales (promotion refuses it anyway), **S** listing the gaps when it requires none | B/S | `fcode-i18n` §Translating for a release |
 
@@ -149,16 +149,21 @@ Every app sends through the same fixed Factorial address, so abuse of
 domain-reputation problem for every other app. Every row is a Blocker. Trusted
 recipient sources are: employee/company records read through `factorial-sdk`,
 team variables an admin set through an `INSTALL`/`SETTINGS` form (including a
-system inbox address, such as an accounting tool's OCR scanner), and a
-submitted address only after it is resolved against one of those. When a
-recipient's or a body's provenance cannot be traced statically, still report
-the Blocker and state what evidence would clear it. Mark the category
-"N/A — no email" when the workspace sends none.
+system inbox address, such as an accounting tool's OCR scanner), a submitted
+address only after it is resolved against one of those, and, only for mail to
+the App's own team about this installation's failures, an address the
+developer set: written in the code, or a team variable (`variables.env`,
+`variables.inherited.env`) that no process of the App writes with
+`fcode.variables.set`. A variable a process writes is trusted only when an
+`INSTALL`/`SETTINGS` form supplies the value. When a recipient's or a body's
+provenance cannot be traced statically, still report the Blocker and state
+what evidence would clear it. Mark the category "N/A — no email" when the
+workspace sends none.
 
 | ID | Check | Sev | Owner |
 |---|---|---|---|
 | MAIL-01 | Every recipient (`to`) comes from a trusted source (above); an address taken from a form parameter or an `authMode: NONE` webhook body and mailed unresolved is an open relay | B | `fcode-core-concepts` §Sending email |
-| MAIL-02 | Subject and body are authored by the app: no verbatim free text from a public entry point, and every link targets Factorial, the app's own vendor, or a signed Storage URL — never a caller-supplied URL | B | `fcode-core-concepts` §Sending email |
+| MAIL-02 | Subject and body are authored by the app: no verbatim free text from a public entry point, and every link targets Factorial, the app's own vendor, or a signed Storage URL — never a caller-supplied URL. Mail to the App's own team carries failure details (process, step, error code, counts), never personal data of the customer's employees copied from records or error payloads | B | `fcode-core-concepts` §Sending email |
 | MAIL-03 | Mail is transactional — tied to an event in the customer's account; no newsletters, campaigns, external mailing lists, or fan-out (`fcode.processes.run`, schedules, large `to` arrays) that exists to get past the 3-per-execution cap | B | `fcode-core-concepts` §Sending email |
 | MAIL-04 | Content never poses as Factorial system mail (password reset, login alert, billing), as another company, or as a person; the app is named in the subject or heading | B | `fcode-core-concepts` §Sending email |
 | MAIL-05 | Attachments are files the app produced, read from Factorial, or read from the app's own storage for a reason the app owns; a file uploaded through a public entry point (`authMode: NONE` webhook, public form) is never forwarded to a recipient the caller can influence. Sending documents to an admin-configured system inbox (for example an OCR scanner) is legitimate. The code stays within 10 attachments, 10 MB each and 10 MB per email by construction, not by catching the error. This row does not relax MAIL-03: a batch that does not fit the per-execution cap is not split across executions | B | `fcode-core-concepts` §Sending email |
