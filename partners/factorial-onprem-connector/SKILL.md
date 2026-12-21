@@ -78,8 +78,9 @@ The exact file shapes (manifest, `error.json`, `connector.json`) and error codes
    `error.json`, `reply` and `ack` are reserved in any case, and two names in one batch
    may not differ only by case. Windows device names (`CON`, `PRN`, `AUX`, `NUL`,
    `COM0`–`COM9`, `LPT0`–`LPT9`, in any case and with any extension, like `nul` or
-   `COM1.txt`) and names ending in `.` are refused too. A batch has 1 to 1000 files of at
-   most 2 GiB each.
+   `COM1.txt`) and names ending in `.` are refused too. A batch has 1 to 1000 files.
+   **Sizes depend on the direction**: a file Factorial sends you (push) is at most
+   2 GiB; a file you send (pull) and a reply are at most 90 MiB each.
 6. **Be idempotent.** Delivery is at least once, and your connector can crash between
    any two steps. Keep your own record of what you handled, keyed by batch id, outside
    the agent folder, and make imports safe to run twice for the same batch.
@@ -134,7 +135,8 @@ from-connector\01JD8Z6Q4G3V7M2K9P0R5T1XWE.reply        then rename it
 
 - Any content works (text, CSV, JSON, binary), in the format agreed with the App,
   typically one line per record with its outcome. An empty file means "done, nothing to
-  say".
+  say". A reply is at most 90 MiB: a bigger one goes to `failed\` and the batch stays
+  open, so summarise, or send the detail as a pull batch.
 - **Reply also when the import failed**: say so in the reply. The App can only react to
   failures it hears about. A batch you never reply to stays open.
 - A second reply with different content for the same batch, or a reply for a batch
@@ -152,7 +154,7 @@ To send files from the software to the App (payroll results, an export):
 
 The agent uploads it and moves it to `archive\from-connector\`. A batch with a reserved
 name, a subfolder, an unsafe or duplicate name, no files, more than 1000 files or a file
-over 2 GiB goes to `failed\` instead. Keep each batch self-contained: send what the App
+over 90 MiB goes to `failed\` instead, and the App never sees it. Keep each batch self-contained: send what the App
 needs to process it without relying on earlier batches.
 
 ## Reading acks

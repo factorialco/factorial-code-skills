@@ -61,8 +61,10 @@ refused replies.
   equal ignoring case. Not ending in `.`, and not a Windows device name: the part before
   the first `.` may not be `CON`, `PRN`, `AUX`, `NUL`, `COM0`–`COM9` or `LPT0`–`LPT9`, in
   any case.
-- 1 to 1000 files per batch, each at most 2 GiB (2,147,483,648 bytes). Empty files are
-  allowed.
+- 1 to 1000 files per batch. Empty files are allowed. Sizes by direction:
+  - a push batch's file (Factorial to you): at most 2 GiB (2,147,483,648 bytes);
+  - a pull batch's file and a reply (you to Factorial): at most 90 MiB (94,371,840
+    bytes). The agent moves a bigger one to `failed\`.
 - Anything whose name starts with `.tmp-` is in progress and ignored by every reader.
 
 ## Retention

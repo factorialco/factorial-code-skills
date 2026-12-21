@@ -71,7 +71,7 @@ from fcode_sdk.onprem_agent import onprem_agent  # or FcodeOnPremAgent
 |---|---|
 | `push({ files, scope?, instanceId?, syncRunId?, idempotencyKey? })` / `push(...)` | Creates a push batch, streams each file (string, bytes, Blob, stream), commits. Returns `{ batchId, files }` once the gateway stored it — **not** once delivered; delivery continues while the agent is offline. |
 | `readReply(batchId)` / `openReply(batchId)` | The connector's reply to a push batch (whole / stream). |
-| `openFile(batchId, name)` / `readFile(...)` | A pull batch's file. Prefer the stream: files go up to 2 GiB. |
+| `openFile(batchId, name)` / `readFile(...)` | A pull batch's file. Prefer the stream: files go up to 90 MiB. |
 | `ack(batchId, content?)` | Acks a pull batch once (any content, possibly empty). Same content again is fine; different content is a conflict. |
 | `status()` | `{ instances: [...] }`: status, scope, version, last heartbeat and sync, pending batches, connector. |
 | `createEnrolmentToken({ createdByEmail, scope? })` | Single-use token (24 h) plus `installerUrl` and `itChecklistUrl`. The email becomes the installation's one alert contact, for every agent, replacing the previous one, so pass the email of the Factorial user going through the flow, never a typed address. |
@@ -87,7 +87,9 @@ wire shape, snake_case keys: `status()` instances (`instance_id`,
 Compression is the SDK's business: uploads go gzipped, downloads come back as
 the original bytes. Sizes and SHA-256 are always of the original bytes.
 
-Limits per batch: 1 to 1000 files, 2 GiB each (an ack too). Names are plain file
+Limits per batch: 1 to 1000 files. Files you push, and acks, go up to 2 GiB each;
+the files of a pull batch, and replies, which the connector sends, up to 90 MiB each
+(the agent moves a bigger one to `failed\` and it never reaches the App). Names are plain file
 names; `manifest.json`, `meta.json`, `error.json`, `reply` and `ack` are reserved,
 and Windows refuses or mangles a few more, so they are refused too: two names
 differing only in case, names ending in `.`, and device names in any case and
@@ -112,8 +114,12 @@ and has **no webhook**:
 ```
 
 (The `factorial` block itself is owned by `fcode-factorial-actions`.) Keep
-`awaitResult: true`: with `false`, Factorial answers `queued` at once, the event
-counts as delivered even when a handler throws, and it is never retried.
+`awaitResult: true`: with `false`, the process answers `started` before it has
+handled anything, so Factorial refuses every event as not delivered. The gateway
+delivers each one again for 48 hours, the process runs again on every attempt
+(importing duplicates unless its handlers are idempotent), and the App's team gets
+an email about a failing events process. Nothing gets through until the process
+awaits its result.
 
 ```js
 // processes/onprem-agent-events/index.js
@@ -189,13 +195,38 @@ Rules:
 ## Scopes: one agent per legal entity
 
 When each legal entity keeps its own on-premise dataset (one Sage company per
-Société, say), give each agent a **scope**: create its token with
-`createEnrolmentToken({ createdByEmail, scope: { id, label } })`, where
-`createdByEmail` is the email of the user running the step (below), and push
-with `push({ scope: id, files })`, so a folder only ever receives one entity's files.
-Replies and pull batches carry the scope, so the App knows the entity without a
-lookup. Without scopes, an installation has one agent (or several identical
-ones) serving the whole company.
+Société, say), give each agent a **scope** (the base's form enrols it, below) and
+push with `push({ scope: id, files })`, so a folder only ever receives one entity's
+files. Replies and pull batches carry the scope, so the App knows the entity
+without a lookup. Without scopes, an installation should have exactly one active agent,
+serving the whole company: as soon as it has two, the gateway refuses a `push`
+that names neither `scope` nor `instanceId` (422 `instance_required`), so a
+second agent installed for redundancy breaks every unscoped push. With more than
+one agent, give them scopes, or pass `instanceId` on every push.
+
+The base sets scopes up for you. Define a module `onprem-agent-scopes` in the App
+that exports `agentScopes()` (Python: `agent_scopes()`), returning what an agent
+can serve:
+
+```js
+// modules/onprem-agent-scopes/onprem-agent-scopes.js
+async function agentScopes() {
+  // One per legal entity or dataset; read them from the App's settings or Factorial.
+  return [
+    { id: "le-12", label: "ACME Iberia S.L." },
+    { id: "le-34", label: "ACME France SAS" },
+  ];
+}
+
+module.exports = { agentScopes };
+```
+
+Ids are 1 to 100 characters of `A-Z a-z 0-9 . _ : -`, labels 1 to 200 characters,
+and ids don't repeat. The base's form (the **On-premise agent** tool and the
+install step) then asks which scope a new agent serves, offers only those no
+active agent serves yet, and creates the scoped token. Don't write your own setup
+step for scopes: it would skip those checks, two agents could enrol for the same
+scope, and pushes to it would fail with `scope_ambiguous`.
 
 ## Installing the agent from the App
 
@@ -225,14 +256,8 @@ async function main() {
 `fcode.import_module("onprem-agent-setup").agent_steps_to_skip()`. The base
 module also exports `agentConnectionMessage()` / `agent_connection_message()`
 (markdown saying whether the agent is connected, for the message that ends the
-flow). An App with scopes creates its scoped tokens in its own setup step
-instead. Its `createdByEmail` must be the user running that step, as in the
-base's form: take the person from the trusted `fcode.context.factorial`
-(`actor.type` `"user"`, `actor.access_id`; never from the parameters), read
-their `login_email`, else `email`, from
-`GET /api/2026-10-01/resources/employees/employees?access_ids[]=<access_id>`,
-and refuse the step with a clear message when there is no user or no email,
-rather than sending an empty or made-up address.
+flow). An App with scopes uses the same steps: the base asks for the scope
+there, from the App's `onprem-agent-scopes` module (above).
 
 ## Gotchas
 

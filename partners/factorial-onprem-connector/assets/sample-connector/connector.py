@@ -39,7 +39,9 @@ FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
 DEVICE_NAME = re.compile(r"^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$", re.IGNORECASE)
 ULID = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")
 MAX_FILES = 1000
-MAX_FILE_SIZE = 2 * 1024**3
+#: The most the agent accepts from the connector: a pull batch's file, or a reply. A bigger
+#: one is moved to failed\ and never reaches the App.
+MAX_UPLOAD_SIZE = 90 * 1024**2
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 CHUNK = 1024 * 1024
 #: A ``.tmp-`` entry of the connector older than this is left over from a crash.
@@ -81,8 +83,9 @@ class Importer:
     """Your software's side. Override the methods; each must be safe to run twice."""
 
     def import_batch(self, batch: PushBatch, resumed: bool) -> bytes:
-        """Imports a push batch and returns the reply's content. ``resumed`` is True when an
-        earlier attempt started and never replied (a crash): check what is already applied."""
+        """Imports a push batch and returns the reply's content, at most 90 MiB (a bigger one is
+        replaced with ``failure_reply``). ``resumed`` is True when an earlier attempt started and
+        never replied (a crash): check what is already applied."""
         raise NotImplementedError
 
     def failure_reply(self, batch: PushBatch, error: Exception) -> bytes:
@@ -249,6 +252,10 @@ class Connector:
         except Exception as error:  # noqa: BLE001 - every failure is reported in the reply.
             log.exception("push batch %s: import failed", batch_id)
             reply = self.importer.failure_reply(batch, error)
+        if len(reply) > MAX_UPLOAD_SIZE:
+            log.error("push batch %s: reply of %d bytes is over 90 MiB", batch_id, len(reply))
+            too_big = ValueError(f"the reply was {len(reply)} bytes, over the 90 MiB limit")
+            reply = self.importer.failure_reply(batch, too_big)
         try:
             write_atomic(self.from_connector, batch_id + REPLY_SUFFIX, reply)
         except OSError as error:
@@ -348,8 +355,8 @@ def check_pull_files(paths: list[Path]) -> list[Path]:
         if name.lower() in seen:
             raise ValueError(f"two files are named {name!r} (ignoring case)")
         seen.add(name.lower())
-        if not path.is_file() or path.stat().st_size > MAX_FILE_SIZE:
-            raise ValueError(f"{path} is not a file of at most 2 GiB")
+        if not path.is_file() or path.stat().st_size > MAX_UPLOAD_SIZE:
+            raise ValueError(f"{path} is not a file of at most 90 MiB")
     return paths
 
 
