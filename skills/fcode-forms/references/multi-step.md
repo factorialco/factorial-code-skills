@@ -176,7 +176,10 @@ The rules:
   location, and every later step runs as a plain form. Don't give a later step
   its own `uiTrigger`: it adds a second button at that location, and that
   location's guard then applies to the step wherever it opens, One's chat
-  included.
+  included. Without it, nothing of the entry protects a later step: Factorial
+  checks only the step's own `factorial.requiredPolicies`, and anyone with its
+  form access can open it directly. Give each step the policies the data it
+  reaches needs (`fcode-factorial-actions`).
 - **No `nextProcessId` on the default path.** After each successful submit the
   SDK moves to the next declared step. Every submit button but the last is
   labelled `config.nextLabel`; the last honours `ui:submitButtonOptions`.
