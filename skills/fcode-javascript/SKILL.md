@@ -35,9 +35,13 @@ Guidelines for writing JavaScript that runs on Factorial Code. Runtime is
   runtime. See `fcode-i18n`.
 - **Datastore stores only strings/numbers** — `JSON.stringify` objects before
   `set`, parse after `get`.
-- **Encrypt secrets you keep in the datastore** — pass `true` as the third
-  argument of `set` (`fcode.datastore.set(key, token, true)`); `get` decrypts
-  transparently. Plain `set` stores the value in clear.
+- **Always encrypt sensitive values you keep in the datastore** — tokens,
+  credentials, personal data, or a JSON blob containing any of them: pass
+  `true` as the third argument of every `set` of it, including the refresh
+  write (`fcode.datastore.set(key, token, true)`); `get` decrypts
+  transparently. Plain `set` stores the value in clear, and the release
+  validation blocks it. Keys are never encrypted, so never put a secret or
+  personal value in a key. Rules in `fcode-core-concepts`.
 - Use `async/await` for all async work; wrap the main flow in `try/catch`, log
   the caught error with context via `fcode-logs` (see Logging), and throw
   actionable errors. Use `const`/`let`, never `var`.

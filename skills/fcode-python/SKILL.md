@@ -34,9 +34,13 @@ Guidelines for writing Python that runs on Factorial Code. Runtime is
   runtime. See `fcode-i18n`.
 - **Datastore stores only strings/numbers** — `json.dumps` objects before
   `set`, `json.loads` after `get`.
-- **Encrypt secrets you keep in the datastore** — pass `True` as the third
-  argument of `set` (`fcode.datastore.set(key, token, True)`); `get` decrypts
-  transparently. Plain `set` stores the value in clear.
+- **Always encrypt sensitive values you keep in the datastore** — tokens,
+  credentials, personal data, or a JSON blob containing any of them: pass
+  `True` as the third argument of every `set` of it, including the refresh
+  write (`fcode.datastore.set(key, token, True)`); `get` decrypts
+  transparently. Plain `set` stores the value in clear, and the release
+  validation blocks it. Keys are never encrypted, so never put a secret or
+  personal value in a key. Rules in `fcode-core-concepts`.
 - **Use snake_case**, not camelCase; follow PEP 8; add type hints where helpful.
 - Wrap the main flow in `try/except`, log the caught error with context via
   `fcode-logs` (see Logging), and raise actionable errors. Don't rely on global
