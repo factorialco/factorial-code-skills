@@ -138,10 +138,12 @@ an irreversible action with a checkbox in the form, not a second dialog.
 
 A form is reached through Factorial, which authenticates the person opening it:
 the install / settings / uninstall screens, the forms an App offers on its own
-page and the action dialogs all submit through Factorial's backend, which
-enforces `requiredPolicies` before anything runs (`fcode-factorial-actions`)
-and injects the trusted `fcode.context.factorial`. An anonymous request holding
-the team and process slugs gets the same `404` as a form that doesn't exist.
+page and the action dialogs all go through Factorial's backend. It checks the
+action's `requiredPolicies` before the process or its pre-render runs
+(`fcode-factorial-actions`, "What is live today"); a person who fails gets not
+found. It injects the trusted `fcode.context.factorial`. An
+anonymous request holding the team and process slugs gets the same `404` as a
+form that doesn't exist.
 
 Unless the form sets `factorial.form.public`
 (`"factorial": { "enabled": true, "form": { "enabled": true, "public": true } }`).
@@ -162,6 +164,11 @@ so the process behind the form is still the guard:
   the form pre-filled or hid (`company_id`, `triggered_from_location`,
   `access_id`). Never authorize on them: read the company and the person from
   `fcode.context.factorial`, and check every value before acting on it.
+- **Don't repeat Factorial's checks.** Opened from Factorial, the process runs
+  only for a person who passed the ones above, so it needs no policy check of
+  its own, and `fcode.context.factorial` carries no policies to check. Check
+  only what is narrower than the action's policies, such as the teams the
+  App's settings name. A public form has had no such check.
 - **Return nothing the caller shouldn't already have** — the result of a
   submission, and a `preRenderProcess`'s `variables`, reach whoever opened the
   form. A pre-render has no trusted viewer on a public form
@@ -330,3 +337,30 @@ const stream = await fcode.storage.download(
 Uploaded files count toward storage limits (1,000 files, 50 MB each —
 `fcode-core-concepts` › Plans & limits) — delete them at the end of the process
 if only needed transiently.
+
+**What the reference proves.** The file lands in the installation's own
+Storage, so a reference never reaches another company's files. Opened from
+Factorial, the file is uploaded through an upload grant (`fcode-ui-triggers`)
+to `upload-grants/<upload id>/<file name>`, and Factorial issues the grant only
+to a person who passed the action's `requiredPolicies`. Served from its link,
+the form uploads it to `<process slug>/<upload id>/<file name>`, the slug of a
+process of the same form flow: match those slugs written out, never a pattern
+of slug characters, which would also accept `..`. The platform records no person or submission for an
+upload and does not compare the submitted reference with one: the parameter
+is a string a caller can write by hand. So read, copy or delete only a
+reference with one of those shapes, and treat the file's content as untrusted
+input. Check the whole shape, not only how it starts: `..` reaches other
+files, also percent-encoded (`%2e%2e`), because the download URL resolves it.
+Match what the platform writes instead of excluding dots: the upload id is a
+UUID, and the file name keeps only `A-Z a-z 0-9 . _ -` and never starts with a
+dot. A process cannot verify more than that.
+
+```javascript
+const UPLOAD = String.raw`\/[0-9a-f-]{36}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$`;
+// Opened from Factorial: an upload grant
+const GRANT_REF = new RegExp(String.raw`^fcode\.storage:\/\/upload-grants` + UPLOAD);
+// Served from its link: only this flow's process slugs, written out
+const PUBLIC_REF = new RegExp(String.raw`^fcode\.storage:\/\/(apply|apply-documents)` + UPLOAD);
+const ref = fcode.context.factorial ? GRANT_REF : PUBLIC_REF;
+if (!ref.test(inputFile)) throw new Error("Unexpected file reference");
+```
