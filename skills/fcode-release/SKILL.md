@@ -229,9 +229,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
    release — its code, its `factorial` blocks and its versioned settings —
    when it becomes stable: only the App's first deployed release
    does so on its own; a later one reaches them when an operator or a team
-   admin moves `stable` to it. Installations that follow the
-   prod workspace live, rather than `stable`, run the promoted code as soon
-   as the copy ends.
+   admin moves `stable` to it.
 9. **Discard, when asked.** To close a release without promoting it:
 
    ```sh
