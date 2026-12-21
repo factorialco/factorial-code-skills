@@ -198,7 +198,7 @@ category "N/A — no lifecycle".
 
 | ID | Check | Sev | Owner |
 |---|---|---|---|
-| LIFE-01 | Install records every created resource id (webhooks, schedules, vendor objects) in the datastore; an `UNINSTALL` process that cannot find what install created is **B** (silent residue), install not recording ids with no uninstall yet is **W** | B/W | `fcode-examples` references/custom-app-linear.md §Adapting to another vendor |
+| LIFE-01 | Uninstall can find everything install created: by an id install recorded in the datastore, or by a sweep that needs no id — `fcode.schedule.deleteForProcess` / `list({ processId })` for schedules, Factorial webhook subscriptions listed and matched on the process's target URL. A resource uninstall has no way to find (typically a vendor object whose id was never recorded) is **B** (silent residue). An id that can be lost (e.g. the record write fails after the create) while uninstall looks only by that id, and a sweep would find the resource, is **W**: fix it with the sweep. Uninstall already sweeps: no finding. Install not recording ids with no uninstall yet is **W** | B/W | `fcode-examples` references/custom-app-linear.md §Adapting to another vendor |
 | LIFE-02 | Uninstall is best-effort (per-step try/catch, reports what it removed) behind an explicit confirm flag | W | `fcode-examples` references/custom-app-linear.md §Uninstall |
 | LIFE-03 | An app that creates external webhooks or schedules has an `UNINSTALL` process to tear them down | W | `fcode-examples` references/custom-app-linear.md §Architecture |
 | LIFE-04 | Polling uses a datastore cursor plus idempotency (dedup map or vendor upsert) | S | `fcode-examples` references/custom-app-linear.md §Runtime — scheduled poll |
