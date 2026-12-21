@@ -139,11 +139,9 @@ an irreversible action with a checkbox in the form, not a second dialog.
 A form is reached through Factorial, which authenticates the person opening it:
 the install / settings / uninstall screens, the forms an App offers on its own
 page and the action dialogs all go through Factorial's backend. It checks the
-action's `requiredPolicies` (`fcode-factorial-actions`) before it reads the
-schema, so before a pre-render runs, before it issues an upload grant, and
-before it runs the process; on `install`, `settings` and `uninstall` it also
-requires the permission to install integrations in the company. A person who
-fails gets not found. It injects the trusted `fcode.context.factorial`. An
+action's `requiredPolicies` before the process or its pre-render runs
+(`fcode-factorial-actions`, "What is live today"); a person who fails gets not
+found. It injects the trusted `fcode.context.factorial`. An
 anonymous request holding the team and process slugs gets the same `404` as a
 form that doesn't exist.
 
@@ -330,7 +328,8 @@ Factorial, the file is uploaded through an upload grant (`fcode-ui-triggers`)
 to `upload-grants/<upload id>/<file name>`, and Factorial issues the grant only
 to a person who passed the action's `requiredPolicies`. Served from its link,
 the form uploads it to `<process slug>/<upload id>/<file name>`, the slug of a
-process of the same form. The platform records no person or submission for an
+process of the same form flow: match those slugs written out, never a pattern
+of slug characters, which would also accept `..`. The platform records no person or submission for an
 upload and does not compare the submitted reference with one: the parameter
 is a string a caller can write by hand. So read, copy or delete only a
 reference with one of those shapes, and treat the file's content as untrusted
@@ -341,6 +340,11 @@ UUID, and the file name keeps only `A-Z a-z 0-9 . _ -` and never starts with a
 dot. A process cannot verify more than that.
 
 ```javascript
-const GRANT_REF = /^fcode\.storage:\/\/upload-grants\/[0-9a-f-]{36}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
-if (!GRANT_REF.test(inputFile)) throw new Error("Unexpected file reference");
+const UPLOAD = String.raw`\/[0-9a-f-]{36}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$`;
+// Opened from Factorial: an upload grant
+const GRANT_REF = new RegExp(String.raw`^fcode\.storage:\/\/upload-grants` + UPLOAD);
+// Served from its link: only this flow's process slugs, written out
+const PUBLIC_REF = new RegExp(String.raw`^fcode\.storage:\/\/(apply|apply-documents)` + UPLOAD);
+const ref = fcode.context.factorial ? GRANT_REF : PUBLIC_REF;
+if (!ref.test(inputFile)) throw new Error("Unexpected file reference");
 ```
