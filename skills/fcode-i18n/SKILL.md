@@ -256,8 +256,9 @@ transformation you perform, with the CLI as the sync vehicle:
    strings a form displays (these are markdown — keep any formatting like
    `**bold**`, links or table syntax intact in every locale); email subjects
    and bodies; webhook response bodies end users see. Do **not** translate:
-   log messages, developer-facing errors, datastore keys, variable names,
-   slugs and identifiers.
+   log messages, developer-facing errors, mail to the App's own team about
+   the installation's failures (`fcode-core-concepts` §Sending email),
+   datastore keys, variable names, slugs and identifiers.
 3. **Name the keys** in dotted namespaces: `<process-slug>.<area>.<name>`
    (`order-sync.form.title`, `order-sync.email.subject`), with strings shared
    across processes under `common.*`. Extract dynamic parts as

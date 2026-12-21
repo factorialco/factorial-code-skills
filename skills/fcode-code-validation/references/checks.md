@@ -118,9 +118,9 @@ only for the locales the App itself requires.
 |---|---|---|---|
 | I18N-01 | No form field or webhook body field named `locale` (reserved — stripped before parameters are built, like `version_tag` and `async`) | B | `fcode-i18n` §Gotchas |
 | I18N-02 | When locales exist: the primary locale covers every key referenced in code and schemas (it is the fallback; a gap ships raw dotted keys to end users) | W | `fcode-i18n` §How the execution locale is chosen |
-| I18N-03 | User-visible strings go through `fcode.i18n`: form titles/descriptions/placeholders, result messages, email subjects/bodies, user-visible webhook bodies — **W** when the workspace has locales, **S** when it has none | W/S | `fcode-i18n` §Internationalizing existing code |
+| I18N-03 | User-visible strings go through `fcode.i18n`: form titles/descriptions/placeholders, result messages, email subjects/bodies, user-visible webhook bodies; not mail to the App's own team about this installation's failures (I18N-05) — **W** when the workspace has locales, **S** when it has none | W/S | `fcode-i18n` §Internationalizing existing code |
 | I18N-04 | Dynamic parts use `%{placeholders}` — never concatenated translated fragments; form-token args are a flat object of scalars | W | `fcode-i18n` §Internationalizing existing code, §Gotchas |
-| I18N-05 | Logs, developer-facing errors, datastore keys, variable names, and slugs are NOT translated | S | `fcode-i18n` §Internationalizing existing code |
+| I18N-05 | Logs, developer-facing errors, mail to the App's own team about this installation's failures, datastore keys, variable names, and slugs are NOT translated | S | `fcode-i18n` §Internationalizing existing code |
 | I18N-06 | Keys named `<process-slug>.<area>.<name>` with shared strings under `common.*` | S | `fcode-i18n` §Internationalizing existing code |
 | I18N-07 | Every locale `settings.json` requires (`requiredLocales`, own or inherited) translates the copy changed since the last release: `fcode app:i18n:changes --json` reports `report.blocking: false`. **B** when the workspace requires locales (promotion refuses it anyway), **S** listing the gaps when it requires none | B/S | `fcode-i18n` §Translating for a release |
 
@@ -149,11 +149,16 @@ Every app sends through the same fixed Factorial address, so abuse of
 domain-reputation problem for every other app. Every row is a Blocker. Trusted
 recipient sources are: employee/company records read through `factorial-sdk`,
 team variables an admin set through an `INSTALL`/`SETTINGS` form (including a
-system inbox address, such as an accounting tool's OCR scanner), and a
-submitted address only after it is resolved against one of those. When a
-recipient's or a body's provenance cannot be traced statically, still report
-the Blocker and state what evidence would clear it. Mark the category
-"N/A — no email" when the workspace sends none.
+system inbox address, such as an accounting tool's OCR scanner), a submitted
+address only after it is resolved against one of those, and, only for mail to
+the App's own team about this installation's failures, an address the
+developer set: written in the code, or a team variable (`variables.env`,
+`variables.inherited.env`) that no process of the App writes with
+`fcode.variables.set`. A variable a process writes is trusted only when an
+`INSTALL`/`SETTINGS` form supplies the value. When a recipient's or a body's
+provenance cannot be traced statically, still report the Blocker and state
+what evidence would clear it. Mark the category "N/A — no email" when the
+workspace sends none.
 
 | ID | Check | Sev | Owner |
 |---|---|---|---|
