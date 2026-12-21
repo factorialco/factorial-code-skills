@@ -73,9 +73,9 @@ from fcode_sdk.onprem_agent import onprem_agent  # or FcodeOnPremAgent
 | `readReply(batchId)` / `openReply(batchId)` | The connector's reply to a push batch (whole / stream). |
 | `openFile(batchId, name)` / `readFile(...)` | A pull batch's file. Prefer the stream: files go up to 90 MiB. |
 | `ack(batchId, content?)` | Acks a pull batch once (any content, possibly empty). Same content again is fine; different content is a conflict. |
-| `status()` | `{ instances: [...] }`: status, scope, version, last heartbeat and sync, pending batches, connector. |
+| `status()` | `{ instances: [...] }`: status, scope (`{ id, label }` or `null`), version, last heartbeat and sync, pending batches, connector. |
 | `createEnrolmentToken({ createdByEmail, scope? })` | Single-use token (24 h) plus `installerUrl` and `itChecklistUrl`. The email becomes the installation's one alert contact, for every agent, replacing the previous one, so pass the email of the Factorial user going through the flow, never a typed address. |
-| `revokeInstance(instanceId)` | Stops an agent for good; it needs a new token to come back. |
+| `revokeInstance(instanceId)` | Stops an agent for good; it needs a new token to come back. Its batches still waiting fail. |
 | `onReply` / `onBatch` / `onStatus`, `handleEvent(parameters)` | Event handling, below. |
 
 Python mirrors every call in snake_case (`read_reply`, `open_file`,
@@ -83,6 +83,14 @@ Python mirrors every call in snake_case (`read_reply`, `open_file`,
 wire shape, snake_case keys: `status()` instances (`instance_id`,
 `last_heartbeat_at`, `pending_batches`) and event `data` (`batch_id`,
 `instance_id`). Its handlers are plain functions, not `async def`.
+
+`createEnrolmentToken` and `revokeInstance` are admin actions: a token lets a
+machine receive the company's files. Prefer the base's **On-premise agent** tool
+(below), which already guards them. A process of your own that calls either one
+must set `"requiredPolicies": [["marketplace.integrations.install"]]` in its
+`factorial` block, as the base's processes do (the policy that guards installing
+the App), and take `createdByEmail` from the acting user in
+`fcode.context.factorial`, never from the form's parameters.
 
 Compression is the SDK's business: uploads go gzipped, downloads come back as
 the original bytes. Sizes and SHA-256 are always of the original bytes.
@@ -143,6 +151,11 @@ onPremAgent.onStatus(async ({ instanceId, status }) => {
 });
 
 async function main() {
+  // Factorial runs this for the gateway as a system actor: refuse a run with hand-made parameters.
+  const actor = fcode.context.factorial?.actor;
+  if (actor?.type !== "system" || actor.service !== "on-premise-gateway") {
+    throw new Error("onprem-agent-events only handles events from the on-premise gateway");
+  }
   return onPremAgent.handleEvent(fcode.context.parameters);
 }
 module.exports = { main };
@@ -168,6 +181,10 @@ def on_batch(data, event):
 
 
 def main():
+    # Factorial runs this for the gateway as a system actor: refuse a run with hand-made parameters.
+    actor = (fcode.context.factorial or {}).get("actor") or {}
+    if actor.get("type") != "system" or actor.get("service") != "on-premise-gateway":
+        raise RuntimeError("onprem-agent-events only handles events from the on-premise gateway")
     return onprem_agent.handle_event(fcode.context.parameters)
 ```
 
@@ -176,6 +193,11 @@ def main():
 | `agent.reply` | `{ batchId, instanceId, scope, reply: { size, sha256 } }` / `batch_id`, `instance_id` — the connector replied to a push batch, now closed |
 | `agent.batch` | `{ batchId, instanceId, scope, files: [{ name, size, sha256 }] }` / `batch_id`, `instance_id` — a pull batch from the machine |
 | `agent.status` | `{ instanceId, status }` / `instance_id` — `status` is the instance as `status()` lists it |
+
+`scope` is the agent's scope, an object `{ id, label }`, or `null` for an unscoped
+agent, while `push({ scope })` takes the id: push back with `scope: scope.id`
+(Python: `data["scope"]["id"]`), and compare `scope?.id === "le-12"`, never the
+object.
 
 Rules:
 
@@ -190,6 +212,15 @@ Rules:
   return ack content: if two do, the event fails with `multiple_acks` and no ack
   is sent.
 - Events carry only metadata. Read contents through the SDK, as streams.
+- **Pull files and replies are untrusted input.** Whatever runs on the
+  customer's machine writes them, and the agent and the gateway check only
+  names, sizes and SHA-256. Validate their format and limits, and import or
+  update only records that belong to the batch's `scope.id`: an agent scoped to
+  `le-12` can still deliver records for `le-34`.
+- The process runs for the gateway only: check that `fcode.context.factorial.actor`
+  is the system actor `on-premise-gateway` (as above), so a run with hand-made
+  parameters can't import another entity's batch. A local `fcode run` fails that
+  check too.
 - Unknown event types return `{ handled: false }`: don't throw on them.
 
 ## Scopes: one agent per legal entity
@@ -202,7 +233,10 @@ without a lookup. Without scopes, an installation should have exactly one active
 serving the whole company: as soon as it has two, the gateway refuses a `push`
 that names neither `scope` nor `instanceId` (422 `instance_required`), so a
 second agent installed for redundancy breaks every unscoped push. With more than
-one agent, give them scopes, or pass `instanceId` on every push.
+one agent, give them scopes, or pass `instanceId` on every push. The same
+`instance_required` comes back with no active agent at all (not installed yet,
+the install step skipped, every agent revoked): a sync that pushes right after
+installing must handle it, and tell the admin to install the agent.
 
 The base sets scopes up for you. Define a module `onprem-agent-scopes` in the App
 that exports `agentScopes()` (Python: `agent_scopes()`), returning what an agent
@@ -224,9 +258,11 @@ module.exports = { agentScopes };
 Ids are 1 to 100 characters of `A-Z a-z 0-9 . _ : -`, labels 1 to 200 characters,
 and ids don't repeat. The base's form (the **On-premise agent** tool and the
 install step) then asks which scope a new agent serves, offers only those no
-active agent serves yet, and creates the scoped token. Don't write your own setup
-step for scopes: it would skip those checks, two agents could enrol for the same
-scope, and pushes to it would fail with `scope_ambiguous`.
+active agent serves yet, and creates the scoped token. Each scope has at most one
+active agent: the gateway refuses a token, or an enrolment, for a scope another
+agent serves (409 `scope_taken`), and the base's form explains it. Don't write
+your own setup step for scopes: it would have to repeat those checks and
+explain that refusal itself.
 
 ## Installing the agent from the App
 
