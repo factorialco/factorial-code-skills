@@ -173,7 +173,9 @@ The submission goes through Factorial's backend, which injects `company_id`,
 result follows the form conventions (`message`, `formErrors`, `nextProcessId`,
 …); a multistep form follows each step's `nextProcessId` inside the same dialog.
 A step with a wide table can ask for a wider dialog (`fcode-forms`,
-`references/advanced.md`, "Room for a wide step").
+`references/advanced.md`, "Room for a wide step"), and a last step with nothing
+left to show closes the dialog with `close: true` (`fcode-forms`, "Handle
+submission results").
 
 ```json
 {
