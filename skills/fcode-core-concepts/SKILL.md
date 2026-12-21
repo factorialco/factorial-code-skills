@@ -36,6 +36,15 @@ These defy reasonable assumptions — get them wrong and the process breaks:
   modules in the workspace that owns them.
 - **Never hardcode or log secrets.** Use variables/env vars; mask or omit
   secrets from logs.
+- **Sensitive data is only ever stored protected.** Sensitive data is any
+  credential (API key, password, client secret, signing or webhook secret,
+  private key), any OAuth access or refresh token or session cookie, and
+  personal data (bank details, national IDs, salaries, health data). It goes
+  in exactly one of two places: a **sensitive variable** (`isSensitive: true`)
+  or a **datastore entry written with the encrypted flag**. A plain variable
+  or a plain datastore `set` stores it in clear, and the release validation
+  blocks the app. When unsure whether a value is sensitive, treat it as
+  sensitive. Which place to use is in Datastore vs Storage below.
 - **Runtimes are pinned:** JavaScript = **Node.js v22**, Python = **3.13**.
 - **Syncing compensation, expenses or employee updates with an external
   system is an integrations-framework use case, in either direction**: a
@@ -58,7 +67,7 @@ These defy reasonable assumptions — get them wrong and the process breaks:
 | **Workspace version** | One tag (e.g. `v1.0.0`) published on every process, module and locale the team owns, with each process's exposure to Factorial and four workspace settings | Published from the web UI; retrying the same tag is safe |
 | **Version alias** | Movable pointer to a version | `stable` always exists — pin consumers to it; moving it is rollout/rollback |
 | **Variables** | Configuration & secrets | Env vars; inherited from parent workspaces; never hardcode secrets |
-| **Datastore** | Persistent key-value store | **Strings and numbers only**; a value can be encrypted at rest on request |
+| **Datastore** | Persistent key-value store | **Strings and numbers only**; sensitive values must be written encrypted |
 | **Storage** | File storage | Binary files, documents, large payloads |
 | **Locales** | Per-language translation files (`i18n/<locale>.yaml`) | Resolved by `fcode.i18n`; inherited key by key from parents — see `fcode-i18n` |
 | **Email** | Built-in transactional email | `fcode.sendMail` / `send_mail`; no SMTP setup, credentials live in the manager; file attachments up to 10 MB per email |
@@ -156,6 +165,18 @@ helpers. See `fcode-javascript` / `fcode-python`.
   third argument of `set`; reading it back is transparent. That is where a
   secret the process itself must persist between runs (an OAuth token it
   obtained) belongs — see `fcode-javascript` / `fcode-python`.
+- **Where a secret goes.** One credential for the whole workspace that an
+  admin or the developer sets (a vendor API key, a client secret, a webhook
+  signing secret) is a sensitive variable. Secrets the process obtains and
+  keeps by itself, especially one per user, employee or connection (OAuth
+  tokens, refresh tokens that rotate), are encrypted datastore entries.
+- **Encryption is per write, and only the value is encrypted.** Every `set`
+  of a sensitive value passes the flag, including the write that refreshes a
+  token: a later plain `set` on the same key stores it in clear again. A JSON
+  object that holds a secret among other fields is encrypted as a whole, or
+  the secret moves to its own encrypted entry. Entry keys are never
+  encrypted, so a key never contains a token, an email or another personal
+  value; use an opaque id.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 

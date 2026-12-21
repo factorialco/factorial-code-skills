@@ -22,7 +22,7 @@ jobs:
 
       - name: Validate every skill with skills-ref
         run: |
-          for dir in skills/*/; do
+          for dir in skills/*/ partners/*/; do
             npx -y skills-ref validate "$dir"
           done
 
@@ -37,3 +37,28 @@ jobs:
             echo "::error::fcode-javascript and fcode-python section headings diverged — semantic changes must land in both skills."
             exit 1
           fi
+
+  sample-connector:
+    # The connector runs on Windows, and its README promises Python 3.9 or later.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.9', '3.x']
+        exclude:
+          # setup-python has no 3.9 build for Ubuntu 26.04; Windows still tests the oldest version.
+          - os: ubuntu-latest
+            python: '3.9'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Test the partner sample connector
+        working-directory: partners/factorial-onprem-connector/assets/sample-connector
+        run: python -m unittest -v
