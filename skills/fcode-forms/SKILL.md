@@ -356,7 +356,7 @@ UUID, and the file name keeps only `A-Z a-z 0-9 . _ -` and never starts with a
 dot. A process cannot verify more than that.
 
 ```javascript
-const UPLOAD = String.raw`\/[0-9a-f-]{36}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$`;
+const UPLOAD = String.raw`\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$`;
 // Opened from Factorial: an upload grant
 const GRANT_REF = new RegExp(String.raw`^fcode\.storage:\/\/upload-grants` + UPLOAD);
 // Served from its link: only this flow's process slugs, written out
