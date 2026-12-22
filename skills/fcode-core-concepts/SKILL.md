@@ -64,7 +64,7 @@ These defy reasonable assumptions — get them wrong and the process breaks:
 |---|---|---|
 | **Process** | The unit of execution (business logic) | Defines input parameters, returns structured results |
 | **Module** | Reusable code library | Shared across processes, can be versioned |
-| **Workspace version** | One tag (e.g. `v1.0.0`) published on every process, module and locale the team owns | Published from the web UI; retrying the same tag is safe |
+| **Workspace version** | One tag (e.g. `v1.0.0`) published on every process, module and locale the team owns, with each process's exposure to Factorial and four workspace settings | Published from the web UI; retrying the same tag is safe |
 | **Version alias** | Movable pointer to a version | `stable` always exists — pin consumers to it; moving it is rollout/rollback |
 | **Variables** | Configuration & secrets | Env vars; inherited from parent workspaces; never hardcode secrets |
 | **Datastore** | Persistent key-value store | **Strings and numbers only**; sensitive values must be written encrypted |
@@ -140,9 +140,9 @@ In short — the full rules, and how a pin works, are in `references/inheritance
   resolve.
 - **Secrets inherit too, and their real values reach the sandbox**; locally they
   are the `********` placeholder.
-- **Seven workspace settings inherit** (timezone, parameters validation, error
-  handler, `webhookAuth`, primary locale, agent description, Available in
-  Factorial One) unless the workspace sets or clears them.
+- **Eight workspace settings inherit** (timezone, parameters validation, error
+  handler, `webhookAuth`, primary locale, required locales, agent description,
+  Available in Factorial One) unless the workspace sets or clears them.
 - **A parent link can be pinned** to a tag or alias of that parent's workspace
   versions; then the child gets that release, not the parent's working copy.
   Don't add or change a pin unless explicitly asked.
@@ -234,6 +234,14 @@ The rules that matter when writing code — detail in `references/versioning.md`
   operation. Always pin external consumers (webhook URLs) to `stable`.
 - **`fcode push` never affects consumers pinned to `stable`**, and **deleting a
   workspace version cascades**.
+- **A version also pins exposure and four settings**: each process's
+  `factorial` block (buttons, forms, One tools, required policies, lifecycle
+  forms) and the workspace's `primaryLocale`, `agentDescription`,
+  `availableInOne` and error handler. Installations read them from the version
+  they run, so a change made in `prod-{appId}` reaches only the
+  unpinned (Live) ones;
+  variables and the other settings stay live. The full list is in
+  `references/versioning.md`.
 - Versions are published from the web UI (team settings → **Versions** tab) or
   `fcode settings:versions:*` (`fcode-cli`) — don't create versions or move
   `stable` unless explicitly asked.
@@ -337,7 +345,11 @@ overview of what `metadata.json` configures (webhook auth modes, the
 
 Processes and modules also carry `versions/<tag>/` subfolders (e.g.
 `versions/v1.0.0/`) holding their published version snapshots — see the
-versioning section above. `dependencies/package.json` holds only the inner
+versioning section above. A process's version folder also has a read-only
+`metadata.json` with the `form`, `uiTrigger`, `factorial` and `webhook` blocks the
+version pins. The workspace root has `versions/<tag>/settings.json` with the
+workspace settings each version pins. Both are what installations on that
+version run; the live files are only what the next release will publish. `dependencies/package.json` holds only the inner
 `dependencies` object (e.g. `{ "axios": "^1.6.0" }`).
 ## General rules
 

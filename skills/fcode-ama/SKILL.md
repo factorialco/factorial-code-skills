@@ -113,7 +113,7 @@ Plus the self-describing **Marketplace**, **Team**, and **Installations** areas.
 | 6 | Demo company | App detail → Development tab | Generated with the App, for every role; the team is emailed when it's ready. An extra one only in exceptional cases (`references/journey.md` §6) |
 | 7 | Test installs | Development tab's **Open in demo**, or the Test marketplace | Run the real OAuth flow with the App's demo company's credentials, install, exercise the install / settings / uninstall forms and any UI trigger buttons inside the demo company's Factorial |
 | 8 | Release | App detail → Production tab, or `fcode app:releases:request` | Request a release (semver + notes); the dashboard tags a candidate on dev and the release awaits review. A second person, a Factorial admin of the owning team or an operator, promotes a candidate into the prod workspace from the review page (`references/journey.md` §8) |
-| 9 | Publish listing | App detail → Publication tab; workspace Settings › Factorial tab | Marketplace listing metadata: a linked DatoCMS record and/or the fallback fields; the agent description One reads to pick the App (set on the prod workspace) |
+| 9 | Publish listing | App detail → Publication tab; workspace Settings › Factorial tab | Marketplace listing metadata: a linked DatoCMS record and/or the fallback fields; the agent description One reads to pick the App (set on the dev workspace; it ships with the release) |
 | 10 | Production | Marketplace | Visible and installable; each install gets its own isolated workspace |
 
 Per-stage detail, per-role callouts, and lifecycle states: `references/journey.md`.
@@ -132,8 +132,13 @@ Each app maps to workspaces (slugs carry an encoded token, not the raw id):
 - `prod-{appId}` — production copy, created when the first release is
   requested. Treat its code as read-only — changes belong in dev and reach it
   through the release flow; only operators and the app's Factorial team
-  admins can write to it at all. Its variables are live — shared defaults
-  and credentials for all installations are managed there.
+  admins can write to it at all. Installations pinned to its `stable`
+  version, the normal case, do not see an edit made there to code, a
+  process's `factorial` block or webhook, or a versioned setting, and the next
+  release overwrites it. An **unpinned (Live)** installation gets every such
+  edit at once, so never test in prod (`references/journey.md` §10). Its variables and non-versioned
+  settings are live — shared defaults and credentials for all installations
+  are managed there (`references/journey.md` §10).
 - `deploy-{installationId}` — one per company installation, inheriting from
   the app workspace: it holds only that company's variables and executions,
   fully isolated from other companies. A change in the parent workspace is
@@ -163,8 +168,10 @@ What to tell users:
 
 - It works only for **installed marketplace apps** — the buttons are read from
   the company's `deploy-` workspace, so a trigger reaches customers through the
-  release flow (stage 8) like any other change; in development, the demo company
-  shows the dev workspace's triggers (stage 7).
+  release flow (stage 8) like any other change, once that release is the
+  stable one; in development, the demo company shows the dev workspace's
+  triggers (stage 7). Taking a released button away also needs a release
+  (`references/journey.md` §10).
 - The **location id comes from Factorial**: there is no catalogue in the
   platform. A developer who wants a button on a page that has no location yet
   needs the owning Factorial team to add one — escalate as a product request.
