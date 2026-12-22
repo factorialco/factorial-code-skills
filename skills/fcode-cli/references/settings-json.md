@@ -214,7 +214,7 @@ fcode settings:aliases:delete stable
     `factorial.agentDescription`, `factorial.availableInOne`. An unset key is
     left out, because it is inherited.
   - `fcode pull` writes `processes/<slug>/versions/<tag>/metadata.json` with
-    the process's pinned `form`, `uiTrigger` and `factorial` blocks, and
+    the process's pinned `form`, `uiTrigger`, `factorial` and `webhook` blocks, and
     fills it into version folders pulled earlier.
   - A version published before these were pinned has neither file, and reads
     the current values.

@@ -227,7 +227,8 @@ The rules that matter when writing code — detail in `references/versioning.md`
   `factorial` block (buttons, forms, One tools, required policies, lifecycle
   forms) and the workspace's `primaryLocale`, `agentDescription`,
   `availableInOne` and error handler. Installations read them from the version
-  they run, so a change made in `prod-{appId}` reaches none of them;
+  they run, so a change made in `prod-{appId}` reaches only the
+  unpinned (Live) ones;
   variables and the other settings stay live. The full list is in
   `references/versioning.md`.
 - Versions are published from the web UI (team settings → **Versions** tab) or
@@ -334,7 +335,7 @@ overview of what `metadata.json` configures (webhook auth modes, the
 Processes and modules also carry `versions/<tag>/` subfolders (e.g.
 `versions/v1.0.0/`) holding their published version snapshots — see the
 versioning section above. A process's version folder also has a read-only
-`metadata.json` with the `form`, `uiTrigger` and `factorial` blocks the
+`metadata.json` with the `form`, `uiTrigger`, `factorial` and `webhook` blocks the
 version pins. The workspace root has `versions/<tag>/settings.json` with the
 workspace settings each version pins. Both are what installations on that
 version run; the live files are only what the next release will publish. `dependencies/package.json` holds only the inner

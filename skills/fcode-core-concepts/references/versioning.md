@@ -51,23 +51,30 @@ For the **workspace** it keeps four settings: `primaryLocale`,
 `errorHandlerConfig` — only the values the workspace sets itself; one it
 leaves unset comes from the pinned workspace's other parents, or the default.
 
-A version published before Factorial Code versioned these kept none of them.
-Factorial Code filled them in only for the latest version of each workspace,
-and only where it could prove nothing had changed since it was published; a
-workspace pinned to any other older version reads them live, as before.
+A version published before Factorial Code versioned these kept none of them,
+and Factorial Code filled in what it could:
+
+- **The four settings of a `prod-` workspace:** on every older version, with
+  the values prod had at that moment.
+- **Processes' `factorial` and `webhook` blocks, and any other workspace's
+  settings:** only where nothing had changed since the version was published,
+  in practice its latest version. A workspace pinned to any other older
+  version reads them live, as before.
 
 A workspace pinned to the version reads all of this from it, with that
-version's code and translations. For an App that is every installation,
-which follows `stable` on `prod-{appId}`: its buttons, labels, forms,
+version's code and translations. For an App that is every installation pinned
+to `stable` on `prod-{appId}`, as new ones are: its buttons, labels, forms,
 Factorial One tools, required policies, lifecycle forms, webhooks (on/off and
 how calls authenticate), agent description, availability in One, primary
 locale and error handler come from the stable version. A process or entry point a later version adds does not reach it, and
 one a later version turns off stays on, until the pin moves. An action, a
 public form, a webhook or a process listing served at a tag or alias reads
 that version's too — a webhook called at an old tag answers as that tag
-published it, even after the live one is closed. So **changing these in `prod-{appId}` reaches no
-installation**; they change when a release carrying them becomes stable (the
-release flow is in `fcode-ama`).
+published it, even after the live one is closed. So **changing these in `prod-{appId}` does not reach
+a pinned installation**; they change when a release carrying them becomes
+stable (the release flow is in `fcode-ama`). An installation that inherits
+`prod-{appId}` unpinned (Live) reads all of it live, code included, so the same
+change reaches it at once.
 
 Still **live**, whatever version runs: variables; a process's rate limits and
 execution timeout; and the other workspace settings (timezone,

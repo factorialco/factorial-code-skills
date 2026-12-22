@@ -302,8 +302,10 @@ installations expose — an entry point turned on, a form made public or
 offered on the App's page, a required policy removed or loosened, a Factorial
 One tool asking for less approval, a webhook turned on or made public, the
 App made available in One — is tagged
-**Widens exposure** at the top. It does not block the release: the reviewer
-checks it is meant.
+**Widens exposure** at the top. A change in how a webhook's callers
+authenticate (`TEAM` ↔ `CUSTOM`, another header or secret variable) is tagged
+**Breaks callers**: the callers must be updated when the release becomes
+stable. Neither tag blocks the release: the reviewer checks it is meant.
 
 Release lifecycle: `requested → deploying → deployed | failed`. A `failed`
 release can go back to `deploying` (promoted again) or to `requested` (its
@@ -329,6 +331,11 @@ What the copy brings besides code:
   `fcode-core-concepts`). Each one the candidate sets becomes prod's own; one
   it leaves unset makes prod inherit it again. So set them in dev, like the
   code: a value edited in prod is overwritten by the next release.
+- **Settings that exist only in prod are lost.** Releases used to leave these
+  four alone, so an older App may have set them only in prod. Before its first
+  release with this behaviour, compare prod's own values with dev's and copy
+  into dev the ones dev lacks. Otherwise the release clears them: an App with
+  `availableInOne: false` only in prod can become available in One.
 - **The error handler is pointed at prod's copy of the same process**; a
   handler on a parent workspace's process is kept as it is. The release
   fails before copying anything when the handler names a process the
@@ -358,9 +365,10 @@ can be requested again.
 Treat prod's code as read-only: changes belong in dev and reach production
 through a release (shared variables, credentials and the non-versioned
 settings are still managed there). Editing a process's code or `factorial`
-block, or a versioned setting, in prod reaches no installation — they run the
-stable version — and the next release overwrites it; the console says so with
-a notice on prod. A deployed release:
+block, or a versioned setting, in prod does not reach the installations pinned
+to `stable`, but reaches the unpinned (Live) ones at once (§10), and the next
+release overwrites it; the console warns with a notice on prod. A deployed
+release:
 
 - is the one the **`stable` alias** can point at, so external consumers roll
   out (or back) by alias moves (mechanics in `fcode-core-concepts`); the
@@ -462,9 +470,19 @@ OAuth application and a deployed release.
 
 ### Changing what installations get
 
-Installations follow the `stable` version of `prod-{appId}`, so a change
-reaches them only when a release carrying it becomes stable, and that
-includes switching something off: there is no live switch. The exceptions
-reach them at once: variables and the non-versioned settings set in prod,
-and installations pinned to a version published before exposure and settings
-were versioned, which still read prod live.
+New installations are pinned to the `stable` version of `prod-{appId}`, so a
+change reaches them only when a release carrying it becomes stable, and that
+includes switching something off: there is no live switch (in an emergency,
+see "We need to switch this off right now" in `troubleshooting.md`). What
+reaches installations at once:
+
+- **Variables and the non-versioned settings** set in prod.
+- **Everything, for an unpinned (Live) installation.** It inherits
+  `prod-{appId}` with no version, so it runs prod's working copy: every push
+  or edit in prod, and every promotion's copy even before the release is
+  stable. It was created before installations were pinned, or while prod had
+  no `stable` version, or is kept Live on purpose (beta testers, testing in
+  production). Making a release stable never pins it: someone has to pin its
+  parent to `stable`.
+- **Process exposure and webhooks, for an installation pinned to an old
+  version that keeps none** (`fcode-core-concepts`, `references/versioning.md`).

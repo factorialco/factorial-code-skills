@@ -64,6 +64,11 @@ Gate every release with `fcode-code-validation` — see the procedure.
   hand, in its variables page or settings; the request lists the missing
   variables, so tell the user before they confirm. What the copy does:
   `fcode-ama` (`references/journey.md` §8).
+- **Settings that only prod has are cleared.** Teams used to set the four
+  versioned settings on prod by hand. Before an App's first release with this
+  behaviour, compare prod's own primary locale, error handler, agent
+  description and Available in Factorial One with dev's, and copy into dev
+  the ones it lacks. The review page tags the loss, but does not block it.
 - **Promotion overwrites and deletes in prod.** The candidate's version of
   every process (code and `factorial` block), module, locale and versioned
   setting replaces prod's, so a fix made only in prod is lost: port it to
@@ -84,7 +89,10 @@ Gate every release with `fcode-code-validation` — see the procedure.
   change that exposes more to Factorial (an entry point turned on, a public
   form, fewer policies, a One tool asking less approval, a webhook turned on
   or made public, the App made available in One) **Widens exposure**. When the user's change does that,
-  say so before they confirm, so the reviewer expects it.
+  say so before they confirm, so the reviewer expects it. It tags a change in
+  how a webhook authenticates (`TEAM` ↔ `CUSTOM`, another header or secret
+  variable) **Breaks callers**: tell the user to update the callers when the
+  release becomes stable.
 - **"Could not check production" means unknown, not empty.** When the request
   cannot read prod, it says so and still lets you request: the deletions and
   missing variables are unknown. Retry the dry run; request only if the user
@@ -229,7 +237,9 @@ Gate every release with `fcode-code-validation` — see the procedure.
    release — its code, its `factorial` blocks and its versioned settings —
    when it becomes stable: only the App's first deployed release
    does so on its own; a later one reaches them when an operator or a team
-   admin moves `stable` to it.
+   admin moves `stable` to it. The exception is an unpinned (Live)
+   installation, which runs the promoted code as soon as the copy ends
+   (`fcode-ama`, `references/journey.md` §10).
 9. **Discard, when asked.** To close a release without promoting it:
 
    ```sh

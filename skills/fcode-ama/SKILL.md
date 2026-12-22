@@ -132,9 +132,11 @@ Each app maps to workspaces (slugs carry an encoded token, not the raw id):
 - `prod-{appId}` — production copy, created when the first release is
   requested. Treat its code as read-only — changes belong in dev and reach it
   through the release flow; only operators and the app's Factorial team
-  admins can write to it at all. Installations run its `stable` version, so
-  editing a process's `factorial` block or a versioned setting there reaches
-  nobody and the next release overwrites it. Its variables and non-versioned
+  admins can write to it at all. Installations pinned to its `stable`
+  version, the normal case, do not see an edit made there to code, a
+  process's `factorial` block or webhook, or a versioned setting, and the next
+  release overwrites it. An **unpinned (Live)** installation gets every such
+  edit at once, so never test in prod (`references/journey.md` §10). Its variables and non-versioned
   settings are live — shared defaults and credentials for all installations
   are managed there (`references/journey.md` §10).
 - `deploy-{installationId}` — one per company installation, inheriting from

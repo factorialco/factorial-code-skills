@@ -51,7 +51,8 @@ meant for one.
   follows the App's `stable` version. A new or changed button, label, form,
   tool, policy or lifecycle form reaches companies when a release carrying it
   becomes stable — not on push, and not when edited in `prod-…`, which the
-  next release overwrites. Change it in `dev-…`; switching a
+  next release overwrites. Only an unpinned (Live) installation gets a prod
+  edit at once (`fcode-ama`, references/journey.md §10). Change it in `dev-…`; switching a
   released process off goes through a release too.
 - **Exposing a One tool needs no `one:read` / `one:write` scope.** One
   invokes it from the `factorial` block. Those scopes are for an App whose
