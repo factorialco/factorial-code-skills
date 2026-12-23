@@ -19,7 +19,7 @@ Guidelines for writing JavaScript that runs on Factorial Code. Runtime is
 | Entry point | `async function main()` |
 | Export (required) | `module.exports = { main }` |
 | Parameters | `fcode.context.parameters` |
-| Webhook request | `fcode.context.request` (`headers`, `rawBody`, `method`, `query`; see `fcode-cli` › Reading the request) |
+| Webhook request | `fcode.context.request` (`headers`, `rawBody`, `method`, `query`; see `fcode-cli` `references/webhooks.md`) |
 | Variables | `process.env.X` or `fcode.env.X` |
 | Import a module | `fcode.import("module-slug")` |
 
@@ -35,13 +35,22 @@ Guidelines for writing JavaScript that runs on Factorial Code. Runtime is
   runtime. See `fcode-i18n`.
 - **Datastore stores only strings/numbers** — `JSON.stringify` objects before
   `set`, parse after `get`.
-- **Encrypt secrets you keep in the datastore** — pass `true` as the third
-  argument of `set` (`fcode.datastore.set(key, token, true)`); `get` decrypts
-  transparently. Plain `set` stores the value in clear.
+- **Always encrypt sensitive values you keep in the datastore** — tokens,
+  credentials, personal data, or a JSON blob containing any of them: pass
+  `true` as the third argument of every `set` of it, including the refresh
+  write (`fcode.datastore.set(key, token, true)`); `get` decrypts
+  transparently. Plain `set` stores the value in clear, and the release
+  validation blocks it. Keys are never encrypted, so never put a secret or
+  personal value in a key. Rules in `fcode-core-concepts`.
 - Use `async/await` for all async work; wrap the main flow in `try/catch`, log
   the caught error with context via `fcode-logs` (see Logging), and throw
   actionable errors. Use `const`/`let`, never `var`.
 - Never hardcode or log secrets — read them from `process.env`.
+- **A Factorial API list is paginated** — on the `factorial-sdk` client,
+  `list()` reads one page, 100 records at most. To list all employees (or any
+  whole list) call `all()` or `paginate()`. The pagination parameters
+  (`limit`, `maxItems`, `after_id`, `before_id`) are in the
+  `factorial-api-sdks` skill, §Pagination.
 
 ## Process template
 
@@ -199,6 +208,7 @@ const flow = await fcode.oauth.start({
   onComplete: "oauth-callback",     // the process that receives the code
   data: { companyId },              // carried back untouched; never a secret
   extraParams: { nonce },           // optional, provider-specific
+  locale: "de",                     // override only: omit it to keep this execution's (the viewer's) locale
   pkce: true,                       // default
 });
 flow.authorizationUrl; // hand this to the form's oauth widget
@@ -207,7 +217,10 @@ flow.authorizationUrl; // hand this to the form's oauth widget
 `onComplete` is invoked with `code`, `codeVerifier`, `redirectUri`, `data` and
 `state` in `fcode.context.parameters` (or `error` / `errorDescription` when the
 provider refused). Replay `redirectUri` in the token exchange — providers compare
-it byte for byte. See `fcode-examples` `references/oauth-connect.md`.
+it byte for byte. The completion process runs in the flow's locale (the
+`locale` option, or this execution's locale by default); append
+`fcode.i18n.locale` to the callback page URL (see `fcode-forms`
+`references/oauth.md`). See `fcode-examples` `references/oauth-connect.md`.
 
 `fcode.variables.set/delete` only persist server-side; they are not reflected in
 `fcode.env` within the same run (`fcode.env` is a snapshot taken at start).

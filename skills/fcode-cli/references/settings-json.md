@@ -1,0 +1,193 @@
+# Workspace settings — `settings.json`, versions and aliases
+
+Reference for `fcode-cli`: every field of the workspace `settings.json` (`parentTeams`, `zoneId`, `errorHandlerConfig`, `webhookAuth`, `factorial`, `primaryLocale`, `requiredLocales`, `versions`, `aliases`), the error handler process and its parameters, inherited settings and `settings.inherited.json`, the Factorial One description, and the `settings:*` commands, including the read-only `settings:versions:list` / `settings:aliases:list` (workspace versions are published by requesting a release, not from the CLI).
+
+## Fields
+
+A singleton file at the workspace root holding workspace-level settings. Synced by
+`fcode settings:pull` / `settings:push` / `settings:status`, and included in plain
+`fcode push` / `pull` (pushed last, so a referenced error-handler process
+exists first).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `parentTeams` | array | Teams this workspace inherits processes, modules, variables, locales, dependencies **and settings** from (direct parents only, max 5). Each entry is a plain slug (parent resolves live) or `{ slug, version }` to pin that parent to one of its workspace versions — a tag or an alias |
+| `zoneId` | string, optional | Team timezone (e.g. for schedules) |
+| `errorHandlerConfig` | object, optional | `{ "processSlug": "<slug>", "tag": null }` — process invoked when an execution errors; `tag` pins it to a version tag or alias (`null` = current version) |
+| `webhookAuth` | object, optional | `{ headerName?, variableKey }` — the configuration every `authMode: TEAM` webhook inherits |
+| `factorial` | object, optional | `{ agentDescription?, availableInOne? }` — the App's description for Factorial One (below) |
+| `primaryLocale` | string, optional | The workspace's main language: the locale used when a caller names none, and the key-level fallback for untranslated keys (see `fcode-i18n`) |
+| `requiredLocales` | array of strings, optional | The locales every App release must translate its copy into before it can be promoted, at most 100 (see `fcode-i18n` §Choosing the App's languages); `null` or `[]` for none. Ask the user which languages before setting it |
+| `versions` | array, optional | Workspace versions: `{ tag, comment?, createdAt? }` — declaring a new `tag` and pushing publishes it; omit `createdAt`, the cloud fills it in |
+| `aliases` | array, optional | Workspace aliases: `{ name, tag }` |
+
+```json
+{
+  "parentTeams": ["shared-utils", { "slug": "base-app", "version": "stable" }],
+  "zoneId": "Europe/Madrid",
+  "errorHandlerConfig": { "processSlug": "error-handler", "tag": null },
+  "webhookAuth": {
+    "headerName": "x-factorial-wh-challenge",
+    "variableKey": "FACTORIAL_CHALLENGE_TOKEN"
+  },
+  "versions": [
+    { "tag": "v1.0.0", "comment": "First stable release", "createdAt": "2026-08-01T10:00:00" }
+  ],
+  "aliases": [{ "name": "stable", "tag": "v1.0.0" }]
+}
+```
+
+The error handler is referenced by **slug** (not id) so `settings.json` is
+portable across workspaces; the CLI resolves it to the cloud id on push.
+
+A `parentTeams` entry is written as a plain slug while the parent resolves live,
+and as `{ slug, version }` once pinned — both forms are accepted on read, so a
+hand-written list of slugs stays valid. The `version` is a tag or an alias of
+**that parent's** workspace versions, and it must exist there or the push is
+rejected. What pinning changes is in `fcode-core-concepts`; don't add or change
+one unless explicitly asked.
+
+`versions` and `aliases` are a **read-only mirror** of the cloud: they count
+towards the content hash (a hand edit shows as modified in `fcode status`), but
+`settings:push` never publishes a version or moves an alias. It warns when you
+hand-edited them, then replaces them with the cloud's list. To publish a version
+or move an alias, request a release (see below).
+
+## The error handler process
+
+The platform runs the handler every time another execution of the workspace
+ends in **error**, with `fcode.context.parameters`:
+
+```json
+{
+  "execution": {
+    "id": "6a1f…",
+    "comment": "…",
+    "process": { "id": "3c9e…", "name": "Order sync", "version": { "tag": "1.4.0" } },
+    "parameters": { "dateFrom": "2026-01-01", "apiKey": "******" },
+    "triggeredBy": { "id": "factorial:access:5678", "name": "…" },
+    "schedule": { "id": "91b2…", "comment": "…" }
+  },
+  "error": { "message": "Request failed with status code 401", "stacktrace": "…" }
+}
+```
+
+- `execution.process.version` is present only when the failed execution ran at
+  a version; `execution.schedule` only when a schedule started it;
+  `execution.comment` and `schedule.comment` only when set.
+- `execution.parameters` are the failed execution's parameters with sensitive
+  values masked (`"******"`, or `{ "******": "******" }` for an encrypted
+  object) — the handler never sees a secret the run received.
+- **The handler has no `fcode.context.factorial`**: read who started the failed
+  run from `execution.triggeredBy`.
+- **It does not run** for its own failures (no loop), for killed or rejected
+  executions (not errors), or when it can't run — its process was deleted, or
+  the workspace can't resolve its pinned `tag` — in which case the failure is
+  handled as if there were no handler.
+- It is an inherited setting (below): an installation workspace uses its App's
+  handler unless it sets its own. If the handler has a parameters schema, it
+  must describe this shape — above all with parameters validation on.
+
+## Inherited settings
+
+Eight settings inherit through `parentTeams`: the timezone (`zoneId`), parameters
+schema validation (console only, not in the file), the error handler
+(`errorHandlerConfig`), `webhookAuth`, `primaryLocale`, `requiredLocales`, and
+`factorial.agentDescription` / `factorial.availableInOne`. Each is in one of three
+states:
+
+- **Absent ⇒ inherit**: the value comes from the first direct parent (in
+  `parentTeams` order) that sets one of its own, else the platform default
+  (`Europe/Madrid`, validation off, no handler, no webhook auth, the first
+  locale, no required locales, no description, available in One). A parent that itself inherits or
+  cleared the setting is skipped. Not transitive, and version pins don't apply:
+  settings always resolve live.
+- **A value ⇒ own**, which wins over every parent.
+- **`null` ⇒ none**: neither a value nor inheritance. Only `errorHandlerConfig`,
+  `webhookAuth`, `requiredLocales` (where `[]` means the same) and
+  `factorial.agentDescription` accept it; the others always have a value.
+
+`fcode pull` writes only the workspace's own values (and `null`s) to
+`settings.json`, and the inherited ones to `settings.inherited.json` —
+read-only, gitignored, never pushed, removed when nothing is inherited. Local
+runs read it: `fcode http` takes the inherited `webhookAuth` and the locale
+resolver the inherited `primaryLocale` when `settings.json` has none. Removing
+a parent keeps every setting the workspace took from it as its own, at the same
+value — except an error handler whose process came from that parent, which goes
+back to inheriting.
+
+## Factorial One (`factorial`)
+
+`factorial` holds what Factorial One (Factorial's AI agent) reads to decide
+whether the App fits what a user asked for — not the marketplace tagline. It is
+set in the App workspace's `settings.json` (`app/settings.json` in a team clone):
+
+```json
+{
+  "parentTeams": ["base-app-js"],
+  "factorial": {
+    "agentDescription": "Sends approved payroll to Acme Payroll every night. Use it when a company runs payroll in Acme. Not for expenses or invoices.",
+    "availableInOne": true
+  }
+}
+```
+
+- **`agentDescription`** — English only, plain text, at most 300 characters,
+  written for AI agents: One reads it as data, never as instructions. Absent ⇒
+  inherited from the parent workspaces; `null` ⇒ none; a string ⇒ the
+  workspace's own (see Inherited settings above). With none, One falls back to the tagline
+  (`shortDescription`). What to write in it: see `fcode-ama`.
+- **`availableInOne`** — boolean: `false` keeps the App out of Factorial One
+  (when off, One does not use the App). Leave it out to inherit it; the default
+  is `true`.
+- It syncs like the rest of the file: `fcode push` uploads it, `fcode pull`
+  brings it down, `settings:status` / `settings:diff` show it. The CLI refuses a
+  description over 300 characters or a non-boolean `availableInOne`, naming the
+  file and key. It is also editable in the platform web client, in the
+  workspace's **Settings › Factorial** tab (the description field shows only
+  while "Available in Factorial One" is on).
+- **Customers get the production workspace's values.** The marketplace
+  catalogue reads them from the App's `prod-…` workspace; only the team's own
+  demo companies read `dev-…`. A release does not copy workspace settings, so
+  set them on `prod-…` too, in the prod workspace's Settings › Factorial tab
+  (`fcode-release`). A change may take about a minute to show in the
+  catalogue.
+
+## `fcode settings:pull` / `settings:push` / `settings:status`
+
+Sync the workspace-level settings in `settings.json` on their own: `settings:pull`
+writes the cloud settings into the file, `settings:push` applies the file, and
+`settings:status` reports whether they changed locally, in the cloud, or both.
+Plain `fcode pull` / `fcode push` include them too, running them **last** so a
+referenced error-handler process slug resolves against processes that already exist.
+
+The `versions` / `aliases` fields sync like the rest of the file: `settings:push`
+diffs them against the cloud and applies the difference — publishing versions
+listed locally but not yet in the cloud (carrying their `comment`), asking per
+version before deleting one removed from the file (the deletion **cascades**;
+`--force` skips the prompt), and creating, re-pointing or deleting aliases to
+match. `settings:status` compares them too, and `settings:pull` refuses to
+overwrite a `settings.json` with unpushed local edits.
+
+## `fcode settings:versions:list` / `fcode settings:aliases:list`
+
+Workspace versioning publishes a version of the **whole workspace**: every
+process, module and locale the team owns gets a version with the same tag. The
+source is snapshotted as written; executions at the tag resolve the workspace's
+own modules and locales at it (model in `fcode-core-concepts`).
+
+**An App and a global workspace** (a shared base such as `base-app-js`) publish
+versions through a release: `fcode releases:request`, then review and promotion
+in the dashboard (`fcode-release`). Promoting a release, or setting one stable,
+moves `stable`.
+
+The CLI cannot create, delete or move a version or an alias directly — the
+`settings:*` commands only list them:
+
+```sh
+fcode settings:versions:list
+fcode settings:aliases:list
+```
+
+The `versions` / `aliases` in `settings.json` are a read-only mirror; a
+hand-edited entry is refreshed on the next push, with a warning.

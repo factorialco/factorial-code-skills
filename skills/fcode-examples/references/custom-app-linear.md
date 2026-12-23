@@ -279,6 +279,8 @@ it later** — this is the core lifecycle discipline:
 const MAPPINGS_KEY = "linear.teams.mappings";
 const SUBSCRIPTIONS_KEY = "linear.install.subscriptions";
 const SCHEDULES_KEY = "linear.install.schedules";
+// Set on every schedule install creates, so uninstall finds it without the id.
+const SCHEDULE_MARKER = "linear-install:projects-poll";
 
 async function main() {
   const { team_mappings } = fcode.context.parameters;
@@ -317,11 +319,12 @@ async function main() {
       JSON.stringify([{ id: subscription.id, subscription_type: subscriptionType }]));
   }
 
-  // 3. Schedule the hourly poll; record its id.
+  // 3. Schedule the hourly poll, marked; record its id.
   if ((await recorded(SCHEDULES_KEY)).length === 0) {
     const created = await fcode.schedule.create("linear-projects-poll", {
       cron: "0 0 */1 * * *",
       allowConcurrentExecutions: false,
+      input: { comment: SCHEDULE_MARKER },
     });
     await fcode.datastore.set(SCHEDULES_KEY,
       JSON.stringify([{ id: created.id, process_slug: "linear-projects-poll" }]));
@@ -526,11 +529,18 @@ async function main() {
 
 ## Uninstall — best-effort teardown
 
-Reverses setup using the install records. Every step is wrapped in its own
+Reverses setup using the install records, plus a sweep that needs no id: a
+record write can fail after the create, and the id is then lost. Schedules
+are found by the marker install put in their `comment`; Factorial
+subscriptions by their `target_url`, which is `webhookUrl(<process slug>)`.
+Both match exactly, so a schedule or subscription install did not create
+stays. Do not sweep with `fcode.schedule.deleteForProcess(fcode.execution.process.id)`:
+that id is the uninstall process's own, not the poll's, and a script has no
+call that turns a slug into another process's id. Every step is wrapped in its own
 try/catch and logged, so a **partial** install can still be cleaned; a
 `confirm` parameter guards against accidental runs. The form asks for it as a
 checkbox that keeps the red **Disconnect** button disabled until it is ticked
-(`enabledWhen`, `fcode-forms` §Submit and action buttons) — no second
+(`enabledWhen`, `fcode-forms` `references/buttons.md`) — no second
 confirmation dialog:
 
 ```json
@@ -563,18 +573,32 @@ async function main() {
   const { confirm } = fcode.context.parameters;
   if (!confirm) throw new Error("Set confirm = true to uninstall the Linear integration");
 
-  // 1. Delete webhooks recorded at install time.
-  const { deleteWebhookSubscription } = fcode.import("factorial-utils");
-  const subscriptions = JSON.parse((await fcode.datastore.get(SUBSCRIPTIONS_KEY)) || "[]");
-  for (const sub of subscriptions) {
-    try { await deleteWebhookSubscription(factorialClient, sub.id); }
-    catch (error) { console.error(`Failed to delete webhook ${sub.id}: ${error.message}`); }
+  // 1. Delete webhooks: recorded ids, then any subscription still pointing here.
+  const { deleteWebhookSubscription, listWebhookSubscriptions } = fcode.import("factorial-utils");
+  const { webhookUrl } = fcode.import("fcode-utils");
+  const subscriptionIds = new Set(
+    JSON.parse((await fcode.datastore.get(SUBSCRIPTIONS_KEY)) || "[]").map((sub) => sub.id));
+  try {
+    const target = webhookUrl("linear-users-push");
+    for (const sub of await listWebhookSubscriptions(factorialClient)) {
+      if (sub.target_url === target) subscriptionIds.add(sub.id);
+    }
+  } catch (error) { /* log, continue with the recorded ids */ }
+  for (const id of subscriptionIds) {
+    try { await deleteWebhookSubscription(factorialClient, id); }
+    catch (error) { console.error(`Failed to delete webhook ${id}: ${error.message}`); }
   }
 
-  // 2. Delete schedules by recorded id.
-  const schedules = JSON.parse((await fcode.datastore.get(SCHEDULES_KEY)) || "[]");
-  for (const s of schedules) {
-    try { await fcode.schedule.delete(s.id); } catch (error) { /* log, continue */ }
+  // 2. Delete schedules: recorded ids, then any schedule with the install marker.
+  const scheduleIds = new Set(
+    JSON.parse((await fcode.datastore.get(SCHEDULES_KEY)) || "[]").map((s) => s.id));
+  try {
+    for (const s of await fcode.schedule.list({ keywords: SCHEDULE_MARKER })) {
+      if (s.comment === SCHEDULE_MARKER) scheduleIds.add(s.id);
+    }
+  } catch (error) { /* log, continue with the recorded ids */ }
+  for (const id of scheduleIds) {
+    try { await fcode.schedule.delete(id); } catch (error) { /* log, continue */ }
   }
 
   // 3. Delete the credential variable, then all app datastore keys.
@@ -600,11 +624,13 @@ async function main() {
    shows current state when re-opened as the settings screen — reporting whether
    a credential is set, never echoing it.
 4. Step 2: keep the discipline — persist config, create webhooks/schedules,
-   **record every created id in the datastore**, and create only what isn't
-   recorded yet, so a re-run (the user going back in the flow, or the settings
+   **record every created id in the datastore**, mark each schedule with a
+   `comment` install alone sets, and create only what isn't recorded yet, so a re-run (the user going back in the flow, or the settings
    screen) adds nothing twice.
 5. Runtime processes: keep cursor + dedup for polling (vendor-native upsert
    instead of the dedup map when the target API has one); keep `authMode: TEAM` +
    HTTP-style error returns for webhooks.
-6. Uninstall: delete exactly what the install records say, best-effort,
-   behind a `confirm` flag.
+6. Uninstall: delete what the install records say plus what the marker
+   sweep finds (schedule `comment`, subscription `target_url`; a vendor
+   object needs its recorded id unless the vendor can list it by a marker),
+   best-effort, behind a `confirm` flag.

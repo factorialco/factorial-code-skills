@@ -48,6 +48,9 @@ instead — see the routing table in `SKILL.md`.
 - **"`fcode clone dev-<id>` can't find the workspace."** The slug is an
   encoded token, not the app's UUID — copy the exact command from the
   Development tab's "How to build locally" guide (`fcode-cli`).
+- **"`fcode clone team-…` says I don't have access to the team."** A `team-…`
+  name is the development team's roster group, not a workspace: use
+  `fcode team:clone` instead (`fcode-cli`).
 - **"How do I get all my team's apps at once?"** `fcode team:clone` — it lists
   your development teams when run without an id, then creates one folder per
   app with that app's dev workspace inside. `fcode team:pull` afterwards picks
@@ -62,9 +65,19 @@ instead — see the routing table in `SKILL.md`.
 
 ## Demo companies & Test marketplace
 
-- **"I can't create a demo company, only request one."** Direct creation
-  (and the Demo generator) is for Factorial internal users; everyone else
-  requests one and gets an email when it's provisioned.
+- **"How do I get a demo company to test in?"** Create an App: it comes
+  with its own demo company, generated in the background, and the team is
+  emailed when it's ready. Open it from the App's Development tab (**Open in
+  demo**). With no demo company yet, the Demo companies page only offers
+  **Create an App and its demo**.
+- **"The App's demo company isn't there yet."** It is generated after the App
+  is created and can take a while; the team is emailed when it's ready. If
+  it never arrives, escalate (SKILL.md › Escalation).
+- **"I can't create a demo company, only request one."** That is only for an
+  *extra* demo company, for exceptional cases when the App's own can't serve
+  — first ask why it can't.
+  Direct creation (and the Demo generator) is for Factorial internal users;
+  everyone else requests one and gets an email when it's provisioned.
 - **"My app isn't listed in the Test marketplace."** It lists the apps in
   *your team's* development environment — check you're in the right team and
   the app is live.
@@ -120,25 +133,29 @@ instead — see the routing table in `SKILL.md`.
   `variables.local.env`, never commit or log it (procedure in `fcode-cli`).
 ## Releases
 
+Release rules (lifecycle, who promotes or discards, four eyes) are in
+`journey.md` §8; the commands are in `fcode-release`.
+
 - **"Version must be greater than the latest deployed release."** Releases
-  are strict semver, always increasing. A **failed** release's version can be
-  requested again once its cause is fixed; any other used version cannot.
-- **"Another release is in progress."** An App has one release `requested` or
-  `deploying` at a time: a Factorial admin of the team or an operator marks it
-  deployed or failed before the next request.
+  are strict semver, always increasing; only a deployed version is taken.
+- **"Another release is in progress."** One release per App is under review
+  or being promoted. Add a candidate to it with `fcode releases:request`,
+  or discard it first to request another version.
 - **"I can't request a release."** The app must be `active` or `published`;
   suspended/archived apps can't release.
-- **"My release failed validation."** Fix what the notification lists and
-  request the same version again once the release is marked `failed`; the gate's criteria are in `journey.md` §8.
-- **"Who promotes my release to production?"** Nobody pushes it: requesting
-  a release (open to any member) copies dev into the prod workspace. Marking
-  it deployed takes a **Factorial admin of the app's owning team** or an
-  **operator**. See `journey.md` §8 and `/docs/building-apps/permissions`.
-- **"My release failed."** The copy into prod retried and gave up; the
-  release's error says why (on the App page, or in `error` from
-  `fcode app:releases:list --json`). Fix the cause and request the same version
-  again, while it is still higher than the last deployed release
-  (`fcode-release`).
+- **"I requested a release but production did not change."** A request only
+  tags a candidate on dev; a second person promotes it from the review page.
+- **"The reviewer asked for changes."** Push the fixes to dev and run
+  `fcode releases:request` again: it adds the next candidate.
+- **"Tagging the candidate failed."** Fix the cause and run
+  `fcode releases:request` again to add a new candidate.
+- **"My release failed."** The copy of the promoted candidate into prod gave
+  up; the error is on the review page and in `error` from
+  `fcode releases:list --json`. Fix the cause, then promote it again. A
+  failed release below a version deployed after it can no longer be promoted
+  (promotion re-checks the version): request the fix as a higher version.
+- **"I can't promote or discard the release."** Check who may in
+  `journey.md` §8; the requester of a candidate never promotes it.
 - **"I edited the base app but the workspace inheriting it still runs the old
   code."** / **"A process I just added to the base app isn't visible in the
   child."** The parent link is pinned to one of the base app's versions, so the
@@ -146,9 +163,9 @@ instead — see the routing table in `SKILL.md`.
   the child workspace's `settings.json` (or team settings → parent teams): an
   entry like `{ "slug": "base-app", "version": "stable" }` is pinned, a plain
   slug is live.
-  Ship the change by publishing a new version in the base app and moving the
-  alias the children pin — that re-points all of them at once. Model in
-  `fcode-core-concepts`.
+  Ship the change by releasing the base app and setting the release as stable:
+  that re-points every child pinned to `stable` at once (`fcode-release`
+  `references/global-workspace.md`). Model in `fcode-core-concepts`.
 - **"I can't delete this version/alias — it says workspaces are pinned to
   it."** Exactly that: other workspaces inherit through it. Unpin them (or
   re-point the alias, which is allowed) before deleting.

@@ -26,19 +26,20 @@ Everything an action needs lives in **one settings block, `factorial`**: the
 - The `factorial` block in the console, in `metadata.json`, and as `settings.factorial` in the API
 - **Factorial One tools**: the assistant reads the `agentTool` contract, picks the process when a request matches it, and calls it — asking for approval first unless `effect` is `READ`
 - The **Actions API** Factorial invokes through: list a company's actions, read an action's form schema, invoke it, issue upload grants, and list an app's declared actions before it is installed
-- **`requiredPolicies` enforced** on every invocation, before anything runs
+- **`requiredPolicies` enforced** on every request Factorial makes for a person: before it reads the schema (so before a pre-render), issues an upload grant or invokes the action; the `install`, `settings` and `uninstall` actions also require the permission to install integrations. Such a request carries `fcode.context.factorial`. A schema read from a public link, or by a service that names no person, has no checked viewer and no `fcode.context.factorial`. This is the one full statement of the gate; other skills point here
 - **`uiTrigger`**: the button lists and runs over this contract, addressed by an opaque `action_id` — no process slug reaches the browser
 - **`form`**: a form opened from Factorial submits through Factorial's backend, which carries the user's identity and injects the trusted context
 - **A form requires Factorial authentication unless `form.public` releases it**, which is the switch for the auth mode the form endpoints check
 - **File parameters** (`x-fcode-file`) uploaded straight to Factorial Code storage with a grant, the submission carrying the `fcode.storage://` path
-- **Employee parameters** (`x-fcode-entity: "employee"` + `"ui:widget": "employee"`) rendered as Factorial's employee picker, the submission carrying employee IDs (field contract in `fcode-json-schema`)
+- **Entity parameters** (`x-fcode-entity` + the `ui:widget` of the same name: `employee`, `team`, `workplace`, `legalEntity`) rendered as Factorial's own pickers, the submission carrying the records' IDs; any other record as a select a pre-render fills (field contract in `fcode-json-schema`)
 - `uiTrigger.label` localized with `fcode.i18n("key")` tokens on the `?locale=` listing
 - `lifecycleRole` derived from the reserved slug and tagged in the console
 
-So today `uiTrigger`, `form`, `agentTool`, `requiredPolicies` and
-`awaitResult` all do something. `backend` is stored and reachable, but no
-Factorial backend job runs a process through it yet — fill it in now so the
-action is ready when one does.
+So today `uiTrigger`, `form`, `agentTool`, `requiredPolicies`, `awaitResult`
+and `backend` all do something. The first backend caller is the on-premise
+agent: Factorial runs an App's `onprem-agent-events` process through `backend`
+for every agent event (see `fcode-onprem-agent`). Other Factorial backend jobs
+will use the same entry point, so fill it in where a process is meant for one.
 
 ## Gotchas
 
@@ -54,17 +55,27 @@ action is ready when one does.
   `uiTrigger.awaitResult`, so a button moved to the `factorial` block **becomes
   synchronous** unless you write `"awaitResult": false`. Keep synchronous
   actions under the ~50 s budget (`fcode-ui-triggers`).
-- **`requiredPolicies` are enforced, but the keys are free text.** Factorial
-  checks them before it runs anything. It does not check that a key *exists*: one
-  it does not recognise is simply never granted, so the whole AND-group
-  containing it fails — a typo can only close an action, never open one. Take
-  keys from Factorial's policy catalogue; prefer several small alternatives over
-  one long group.
-- **No policies means open.** An empty list, or no list at all, lets anyone who
-  can reach the entry point run the action — the entry point's own gate (a
-  button's location permissions, an installed app) is all that remains. An empty
-  *group* inside a non-empty list is dropped rather than treated as "allow all",
-  so `[["a"], []]` still requires `a`.
+- **`requiredPolicies` only accepts supported keys — look them up, never guess.**
+  Run `fcode policies:list` (or `--json`) in the workspace: it prints every
+  supported key and who holds it, and the platform keeps that list, so it is
+  always current. A push naming any other key fails and the error lists the
+  supported ones. A key that reads right is not enough (`company.admin` does
+  not exist). Prefer several small alternatives over one long group.
+- **A key stored before the check existed locks the action.** Processes saved
+  earlier may still hold an unsupported key such as `company.admin`. Factorial
+  never grants a key it does not know, so the AND-group holding it always fails
+  — with no other alternative, nobody can run the action — and the next push of
+  that process is refused until the key is replaced from `fcode policies:list`.
+- **No policies means open — only for actions meant for everyone.** An empty
+  list, or no list at all, lets anyone who can reach the entry point run the
+  action — the entry point's own gate (a button's location permissions, an
+  installed app) is all that remains; only `install`, `settings` and
+  `uninstall` keep a gate of their own (below). Leave it empty only when that
+  is the intent. When an action should be restricted but no supported key
+  fits, never fall back to empty: use a stricter key (`company.manage_admins` when in doubt)
+  and ask the Factorial Code team to add the right one. An empty *group* inside
+  a non-empty list is dropped rather than treated as "allow all", so
+  `[["a"], []]` still requires `a`.
 - **Only `uiTrigger.label` is translatable.** It is the one text users see, so
   it takes `fcode.i18n("key")` tokens (`fcode-i18n`). The `agentTool` texts are
   for the model — plain text, one language, never shown to users. The process's
@@ -92,7 +103,7 @@ action is ready when one does.
   "factorial": {
     "enabled": true,
     "awaitResult": false,
-    "requiredPolicies": [["company.manage_timeoff"], ["company.admin"]],
+    "requiredPolicies": [["company.manage_timeoff"], ["company.manage_admins"]],
     "uiTrigger": { "enabled": true, "locationId": "calendar.header.admin", "label": "fcode.i18n(\"acme.approve.button\")", "icon": "Bell" },
     "form": { "enabled": true, "public": false, "appTool": true },
     "agentTool": { "enabled": true, "description": "…", "effect": "WRITE" },
@@ -105,7 +116,7 @@ action is ready when one does.
 |---|---|---|
 | `enabled` | boolean, `false` | Master switch for every entry point below |
 | `awaitResult` | boolean, `true` | `true`: Factorial waits and receives the process's return value **unchanged** (`fcode-ui-triggers`). `false`: Factorial only learns the execution **started**; the process reports back itself (FactorialClient, notification). Use `false` for imports and bulk work |
-| `requiredPolicies` | `string[][]`, `[]` | **OR of AND-groups** of Factorial policy keys the user must hold: `[["a","b"],["c"]]` reads *(a and b) or c*. Empty = anyone who reaches the entry point. Console: one alternative per line, commas between the keys of a group |
+| `requiredPolicies` | `string[][]`, `[]` | **OR of AND-groups** of Factorial policy keys the user must hold: `[["a","b"],["c"]]` reads *(a and b) or c*. Empty = anyone who reaches the entry point. Only the keys `fcode policies:list` prints. Console: one alternative per line, commas between the keys of a group |
 | `uiTrigger.enabled` | boolean | Render the action as a button inside Factorial |
 | `uiTrigger.locationId` | string | Factorial UI location the button renders at (e.g. `calendar.header.admin`). **Required while enabled**, ≤ 200 chars, given by the Factorial team owning the page — see `fcode-ui-triggers` for the location contract |
 | `uiTrigger.label` | string | Button text. **The only i18n field**: plain text or `fcode.i18n("key")` tokens |
@@ -180,6 +191,12 @@ The rules for lifecycle forms:
   `uninstall` is that form; nothing else needs setting. When the `install`
   form runs successfully, the platform moves the installation from
   `configuration_pending` to `active`.
+- **Factorial decides who may open and submit them**, with the permission to
+  install integrations on top of any `requiredPolicies` ("What is live today").
+  When `fcode.context.factorial` is present, the process and its pre-render do
+  not check the installer again. A lifecycle form made `form.public` loses that
+  gate: then `fcode.context.factorial` is absent and nothing has checked the
+  caller.
 - **Never write `form.appRole`.** It is retired: `fcode push` refuses a process
   whose `metadata.json` carries it, with a message per process, and `fcode pull`
   no longer writes it.
@@ -200,7 +217,7 @@ The rules for lifecycle forms:
   `DESTRUCTIVE` for `uninstall`. The texts are worth most on a form that needs
   judgment, such as a mapping.
   On a multi-process flow One fills in each step as it opens; how to make the
-  steps fillable is in `fcode-forms` (Multi-process flows).
+  steps fillable is in `fcode-forms` (`references/multi-step.md`).
 
 `processes/install/metadata.json` needs nothing lifecycle-specific:
 
@@ -257,8 +274,8 @@ Whatever the entry point, what Factorial sends is described by the process's
 assistant reads it to know what the tool takes, Factorial validates against it.
 Give every parameter a `title` and a `description`, list the mandatory ones in
 `required`, and treat any schema change as a change to **what Factorial may
-call you with**. Trusted keys a UI trigger injects (`company_id`,
-`triggered_from_location`, `access_id`) are described in `fcode-ui-triggers`.
+call you with**. Who calls is not a parameter: it arrives in
+`fcode.context.factorial` (`fcode-forms`, "What a form may trust").
 
 ## The transition from `form` and `uiTrigger`
 
@@ -279,6 +296,14 @@ turns on as soon as any entry point is enabled.
 **Prefer `factorial`**: write it in new processes, and when touching an old
 `metadata.json`, move the settings into it rather than editing `uiTrigger`.
 
+**Identity is no longer read from the parameters.** Earlier versions of these
+skills said that `company_id`, `access_id` and `triggered_from_location` in
+`fcode.context.parameters` were safe to authorize on. They are not: they are
+whatever the browser sent. When you touch a process written from that
+guidance, read the company and the person from `fcode.context.factorial`
+instead (`fcode-forms`, "What a form may trust"). A process that still
+authorizes on the parameters is a Blocker at validation (FORM-03).
+
 ## Worked example — SILTRA FIE import (dry run + apply)
 
 Adapted from the `siltra-integration-app`: `fie-import` reads the `.msj` file
@@ -295,7 +320,7 @@ writing, in the background.
   "tags": ["inbound", "siltra", "fie"],
   "factorial": {
     "enabled": true,
-    "requiredPolicies": [["company.manage_timeoff"], ["company.admin"]],
+    "requiredPolicies": [["company.manage_timeoff"], ["company.manage_admins"]],
     "uiTrigger": {
       "enabled": true,
       "locationId": "calendar.header.admin",
@@ -331,7 +356,7 @@ and the write side of the pair:
   "factorial": {
     "enabled": true,
     "awaitResult": false,
-    "requiredPolicies": [["company.manage_timeoff"], ["company.admin"]],
+    "requiredPolicies": [["company.manage_timeoff"], ["company.manage_admins"]],
     "agentTool": {
       "enabled": true,
       "description": "Writes the sick leaves a SILTRA FIE transmission describes into Factorial: creates, links or closes them.",
@@ -356,8 +381,9 @@ an `fcode.storage://…` reference — `fcode-forms`).
 1. `factorial.enabled` on, and only the entry points you mean to expose enabled.
 2. `awaitResult` decided explicitly: `false` for anything slow; a synchronous
    action returns a shape the entry point it runs under can read.
-3. `requiredPolicies` keys copied from Factorial's catalogue, not guessed — or
-   deliberately empty, which leaves the action open to anyone who reaches it.
+3. `requiredPolicies` keys taken from `fcode policies:list`, not guessed. Empty
+   only for an action meant for anyone who reaches it; a restricted action with
+   no fitting key uses a stricter one, never an empty list.
 4. `agentTool`: `effect` set, `whenNotToUse` names the neighbour tools, dry runs
    point at their real process with `simulatesFor`.
 5. No ordinary action uses `install`, `settings`, `uninstall` or `sync` as slug;

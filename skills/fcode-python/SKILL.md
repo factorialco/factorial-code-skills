@@ -18,7 +18,7 @@ Guidelines for writing Python that runs on Factorial Code. Runtime is
 | Process entry file | `main.py` |
 | Entry point | `def main()` |
 | Parameters | `fcode.context.parameters` |
-| Webhook request | `fcode.context.request` (dict: `headers`, `raw_body`, `method`, `query`; see `fcode-cli` › Reading the request) |
+| Webhook request | `fcode.context.request` (dict: `headers`, `raw_body`, `method`, `query`; see `fcode-cli` `references/webhooks.md`) |
 | Variables | `os.getenv("X")` or `fcode.env.X` |
 | Import a module | `fcode.import_module("module-slug")` |
 
@@ -34,14 +34,23 @@ Guidelines for writing Python that runs on Factorial Code. Runtime is
   runtime. See `fcode-i18n`.
 - **Datastore stores only strings/numbers** — `json.dumps` objects before
   `set`, `json.loads` after `get`.
-- **Encrypt secrets you keep in the datastore** — pass `True` as the third
-  argument of `set` (`fcode.datastore.set(key, token, True)`); `get` decrypts
-  transparently. Plain `set` stores the value in clear.
+- **Always encrypt sensitive values you keep in the datastore** — tokens,
+  credentials, personal data, or a JSON blob containing any of them: pass
+  `True` as the third argument of every `set` of it, including the refresh
+  write (`fcode.datastore.set(key, token, True)`); `get` decrypts
+  transparently. Plain `set` stores the value in clear, and the release
+  validation blocks it. Keys are never encrypted, so never put a secret or
+  personal value in a key. Rules in `fcode-core-concepts`.
 - **Use snake_case**, not camelCase; follow PEP 8; add type hints where helpful.
 - Wrap the main flow in `try/except`, log the caught error with context via
   `fcode-logs` (see Logging), and raise actionable errors. Don't rely on global
   variables for state — pass it through parameters or return values.
 - Never hardcode or log secrets — read them from `os.getenv`.
+- **A Factorial API list is paginated** — on the `factorial-sdk` client,
+  `list()` reads one page, 100 records at most. To list all employees (or any
+  whole list) call `all()` or `paginate()`: they take the pagination
+  parameters (`limit`, `max_items`) and follow the cursor themselves; `list()`
+  takes neither. See the `factorial-api-sdks` skill, §Pagination.
 
 ## Process template
 
@@ -202,6 +211,7 @@ flow = fcode.oauth.start(
     on_complete="oauth-callback",      # the process that receives the code
     data={"companyId": company_id},    # carried back untouched; never a secret
     extra_params={"nonce": nonce},     # optional, provider-specific
+    locale="de",                       # override only: omit it to keep this execution's (the viewer's) locale
     pkce=True,                         # default
 )
 flow.authorization_url  # hand this to the form's oauth widget
@@ -210,7 +220,10 @@ flow.authorization_url  # hand this to the form's oauth widget
 `on_complete` is invoked with `code`, `codeVerifier`, `redirectUri`, `data` and
 `state` in `fcode.context.parameters` (or `error` / `errorDescription` when the
 provider refused). Replay `redirectUri` in the token exchange — providers compare
-it byte for byte. See `fcode-examples` `references/oauth-connect.md`.
+it byte for byte. The completion process runs in the flow's locale (the
+`locale` option, or this execution's locale by default); append
+`fcode.i18n.locale` to the callback page URL (see `fcode-forms`
+`references/oauth.md`). See `fcode-examples` `references/oauth-connect.md`.
 
 `fcode.variables.set/delete` only persist server-side; they are not reflected in
 `fcode.env` within the same run (`fcode.env` is a snapshot taken at start).

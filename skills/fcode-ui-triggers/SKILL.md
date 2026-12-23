@@ -48,16 +48,19 @@ legacy mirror and the Factorial One / backend entry points are in
   backend, which carries the clicking user's identity. The form's own
   `authMode` still governs anyone reaching it by its public URL (`fcode-forms`);
   it does not govern the dialog.
-- **`company_id`, `triggered_from_location` and `access_id` are trustworthy on
-  both paths.** Factorial injects them server-side on every invocation, form or
-  not, and the location's forwarded params overwrite whatever the browser sent.
-  Authorizing on them is safe. (This was not true of the old form path, which
-  passed them as client-editable pre-filled fields.)
+- **Who clicked, and where, is in `fcode.context.factorial`, not in the
+  parameters.** Factorial sends the company, the access and the location apart
+  from the parameters on every invocation, form or not; authorize on them
+  there (`fcode-forms`, "What a form may trust"). A `company_id`, `access_id`
+  or `triggered_from_location` in `fcode.context.parameters` is whatever the
+  browser sent, if anything. Only the location's forwarded params are checked:
+  they overwrite whatever the browser sent under those keys.
 - **Who may click is decided by `requiredPolicies`, and it is enforced.**
   Factorial checks `factorial.requiredPolicies`
   (`fcode-factorial-actions`) against the clicking user before it runs anything,
   on top of a policy-scoped read of the location's resource. An action with no
-  policies listed is open to anyone who can reach the button.
+  policies listed is open to anyone who can reach the button, so leave it empty
+  only when that is the intent; keys come from `fcode policies:list`.
 - **Uncaught errors show a generic message.** A throw / crash reaches the user as
   "The action could not be completed" with no detail. Return `{ errors: [...] }`
   for anything the user should read.
@@ -108,23 +111,23 @@ first. Don't claim a `single` location from an app meant to coexist with others.
 
 ## What the process receives
 
-The click runs the process with `fcode.context.parameters` set to:
+The click runs the process with `fcode.context.parameters` set to the
+location's **forwarded context params** — e.g. the id of the record the page
+shows (`cycle_id`), exactly the keys the location allowlists, once Factorial
+has checked that the clicking user may read that record. A context-less
+location (a header button with no record in scope) forwards no params at all.
 
-- the location's **forwarded context params** — e.g. the id of the record the
-  page shows (`cycle_id`), exactly the keys the location allowlists;
-- `company_id` — the Factorial company whose user clicked (trusted: injected
-  under a shared secret, overwriting anything the browser sent);
-- `triggered_from_location` — the location id (trusted, same way);
-- `access_id` — the Factorial access (the clicking user's membership in that
-  company) as a string (trusted, same way).
-
-A context-less location (a header button with no record in scope) forwards no
-params at all — only the three trusted keys. The clicking user's locale is passed
-as the execution locale, so `fcode.i18n` in the process speaks their language
-(`fcode-i18n`).
+Who clicked, and where, arrive in `fcode.context.factorial`, which Factorial
+sets from its own authenticated request: `company_id` (the company whose user
+clicked), `access_id` (the user's membership in that company) and
+`entry_point.location_id` (the location). Its full shape is in `fcode-forms`
+(`references/advanced.md`, "Who is opening the form"). The clicking user's
+locale is passed as the execution locale, so `fcode.i18n` in the process speaks
+their language (`fcode-i18n`).
 
 ```javascript
-const { company_id, access_id, triggered_from_location, cycle_id } = fcode.context.parameters;
+const { company_id, access_id } = fcode.context.factorial;
+const { cycle_id } = fcode.context.parameters;
 if (!cycle_id) throw new Error("cycle_id is required");
 ```
 
@@ -166,11 +169,17 @@ params. Whether a click opens the dialog or runs the process comes from the
 action's entry points: declaring both `form` and `uiTrigger` opens the form,
 `uiTrigger` alone runs it.
 
-The submission goes through Factorial's backend, which injects `company_id`,
-`triggered_from_location` and `access_id` server-side — declare them in
-`parametersSchema.json` (a `hidden` widget) if the process reads them. The
+The submission goes through Factorial's backend, which sends the user and the
+location in `fcode.context.factorial`, as for a click; the process reads them
+there, not from fields of the form. The
 result follows the form conventions (`message`, `formErrors`, `nextProcessId`,
 …); a multistep form follows each step's `nextProcessId` inside the same dialog.
+Only the entry runs at the location: each later step runs as a plain form and
+needs no `uiTrigger` of its own (`fcode-forms`, `references/multi-step.md`).
+A step with a wide table can ask for a wider dialog (`fcode-forms`,
+`references/advanced.md`, "Room for a wide step"), and a last step with nothing
+left to show closes the dialog with `close: true` (`fcode-forms`, "Handle
+submission results").
 
 ```json
 {
@@ -251,8 +260,8 @@ The Factorial side is generic — no per-app code. In the `factorial` monolith:
 - Clicks go through `FactorialCode::Interactors::InvokeAction`: it checks the
   action's `requiredPolicies` (`RequiredPoliciesAuthorization`, an OR of AND
   groups) and a policy-scoped read of the location's `resource`, forwards only
-  `forward_params`, injects `company_id` / `access_id` /
-  `triggered_from_location` over anything the browser sent, and returns the
+  `forward_params` over anything the browser sent under those keys, sends the
+  company, the access and the location outside the parameters, and returns the
   process's answer unchanged. The SPA addresses an action by its opaque
   `action_id`; no process slug reaches the browser. Everything is gated by the
   Factorial Code feature flag.
@@ -266,8 +275,9 @@ contract from the team that owns the page.
    Factorial team.
 2. `factorial.awaitResult` decided explicitly — `true` (the default) only for
    fast, user-visible outcomes; `false` otherwise.
-3. `factorial.requiredPolicies` filled in, or deliberately left empty because
-   the button is open to anyone who can reach it.
+3. `factorial.requiredPolicies` filled in from `fcode policies:list`; empty only
+   when the button is meant for anyone who can reach it, never because no key
+   fits (`fcode-factorial-actions`).
 4. A form-backed trigger declares the pre-filled keys it reads, and any file
    parameter carries `x-fcode-file`.
 5. Tested from a dev installation in Factorial, then released to `prod-` so
