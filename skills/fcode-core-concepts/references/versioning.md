@@ -51,8 +51,10 @@ Two consequences of that model:
   rejected, naming the workspaces that would break; they have to unpin first.
   Re-pointing an alias stays allowed — that is how a release is promoted.
 
-Versions are published and aliases linked from the web UI (team settings →
-**Versions** tab). The CLI equivalents (`fcode settings:versions:*` /
+An App or a global workspace (`base-app-js`) publishes versions and moves
+`stable` through a release (`fcode-release`), also when the user asks for a
+version explicitly. For any other workspace, versions are published and aliases
+linked from the web UI (team settings → **Versions** tab). The CLI equivalents (`fcode settings:versions:*` /
 `settings:aliases:*`) are documented in `fcode-cli` — don't create versions or move
 `stable` unless explicitly asked.
 

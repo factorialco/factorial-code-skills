@@ -14,8 +14,8 @@ its released versions.
 1. **Request.** `fcode releases:request <version>` tags the workspace, as it
    is in the cloud, as a candidate `X.Y.Z-rc.N.<id>`.
 2. **Promote**, on the review page in the dashboard. This publishes `X.Y.Z`
-   from the candidate's tag. Nothing is copied or deleted, and `stable` does
-   not move.
+   as an alias to the candidate's tag. Nothing is copied or deleted, and
+   `stable` does not move.
 3. **Set as stable**, on the same page. The `stable` alias moves, and every
    workspace that pins `stable` runs that release from its next execution. To
    roll back, set an earlier release as stable.
@@ -38,7 +38,12 @@ requester may promote it.
   stable, before the next `fcode push`.** Those steps add versions and move
   aliases that the local `settings.json` does not list. Pushing an outdated
   and edited `settings.json`, or using `--force`, can delete them or move
-  `stable` back.
+  `stable` back. If the pull says that `settings.json` has unpushed local
+  changes, ignore its hint to run `settings:push`: set the edit aside, run
+  `fcode settings:pull --force`, and make the edit again.
+- **A released version keeps its `-rc.` tag.** `fcode settings:aliases:list`
+  shows `1.8.0` and `stable` pointing at `1.8.0-rc.N.<id>`: that tag is the
+  release, not an unreleased candidate. Never delete it as a leftover.
 - **Don't release with `settings:versions:*` or `settings:aliases:*`.** They
   skip the review.
 - **Versions are plain `X.Y.Z`**, higher than the highest deployed release of
