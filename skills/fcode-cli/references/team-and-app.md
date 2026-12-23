@@ -1,12 +1,12 @@
 # Remotes, team clones and App commands
 
-Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), the `app:releases:*` commands, and the `app:i18n:*` commands.
+Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), the `releases:*` commands, and the `app:i18n:*` commands.
 
 ## `fcode remote:add <workspace-slug>`
 
 Points an already-cloned workspace folder at a different cloud workspace, so
 subsequent `fcode pull` / `push` sync with that one instead. Releases don't
-use it: `fcode app:releases:request` tags a candidate on dev, and a second
+use it: `fcode releases:request` tags a candidate on dev, and a second
 person promotes it into prod from the dashboard (`fcode-release`).
 
 **`remote:add` makes the added workspace the active one** (`activeTeam` in
@@ -62,7 +62,7 @@ acme-payroll/
 
 The checkout is called `app`, never the `dev-<token>` slug it came from: the slug
 is in the metadata, and the directory is only a checkout. Releases never
-re-point it at prod: they are requested with `fcode app:releases:request`
+re-point it at prod: they are requested with `fcode releases:request`
 and promoted from the dashboard (`fcode-release`). Each level's
 `settings.json` describes the thing that level holds, and they never
 collide, being one directory apart.
@@ -123,7 +123,7 @@ fcode app:push --force    # local wins over a cloud edit
 - After a push the local file is rewritten in the canonical form a pull would
   produce, so `team:status` reads it as up to date.
 
-## `fcode app:releases:request` / `view` / `discard` / `list`
+## `fcode releases:request` / `view` / `discard` / `list`
 
 Request, review and discard the App's releases, from the App folder or
 anywhere inside its `app/`. A request tags a candidate of dev for review and
@@ -131,12 +131,16 @@ never touches production; a second person promotes a candidate from the
 dashboard. Flags, outputs, refusals and the procedure, validation gate
 included: `fcode-release`.
 
+Outside an App folder, the same commands release the global workspace checked
+out there, such as `base-app-js`: `fcode-release`
+`references/global-workspace.md`.
+
 ```sh
-fcode app:releases:list                        # newest first; --status, --json
-fcode app:releases:view                        # the release in progress; [version], --json
-fcode app:releases:request 1.4.0 --notes "Adds the payroll export" --dry-run
-fcode app:releases:request --notes "Fixes the date format" --yes   # adds a candidate
-fcode app:releases:discard --yes               # [version], --json
+fcode releases:list                        # newest first; --status, --json
+fcode releases:view                        # the release in progress; [version], --json
+fcode releases:request 1.4.0 --notes "Adds the payroll export" --dry-run
+fcode releases:request --notes "Fixes the date format" --yes   # adds a candidate
+fcode releases:discard --yes               # [version], --json
 ```
 
 ## `fcode app:i18n:changes` / `apply`

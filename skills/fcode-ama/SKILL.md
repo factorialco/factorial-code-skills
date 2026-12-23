@@ -112,7 +112,7 @@ Plus the self-describing **Marketplace**, **Team**, and **Installations** areas.
 | 5 | Build locally | Your machine | Install the CLI, `fcode clone` the dev workspace (or `fcode team:clone` for every App of your team at once), code with your own agent + the `fcode-*` skills, test locally, `fcode push` |
 | 6 | Demo company | App detail → Development tab | Generated with the App, for every role; the team is emailed when it's ready. An extra one only in exceptional cases (`references/journey.md` §6) |
 | 7 | Test installs | Development tab's **Open in demo**, or the Test marketplace | Run the real OAuth flow with the App's demo company's credentials, install, exercise the install / settings / uninstall forms and any UI trigger buttons inside the demo company's Factorial |
-| 8 | Release | App detail → Production tab, or `fcode app:releases:request` | Request a release (semver + notes); the dashboard tags a candidate on dev and the release awaits review. A second person, a Factorial admin of the owning team or an operator, promotes a candidate into the prod workspace from the review page (`references/journey.md` §8) |
+| 8 | Release | App detail → Production tab, or `fcode releases:request` | Request a release (semver + notes); the dashboard tags a candidate on dev and the release awaits review. A second person, a Factorial admin of the owning team or an operator, promotes a candidate into the prod workspace from the review page (`references/journey.md` §8) |
 | 9 | Publish listing | App detail → Publication tab; workspace Settings › Factorial tab | Marketplace listing metadata: a linked DatoCMS record and/or the fallback fields; the agent description One reads to pick the App (set on the prod workspace) |
 | 10 | Production | Marketplace | Visible and installable; each install gets its own isolated workspace |
 
@@ -145,7 +145,9 @@ Each app maps to workspaces (slugs carry an encoded token, not the raw id):
 Released versions are pinned tags and the **`stable` alias** points at the
 current one (model in `fcode-core-concepts`). For a marketplace app, ship
 through the release flow (stage 8) — don't publish versions or move `stable`
-by hand.
+by hand. The shared bases have their own releases, which their owning team or
+an operator requests and publishes (`fcode-release`
+`references/global-workspace.md`).
 
 ## Buttons inside Factorial — UI triggers
 
@@ -207,8 +209,8 @@ Doc paths are relative to `https://code.factorialhr.com`.
 | OAuth credentials missing | Created automatically: development when the App is created, production with its first release. If one hasn't appeared by then, escalate |
 | Demo company to test in | Create an App: it comes with its own, and the team is emailed when it's ready. Only in exceptional cases, when that one can't serve, an extra one: Factorial internal users create it with the Demo generator; everyone else uses "Request a demo company" and is emailed when it's ready |
 | The App's demo company never arrived | Escalate: internal Factorial users in Slack `#factorial-code-users`, others through their Factorial contact |
-| Release review outcome | A reviewer promotes a candidate, or asks for changes: push the fixes to dev and run `fcode app:releases:request` again to add a candidate to the release under review |
-| Promote a release to production | Request it (Production tab or `fcode app:releases:request`, `fcode-release`): it tags a candidate on dev. A second person, a Factorial admin of the owning team or an operator, promotes a candidate from the review page, which copies it into prod; the requester of a candidate cannot promote it — `references/journey.md` §8 |
+| Release review outcome | A reviewer promotes a candidate, or asks for changes: push the fixes to dev and run `fcode releases:request` again to add a candidate to the release under review |
+| Promote a release to production | Request it (Production tab or `fcode releases:request`, `fcode-release`): it tags a candidate on dev. A second person, a Factorial admin of the owning team or an operator, promotes a candidate from the review page, which copies it into prod; the requester of a candidate cannot promote it — `references/journey.md` §8 |
 | Private app installed for a specific company | A production installation created from the App detail page — by an administrator **or by a developer** who provides the Factorial company ID (e.g. how Factorial's Forward Deployed Engineers roll out private apps) |
 | Need a higher limit (execution time, concurrency, datastore, rate, …) | Every workspace is on the same fixed plan — there is no self-service upgrade. Ask us: internal Factorial users in Slack `#factorial-code-users`, others through their Factorial contact. Current values: `fcode-core-concepts` › Plans & limits |
 | Anything not covered | Internal Factorial users: Slack `#factorial-code-users`. Others: the in-platform request flows above |

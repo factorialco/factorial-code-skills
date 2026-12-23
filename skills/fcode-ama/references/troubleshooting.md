@@ -139,19 +139,19 @@ Release rules (lifecycle, who promotes or discards, four eyes) are in
 - **"Version must be greater than the latest deployed release."** Releases
   are strict semver, always increasing; only a deployed version is taken.
 - **"Another release is in progress."** One release per App is under review
-  or being promoted. Add a candidate to it with `fcode app:releases:request`,
+  or being promoted. Add a candidate to it with `fcode releases:request`,
   or discard it first to request another version.
 - **"I can't request a release."** The app must be `active` or `published`;
   suspended/archived apps can't release.
 - **"I requested a release but production did not change."** A request only
   tags a candidate on dev; a second person promotes it from the review page.
 - **"The reviewer asked for changes."** Push the fixes to dev and run
-  `fcode app:releases:request` again: it adds the next candidate.
+  `fcode releases:request` again: it adds the next candidate.
 - **"Tagging the candidate failed."** Fix the cause and run
-  `fcode app:releases:request` again to add a new candidate.
+  `fcode releases:request` again to add a new candidate.
 - **"My release failed."** The copy of the promoted candidate into prod gave
   up; the error is on the review page and in `error` from
-  `fcode app:releases:list --json`. Fix the cause, then promote it again. A
+  `fcode releases:list --json`. Fix the cause, then promote it again. A
   failed release below a version deployed after it can no longer be promoted
   (promotion re-checks the version): request the fix as a higher version.
 - **"I can't promote or discard the release."** Check who may in
@@ -163,9 +163,9 @@ Release rules (lifecycle, who promotes or discards, four eyes) are in
   the child workspace's `settings.json` (or team settings → parent teams): an
   entry like `{ "slug": "base-app", "version": "stable" }` is pinned, a plain
   slug is live.
-  Ship the change by publishing a new version in the base app and moving the
-  alias the children pin — that re-points all of them at once. Model in
-  `fcode-core-concepts`.
+  Ship the change by releasing the base app and setting the release as stable:
+  that re-points every child pinned to `stable` at once (`fcode-release`
+  `references/global-workspace.md`). Model in `fcode-core-concepts`.
 - **"I can't delete this version/alias — it says workspaces are pinned to
   it."** Exactly that: other workspaces inherit through it. Unpin them (or
   re-point the alias, which is allowed) before deleting.
