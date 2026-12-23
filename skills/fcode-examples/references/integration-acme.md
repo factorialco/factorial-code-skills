@@ -32,11 +32,23 @@ mode** (how it delivers), both inherited:
 | `LeavesSync` | `leaves-sync` | `leaves` |
 | `FinanceVendorSync` | `finance-vendor-sync` | `finance_vendors` |
 | `FinancialDocumentSync` | `financial-document-sync` | `financial_documents` |
+| `EmployeeUpdatesSync` | `employee-updates-sync` | `employee_updates` (hires, terminations, contract and personal changes, leaves, worked time; branch on the item's `sync_type`) |
+| `WorkedTimeSync` | `worked-time-sync` (a named export: `const { WorkedTimeSync } = …`) | `worked_time` |
+| `FinanceJournalEntrySync` | `finance-journal-entry-sync` | `finance_journal_entries` |
+| `FinancePurchaseOrderSync` | `finance-purchase-order-sync` | `finance_purchase_orders` |
+| `FinanceTaxCodeSync` | `finance-tax-code-sync` | `finance_tax_codes` |
+
+Factorial can't start every one of these yet: check `fcode-ama`
+`references/journey.md` before choosing one.
 
 | Mode | Module | You implement | Use when |
 |---|---|---|---|
 | `FileSync` | `file-sync` | `mapRecord(item)` → rows, `render(rows)` → file | The vendor ingests files |
 | `ApiSync` | `api-sync` | `process(item)` → deliver one item | The vendor has a live API |
+
+The App's catalogue must declare the same mode: `"mode": "file"` for `FileSync`,
+`"mode": "api"` for `ApiSync`, in `factorial.integration` of `settings.json`
+(`fcode-cli` `references/settings-json.md`).
 
 Workspace layout:
 
@@ -299,7 +311,8 @@ the first run (`fcode-ama`).
 
 ## Adapting to a real vendor — checklist
 
-1. Pick the vertical and the mode; compose them in `modules/sync`.
+1. Pick the vertical and the mode; compose them in `modules/sync`, and declare
+   the same mode in the App's catalogue.
 2. Rename `externalSystem`, the class, the file prefix and the `ACME__*`
    variables to the vendor.
 3. Map the record: resolve the codes the vendor needs in `beforeSync`, and

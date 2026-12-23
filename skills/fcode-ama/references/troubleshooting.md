@@ -17,12 +17,19 @@ instead — see the routing table in `SKILL.md`.
 
 - **"Should I enable the integrations framework?"** When the app syncs a
   supported capability between Factorial and an external system, in either
-  direction (compensation, expenses or employee updates out of Factorial;
-  payroll results, expenses, vendors or employee updates imported into it),
+  direction (such as compensation, expenses or employee updates out of
+  Factorial, or payroll results, expenses or vendors into it),
   whether that system is a vendor's or the customer's own; not otherwise. The
   decision rule is stage 2 in `journey.md`. Work it out
   from the use case rather than asking the user, who rarely knows, then
   recommend it with its benefits over their own design and let them choose.
+- **"How do I change what my integration App syncs?"** In the development
+  workspace's **Settings › Integrations framework** tab, or in
+  `factorial.integration` of its `settings.json` (`fcode-cli`
+  `references/settings-json.md`). The tab only shows for an App built on a base
+  integration App. Changing between API and file needs the App's code changed
+  too, and a new data type may need another OAuth scope. Customers get the
+  change with the next `stable` release.
 - **"There are no OAuth steps in my checklist."** An app that requests no
   OAuth scopes never runs the OAuth flow, so the steps are hidden. Request
   scopes from the App settings' OAuth tab and the setup steps reappear.
