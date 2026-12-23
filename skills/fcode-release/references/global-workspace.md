@@ -47,8 +47,13 @@ requester may promote it.
 - **Don't release with `settings:versions:*` or `settings:aliases:*`.** They
   skip the review.
 - **Versions are plain `X.Y.Z`**, higher than the highest deployed release of
-  the same major: after 2.0.0 you can still release 1.8.1. A new major must be
-  higher than every deployed release.
+  the same major. A new major must be higher than every deployed release.
+- **Patching an older major publishes the live code.** After 2.0.0 the
+  dashboard accepts 1.8.1, but a candidate is always a snapshot of the live
+  content, so 1.8.1 would ship 2.x code. Its 1.x code has to be pushed live
+  first, and that push reaches at once every workspace that inherits the base
+  without a version. Before you request a version of an older major, tell the
+  user both things and stop until they decide.
 - **The request shows no production lists and no translations check.** The
   summary only says whether the local folder differs from the cloud. The
   candidate's translations are checked when it is tagged; `releases:view`
