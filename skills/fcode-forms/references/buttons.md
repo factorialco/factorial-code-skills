@@ -25,7 +25,9 @@ form:
 
 Clicking it submits every value plus `"checkConnection": true`; **Save** submits
 the same values without the key. The process branches on it (test the
-credentials and return a `message`, or store them).
+credentials and return a `message`, or store them). For a button on each
+record of a table, use the table's `rowActions` (`tables.md` "Buttons on each
+row").
 
 - **Label** — the property's `ui:title`, then `title`, then its name. The
   `description` (markdown) shows under the button.
