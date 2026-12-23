@@ -174,9 +174,16 @@ overwrite a `settings.json` with unpushed local edits.
 Workspace versioning publishes a version of the **whole workspace**: every
 process, module and locale the team owns gets a version with the same tag. The
 source is snapshotted as written; executions at the tag resolve the workspace's
-own modules and locales at it (model in `fcode-core-concepts`). Releases
-normally happen from the web UI (team settings → **Versions** tab) — these commands are the imperative equivalent, and
-editing `settings.json`'s `versions` / `aliases` then pushing is the declarative one.
+own modules and locales at it (model in `fcode-core-concepts`).
+
+**An App and a global workspace** (a shared base such as `base-app-js`) publish
+versions through a release: `fcode releases:request`, then review and promotion
+in the dashboard (`fcode-release`). Don't use the commands below for them: they
+skip the review.
+
+For any other workspace, versions are published from the web UI (team settings →
+**Versions** tab). These commands are the imperative equivalent, and editing
+`settings.json`'s `versions` / `aliases` then pushing is the declarative one.
 **Don't create versions or move `stable` unless explicitly asked.**
 
 ```sh

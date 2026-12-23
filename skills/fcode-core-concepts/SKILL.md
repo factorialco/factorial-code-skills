@@ -234,9 +234,10 @@ The rules that matter when writing code — detail in `references/versioning.md`
   operation. Always pin external consumers (webhook URLs) to `stable`.
 - **`fcode push` never affects consumers pinned to `stable`**, and **deleting a
   workspace version cascades**.
-- Versions are published from the web UI (team settings → **Versions** tab) or
-  `fcode settings:versions:*` (`fcode-cli`) — don't create versions or move
-  `stable` unless explicitly asked.
+- An App or a global workspace (`base-app-js`) publishes versions through a
+  release (`fcode-release`); any other workspace, from the web UI (team
+  settings → **Versions** tab) or `fcode settings:versions:*` (`fcode-cli`).
+  Don't create versions or move `stable` unless explicitly asked.
 - A **version tag** (`v1.0.0`) is unrelated to `metadata.json` `tags`.
 
 ### Plans & limits

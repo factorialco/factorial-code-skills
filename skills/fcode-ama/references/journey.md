@@ -266,7 +266,7 @@ in the cloud. A second person promotes one candidate into production.
 
 When development is done, request a **release**: a semver version plus
 release notes, from the app's Production tab (**Request release**) or with
-`fcode app:releases:request` from the App folder (`fcode-release`). Any
+`fcode releases:request` from the App folder (`fcode-release`). Any
 member of the app's team can request one, and an App has one release in
 progress at a time. The platform enforces that the app is live and that the
 version is strictly greater than the latest deployed one and not deployed
@@ -310,7 +310,7 @@ discarded, and its version can be requested again. A snapshot containing
 failed entities never becomes a candidate.
 
 **Discarding** closes a release without promoting it
-(`fcode app:releases:discard`, or the review page). Operators and the
+(`fcode releases:discard`, or the review page). Operators and the
 Factorial admins of the team can discard a release under review or a failed
 one. The person who **opened** the release — who requested its first
 candidate — can discard it while it is under review; adding a later candidate

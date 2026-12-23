@@ -1,6 +1,6 @@
 ---
 name: fcode-release
-description: Release a Factorial Code app to production — validate it, then request the release with `fcode app:releases:request` (or the console's Request release dialog), which tags a candidate on the dev workspace for review until a second person promotes a candidate into prod. Use when releasing, promoting, or deploying a Factorial Code (fcode) app's dev workspace to production, requesting, updating, discarding or checking a release, or pushing a dev- workspace's code to its prod- counterpart.
+description: Release a Factorial Code app to production — validate it, then request the release with `fcode releases:request` (or the console's Request release dialog), which tags a candidate on the dev workspace for review until a second person promotes a candidate into prod. Use when releasing, promoting, or deploying a Factorial Code (fcode) app's dev workspace to production, requesting, updating, discarding or checking a release, pushing a dev- workspace's code to its prod- counterpart, or releasing a new version of a global workspace such as base-app-js.
 license: MIT
 metadata:
   category: factorial-code
@@ -15,12 +15,16 @@ App's `prod-…` workspace from the release's review page in the dashboard.
 Nobody pushes code to `prod-…` by hand: no `remote:add`, no clone pointed at
 prod.
 
+This file covers Apps. A **global workspace**, a shared base such as
+`base-app-js`, is released with the same commands but has no `prod-…`:
+follow `references/global-workspace.md` instead.
+
 | git | fcode |
 | --- | --- |
-| `gh pr create` | `fcode app:releases:request 1.2.0` opens the release with candidate 1 |
-| `git push` to the pull request | `fcode app:releases:request` adds the next candidate |
-| `gh pr view` | `fcode app:releases:view` |
-| `gh pr close` | `fcode app:releases:discard` |
+| `gh pr create` | `fcode releases:request 1.2.0` opens the release with candidate 1 |
+| `git push` to the pull request | `fcode releases:request` adds the next candidate |
+| `gh pr view` | `fcode releases:view` |
+| `gh pr close` | `fcode releases:discard` |
 | `gh pr merge` | **Promote** on the review page in the dashboard |
 
 Requesting a release, for version `X`:
@@ -83,9 +87,9 @@ Gate every release with `fcode-code-validation` — see the procedure.
   confirms knowing that. With `--json`, `preflight` is `null` and
   `preflightError` says why.
 - **One release in progress per App.** While a release is under review
-  (`requested`), `fcode app:releases:request` without a version, or with the
+  (`requested`), `fcode releases:request` without a version, or with the
   same version, adds a candidate to it. Another version is refused: add a
-  candidate, or discard the release with `fcode app:releases:discard` and
+  candidate, or discard the release with `fcode releases:discard` and
   then request the other version. While a release is `deploying`, every
   request is refused: wait for the promotion to finish. A `failed` release
   is not in progress and blocks nothing.
@@ -134,8 +138,8 @@ Gate every release with `fcode-code-validation` — see the procedure.
 4. **Check the state:**
 
    ```sh
-   fcode app:releases:view
-   fcode app:releases:list
+   fcode releases:view
+   fcode releases:list
    ```
 
    `view` shows the release in progress, or else the newest one: its status,
@@ -151,7 +155,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
 5. **Preview:**
 
    ```sh
-   fcode app:releases:request <version> --notes "<what this candidate changes>" --dry-run
+   fcode releases:request <version> --notes "<what this candidate changes>" --dry-run
    ```
 
    Add `--release-notes "<what the release changes>"` when the release note
@@ -181,7 +185,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
 7. **Request:**
 
    ```sh
-   fcode app:releases:request <version> --notes "<what this candidate changes>" --yes
+   fcode releases:request <version> --notes "<what this candidate changes>" --yes
    ```
 
    The command requests the release, waits up to five minutes for the
@@ -196,10 +200,10 @@ Gate every release with `fcode-code-validation` — see the procedure.
    - `⚠️ … candidate N is still being tagged on dev` (exit `0`, or `1` with
      a `Could not follow the tagging…` prefix when the command stopped
      following it on a dashboard error): the tag job keeps retrying in the
-     background. Follow it with `fcode app:releases:view`.
+     background. Follow it with `fcode releases:view`.
    - `Release X requested, but tagging candidate N on dev failed (<error>)`
      (exit `1`): read the error, fix the cause, and run
-     `fcode app:releases:request` again to add a new candidate.
+     `fcode releases:request` again to add a new candidate.
 
    `--json` (with `--yes` or `--dry-run`) prints the same as one JSON
    object: `action` is `opened` or `added`, `candidate` holds the candidate
@@ -215,7 +219,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
    - that nothing is in production yet: a second person promotes a
      candidate from the review page, never its requester (`fcode-ama`);
    - to fix problems by pushing to dev and running
-     `fcode app:releases:request` again, which adds the next candidate.
+     `fcode releases:request` again, which adds the next candidate.
 
    After promotion, installations pinned to the `stable` alias get the
    release when it becomes stable: only the App's first deployed release
@@ -226,7 +230,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
 9. **Discard, when asked.** To close a release without promoting it:
 
    ```sh
-   fcode app:releases:discard [version] --yes
+   fcode releases:discard [version] --yes
    ```
 
    Without a version it discards the release in progress. Confirm with the
@@ -239,9 +243,9 @@ Gate every release with `fcode-code-validation` — see the procedure.
 - **`Release X is under review, so Y cannot be requested`**: see the gotcha
   "One release in progress per App".
 - **`Release X is being promoted into production`**: wait for the
-  promotion; `fcode app:releases:view` shows it.
+  promotion; `fcode releases:view` shows it.
 - **`Version X is not higher than Y`** or **`Release X is already
-  deployed`**: pick another version; `fcode app:releases:list` shows the
+  deployed`**: pick another version; `fcode releases:list` shows the
   ones in use.
 - **`You are not a member of this App`**: the user's session predates their
   team membership — `fcode login`, then retry.
