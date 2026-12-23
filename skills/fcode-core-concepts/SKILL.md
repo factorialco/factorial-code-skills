@@ -46,7 +46,7 @@ These defy reasonable assumptions — get them wrong and the process breaks:
   blocks the app. When unsure whether a value is sensitive, treat it as
   sensitive. Which place to use is in Datastore vs Storage below.
 - **Runtimes are pinned:** JavaScript = **Node.js v22**, Python = **3.13**.
-- **Syncing compensation, expenses or employee updates with an external
+- **Syncing payroll, HR, worked-time or finance data with an external
   system is an integrations-framework use case, in either direction**: a
   push out of Factorial (a `record-sync` vertical and delivery mode) or an
   import into it (`InboundRecordSync`), even when that system is the

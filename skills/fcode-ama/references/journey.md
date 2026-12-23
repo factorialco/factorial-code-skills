@@ -46,17 +46,31 @@ signing in. The creation flow asks for:
    either direction** and **whoever owns that system** (a vendor's product or
    the customer's own internal API alike):
    - **Outbound** (Factorial → external system): **employee compensation,
-     expenses, and employee updates (for example, leaves)**. The App inherits
+     expenses, financial documents, worked time, and employee updates** (new
+     hires, terminations, contract and personal data changes, leaves).
+     Factorial starts worked time only as a file for now, and exports
+     financial documents only through an API. An App can also be built to
+     export vendors, tax codes, journal entries and purchase orders, but
+     Factorial can't start those yet: tell the user before they build on it.
+     The App inherits
      the sync process and the `record-sync` core, and ships only the mapping
      and delivery of its records (`fcode-examples`); webhook delivery,
      retries and per-customer isolation come with it, so it never polls for
      changes or keeps its own cursor and idempotency keys.
    - **Inbound** (external system → Factorial, an import): records Factorial
      tracks as inbound sync rows, today compensations (payroll results),
-     expenses, finance vendors and financial documents, and employee updates.
+     expenses, finance vendors, financial documents and tax codes, leaves, and
+     employees and teams.
      The App reads the external system and extends `InboundRecordSync`
      (`fcode-examples` `references/integration-inbound.md`; docs:
      `/docs/building-apps/inbound-sync/`).
+
+   When the user creates the App, they also pick how it delivers its export
+   syncs, through the other system's **API** or as a **file**, and its export
+   and import syncs. That preselects the OAuth scopes and starts the App's
+   catalogue, which can be changed later (`fcode-cli`
+   `references/settings-json.md`). Recommend the mode from what the external
+   system takes in; the App's code has to match it.
 
    What starts a sync run is a separate question from its direction: either
    way it starts on a schedule, when a user starts it from Factorial's UI (a
