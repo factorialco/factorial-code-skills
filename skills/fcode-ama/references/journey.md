@@ -410,6 +410,10 @@ from the App detail page — by an administrator or by a developer who provides
 the Factorial company ID (Factorial's Forward Deployed Engineers do this for
 customer-specific apps).
 
+**Unlisted apps**: an app that only collects data for other apps can be
+`unlisted`. It never appears in the marketplace; companies get it with an app
+that requires it (`fcode-release` §Required apps and unlisted apps).
+
 ## 10. Production
 
 Published apps appear in the production **Marketplace** with the same views

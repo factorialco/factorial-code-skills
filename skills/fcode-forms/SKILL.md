@@ -134,6 +134,42 @@ Factorial draws every form with its own design system (f0); install, uninstall
 and action forms open in a dialog, App tools as a tab. Design for that: confirm
 an irreversible action with a checkbox in the form, not a second dialog.
 
+## Apps that require another app
+
+A related app can require a common app that collects the data they share
+(`fcode-core-concepts` §Company scopes and common apps). The customer installs
+one app and sees one install:
+
+1. **The common app's part comes first**: its consent, then its `install` form.
+   The page is the related app's, and lists each app by name as a step.
+2. **A "Continue" button** then leads to the related app's consent and
+   `install` form. Each app asks for its own Factorial consent, and a browser
+   opens the consent window only from a click.
+3. A common app the company already has is skipped.
+
+Leaving halfway is safe: **Install** or **Finish setup** on the related app picks
+up at the pending step. A form left before it was submitted starts again.
+
+What this asks of the forms:
+
+- **The common app's `install` collects everything related apps need in its
+  first submission.** The installation is `active` once that process succeeds,
+  and a customer who leaves then goes on with the related app next time. Split
+  a long form with `fields` steps in `ui:steps`, not with `process` steps.
+- **The related app never asks for the shared data again.** Its pre-render reads
+  the scope and shows the values read-only, never a secret.
+- **The related app's `install` checks the data but does not fail without it.**
+  Missing entries read as empty strings. Finish the install and return a
+  `message` that sends the customer to **Shared settings**, which they can open
+  only once the app is installed.
+- **Give the common app a `settings` form.** The related app's settings page
+  shows a **Shared settings** card for each required app that is active and has
+  one, and it opens that form in place. An unlisted app has no page of its own,
+  so this is the only way customers can change the data. A related app without a
+  `settings` form opens the shared one directly.
+
+A worked pair is in `fcode-examples` (`references/shared-company-data.md`).
+
 ## What a form may trust
 
 A form is reached through Factorial, which authenticates the person opening it:

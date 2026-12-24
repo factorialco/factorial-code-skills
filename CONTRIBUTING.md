@@ -10,18 +10,18 @@ repeat the explanation across skills.
 
 | Concept | Owner |
 |---|---|
-| Platform model: processes, modules, execution context, variables, the inheritance model (processes, modules, variables, locales, dependencies), datastore vs storage, versioning & alias model, plans & limits | `fcode-core-concepts` |
+| Platform model: processes, modules, execution context, variables, the inheritance model (processes, modules, variables, locales, dependencies), datastore vs storage, company scopes and common apps, versioning & alias model, plans & limits | `fcode-core-concepts` |
 | Platform journey & support: access requests, development teams, app creation, OAuth app setup, demo companies, Dev/production marketplace experience, installations, the workspace-kinds map (`dev-` / `prod-` / `deploy-` / `base-app`), release & promotion flow, publication (DatoCMS, private apps), escalation channels, support-agent behavior | `fcode-ama` |
 | CLI commands and flow, `metadata.json` / `settings.json` field reference, webhook auth mechanics, the three variables files, `variables.meta.json`, inherited resources on disk, the `FACTORIAL_TOKEN` OAuth procedure, `version_tag` on URLs | `fcode-cli` |
 | Language usage: runtime helpers, code snippets, logging, dependencies, return values | `fcode-javascript` / `fcode-python` |
 | `parametersSchema.json` field types, widgets, validation | `fcode-json-schema` |
-| Forms inside Factorial, public-form consequences, pre-render / pre-fill contract, multi-step | `fcode-forms` |
+| Forms inside Factorial, public-form consequences, pre-render / pre-fill contract, multi-step, the install and shared settings of an app that requires another | `fcode-forms` |
 | Factorial Actions: the `factorial` block field by field (master switch, `awaitResult`, `requiredPolicies`, entry-point sub-blocks), the Factorial One `agentTool` contract and how to write it, reserved lifecycle slugs and `lifecycleRole`, the legacy `form` / `uiTrigger` mirror rules, what is live per phase | `fcode-factorial-actions` |
 | UI trigger buttons inside Factorial: location contract, what the process receives, the `{ data }` / `{ errors }` envelope, form-backed triggers, icon allowlist | `fcode-ui-triggers` |
 | Locales & translations: locale files and inheritance, the `fcode.i18n` helper, form-schema i18n tokens, execution-locale selection, locale versioning, translating the copy a release changes, `i18n:*` and `app:i18n:*` commands | `fcode-i18n` |
 | Agent working method, MCP tools | `fcode-agent` |
 | Pre-production app validation: the check catalog and its severities (Blocker/Warning/Suggestion), the `APP_VALIDATION_REPORT.md` and `.json` formats, the read-only review procedure (live or at a candidate tag) and verdict rules — each checked *rule* stays with its owning skill | `fcode-code-validation` |
-| Releasing an app to production, or a global workspace (a shared base): `fcode releases:request` / `view` / `discard` / `list`, candidates and promotion, the validation gate and the confirmation rules | `fcode-release` |
+| Releasing an app to production, or a global workspace (a shared base): `fcode releases:request` / `view` / `discard` / `list`, candidates and promotion, the validation gate and the confirmation rules; required apps and the `unlisted` state | `fcode-release` |
 | The on-premise agent: what the App, the agent and the connector each own, the SDK's `onPremAgent` / `onprem_agent` calls, the `onprem-agent-events` process and its event contract, scopes, the agent install steps of `base-onprem-agent-js` and `base-onprem-agent-py` | `fcode-onprem-agent` |
 | The connector side of the on-premise agent: the folder contract as a partner connector sees it (atomic writes, push batches and replies, pull batches and acks, `failed\`), running it on the customer's machine, the sample connector | `factorial-onprem-connector` (in `partners/`) |
 | Worked, adaptable examples (code, not rules — rules live with their owner) | `fcode-examples` |

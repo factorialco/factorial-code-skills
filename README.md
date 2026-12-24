@@ -24,7 +24,7 @@ npx skills add factorialco/factorial-code-skills --skill fcode-javascript
 | Skill | What it covers |
 |-------|----------------|
 | [`fcode-ama`](skills/fcode-ama) | The platform user journey and support: access requests, teams, app creation, OAuth setup, demo companies, the Test marketplace, releases, publication, escalation paths. |
-| [`fcode-core-concepts`](skills/fcode-core-concepts) | Platform architecture: processes, modules, execution context, variables, datastore, storage, plans & limits, workspace layout. Start here. |
+| [`fcode-core-concepts`](skills/fcode-core-concepts) | Platform architecture: processes, modules, execution context, variables, datastore, company scopes, storage, plans & limits, workspace layout. Start here. |
 | [`fcode-javascript`](skills/fcode-javascript) | Writing JavaScript (Node.js v22) processes and modules. |
 | [`fcode-python`](skills/fcode-python) | Writing Python 3.13 processes and modules. |
 | [`fcode-json-schema`](skills/fcode-json-schema) | Authoring `parametersSchema.json` input-parameter schemas. |
@@ -37,7 +37,7 @@ npx skills add factorialco/factorial-code-skills --skill fcode-javascript
 | [`fcode-code-validation`](skills/fcode-code-validation) | Pre-production review of an app: clone the workspace read-only, run the static check catalog, and write `APP_VALIDATION_REPORT.md` with a ✅/❌ release verdict. |
 | [`fcode-release`](skills/fcode-release) | Release an app to production with `fcode releases:request`, which tags a candidate of its `dev-` workspace for review; a second person promotes a candidate into `prod-`. Gated by validation and explicit confirmation. Also covers releasing a global workspace such as `base-app-js`. |
 | [`fcode-onprem-agent`](skills/fcode-onprem-agent) | Exchanging files with software on the customer's own machines through the on-premise agent: pushing files, handling replies and incoming files in `onprem-agent-events`, scopes, and the agent install step. |
-| [`fcode-examples`](skills/fcode-examples) | Reference implementations: a marketplace payroll integration, an inbound import tracked as a sync run, a custom app with install/uninstall lifecycle, and utility processes. |
+| [`fcode-examples`](skills/fcode-examples) | Reference implementations: a marketplace payroll integration, an inbound import tracked as a sync run, a custom app with install/uninstall lifecycle, two apps sharing company data, and utility processes. |
 
 ### Integrations framework
 

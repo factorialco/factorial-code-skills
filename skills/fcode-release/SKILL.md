@@ -1,6 +1,6 @@
 ---
 name: fcode-release
-description: Release a Factorial Code app to production — validate it, then request the release with `fcode releases:request` (or the console's Request release dialog), which tags a candidate on the dev workspace for review until a second person promotes a candidate into prod. Use when releasing, promoting, or deploying a Factorial Code (fcode) app's dev workspace to production, requesting, updating, discarding or checking a release, pushing a dev- workspace's code to its prod- counterpart, or releasing a new version of a global workspace such as base-app-js.
+description: Release a Factorial Code app to production — validate it, then request the release with `fcode releases:request` (or the console's Request release dialog), which tags a candidate on the dev workspace for review until a second person promotes a candidate into prod. Use when releasing, promoting, or deploying a Factorial Code (fcode) app's dev workspace to production, requesting, updating, discarding or checking a release, pushing a dev- workspace's code to its prod- counterpart, releasing a new version of a global workspace such as base-app-js, or shipping an app that requires another app or is unlisted.
 license: MIT
 metadata:
   category: factorial-code
@@ -258,3 +258,56 @@ Gate every release with `fcode-code-validation` — see the procedure.
   as the summary says, then request again.
 - **`Release X not discarded: …`**: the user may not discard it; the
   message says who can.
+
+## Required apps and unlisted apps
+
+An app that reads company data another app collects declares that **common app**
+as a **required app** (the model: `fcode-core-concepts` §Company scopes and
+common apps). Both settings live in the App's settings in the dashboard,
+**Configuration → Shared data**. Everyone on the App sees them; only operators
+and Factorial admins of the App's team change them. They are not part of a
+release: a change applies at once.
+
+- **Required Apps** is an ordered list, the install order. It is one level deep:
+  an app that others require cannot require apps itself.
+- **Unlisted** is for a common app: it is never in the marketplace catalogue or
+  its search, and Factorial One does not offer it. Companies get it only with
+  an app that requires it. Its forms keep working for the companies that have it.
+
+**Installing**
+
+- **From the marketplace, the customer installs the related app** and the
+  required ones run first, as steps of the same install (`fcode-forms`).
+- **Everywhere else, the required app must already be `active`** for that
+  company. Otherwise the install, or the reinstall of an uninstalled app, is
+  refused with `REQUIRED_APP_MISSING`, from the dashboard too. In Factorial the
+  customer reads "This app requires … Open this app in the marketplace to
+  install everything it needs".
+- **To test**, install the common app from the dashboard first (allowed there
+  even when it is unlisted), then the related one.
+- **Companies that already have the app are not affected** by a requirement
+  added later: nothing asks them to install the common app. Until they have it,
+  the scope is empty for them, so the related app needs a fallback.
+
+**Order when shipping both**
+
+1. Have the scope granted to both apps: `write` for the common app, `read` for
+   the related one.
+2. Release the common app and make it unlisted.
+3. Add it to the related app's Required Apps, then release the version that
+   reads the scope. With the requirement in place and the common app not
+   installable yet, no company can install the related app.
+
+**Uninstalling**
+
+- **A required app cannot be uninstalled** while the company has an app that
+  requires it (`REQUIRED_BY_INSTALLED_APPS`). The customer reads "Other apps
+  need this one. To uninstall it, first uninstall …".
+- **An unlisted app is uninstalled with the last app that requires it.** Its
+  own `uninstall` process does not run then, so don't rely on that process to
+  clean up a common app. The scope's data is kept.
+- **A listed required app stays**, and so does an unlisted one when only the
+  requirement is removed from the settings.
+- **Never suspend a common app to pause it.** While other installed apps require it, a
+  suspended one can be neither reactivated nor uninstalled, and new installs of
+  those apps fail for that company until all of them are uninstalled.
