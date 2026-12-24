@@ -40,8 +40,9 @@ When making and testing changes in an already-cloned workspace:
 Pushing updates the **current** (unversioned) code only: consumers pinned to the
 `stable` alias — which webhook URLs should always be — keep
 running the released version until the alias moves. Releases (publishing a
-workspace version and re-pointing `stable`) happen separately, normally from the
-web UI (see below).
+workspace version and re-pointing `stable`) happen separately — request one with
+`fcode releases:request` or from the console (`fcode-release`); the CLI cannot
+create a version or move an alias directly (see below).
 
 Development cycle for a new process, and deploying an existing, tested one:
 
@@ -63,7 +64,7 @@ the everyday flow.
 |---|---|
 | `references/metadata-json.md` | Editing a process's `metadata.json`: every field, `webhook` auth modes (`NONE` / `TEAM` / `CUSTOM`), the `factorial` block (form, UI trigger, agent tool, backend), legacy `form` / `uiTrigger`, examples, push/pull rules |
 | `references/webhooks.md` | Testing a webhook locally with `fcode http`, the webhook URL and `version_tag=stable`, reading `fcode.context.request` to verify an HMAC signature, the workspace `webhookAuth` |
-| `references/settings-json.md` | Editing `settings.json`: `parentTeams` and version pins, `zoneId`, the error handler process and its parameters, inherited settings, `webhookAuth`, the Factorial One `agentDescription` / `availableInOne`, `primaryLocale`, `requiredLocales`; publishing workspace versions and moving the `stable` alias (`settings:versions:*`, `settings:aliases:*`, `settings:push`) |
+| `references/settings-json.md` | Editing `settings.json`: `parentTeams` and version pins, `zoneId`, the error handler process and its parameters, inherited settings, `webhookAuth`, the Factorial One `agentDescription` / `availableInOne`, `primaryLocale`, `requiredLocales`; the read-only `versions` / `aliases` mirror and how releases publish them (`settings:versions:list`, `settings:aliases:list`, `settings:push`) |
 | `references/variables.md` | Blank variable values (and how they delete a variable on push), overriding an inherited variable, `variables.meta.json` and sensitive variables, getting secret values and `FACTORIAL_TOKEN` for local runs, company tokens on installations |
 | `references/team-and-app.md` | `remote:add` / `remote:set`, cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, `app:push` for the README and `MARKETPLACE.md`, `releases:*`, `app:i18n:*` |
 
@@ -78,10 +79,11 @@ the everyday flow.
   when local and cloud diverge — `settings:pull` included, which refuses to wipe an
   unpushed `settings.json`. Run `fcode diff` first to show the user exactly what
   would be discarded, and only use `--force` with explicit user confirmation.
-- **Editing `versions` / `aliases` in `settings.json` releases on push**: adding a tag
-  publishes that workspace version, removing one deletes it from the cloud
-  (cascading), re-pointing an alias is a release or rollback. Same rule as
-  `settings:versions:*` / `settings:aliases:*` — **don't touch unless explicitly asked.**
+- **`versions` / `aliases` in `settings.json` are read-only.** They mirror the
+  cloud; `pull` / `push` / `status` / `diff` refresh them, and `push` warns when
+  you hand-edited them before replacing them with the cloud's list. Editing them
+  never publishes a version or moves an alias — publish one by requesting a
+  release (`fcode releases:request`, see `fcode-release`).
 - **Never edit inherited resources.** `variables.inherited.env`,
   `i18n/<locale>.inherited.yaml`, and inherited processes/modules are owned by
   parent workspaces, regenerated on pull, and never pushed (see below).
@@ -222,9 +224,10 @@ the internationalization workflow in `fcode-i18n`.
   keys a process may name in `factorial.requiredPolicies`, and who holds each:
   `fcode-factorial-actions`.
 - **`fcode settings:pull` / `settings:push` / `settings:status`,
-  `settings:versions:*`, `settings:aliases:*`** — sync `settings.json`, publish a
-  workspace version, move `stable`: `references/settings-json.md`. **Don't create
-  versions or move `stable` unless explicitly asked.**
+  `settings:versions:list`, `settings:aliases:list`** — sync `settings.json` and
+  list the read-only workspace versions and aliases: `references/settings-json.md`.
+  Publish a version by requesting a release (`fcode releases:request`, see
+  `fcode-release`).
 
 ## Process metadata — `metadata.json`
 

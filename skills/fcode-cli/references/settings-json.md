@@ -1,6 +1,6 @@
 # Workspace settings — `settings.json`, versions and aliases
 
-Reference for `fcode-cli`: every field of the workspace `settings.json` (`parentTeams`, `zoneId`, `errorHandlerConfig`, `webhookAuth`, `factorial`, `primaryLocale`, `requiredLocales`, `versions`, `aliases`), the error handler process and its parameters, inherited settings and `settings.inherited.json`, the Factorial One description, and the `settings:*`, `settings:versions:*` and `settings:aliases:*` commands that publish workspace versions and move the `stable` alias.
+Reference for `fcode-cli`: every field of the workspace `settings.json` (`parentTeams`, `zoneId`, `errorHandlerConfig`, `webhookAuth`, `factorial`, `primaryLocale`, `requiredLocales`, `versions`, `aliases`), the error handler process and its parameters, inherited settings and `settings.inherited.json`, the Factorial One description, and the `settings:*` commands, including the read-only `settings:versions:list` / `settings:aliases:list` (workspace versions are published by requesting a release, not from the CLI).
 
 ## Fields
 
@@ -47,11 +47,11 @@ hand-written list of slugs stays valid. The `version` is a tag or an alias of
 rejected. What pinning changes is in `fcode-core-concepts`; don't add or change
 one unless explicitly asked.
 
-`versions` and `aliases` are **synced state**, not a read-only mirror: they count
-towards the content hash (edits show as modified in `fcode status`) and
-`settings:push` applies them, with the diff semantics in `settings:pull` / `settings:push` / `settings:status` below. Only the set of tags and
-the `name` → `tag` pairings are compared — a published version's `comment` can
-no longer be changed, and `createdAt` is server-assigned.
+`versions` and `aliases` are a **read-only mirror** of the cloud: they count
+towards the content hash (a hand edit shows as modified in `fcode status`), but
+`settings:push` never publishes a version or moves an alias. It warns when you
+hand-edited them, then replaces them with the cloud's list. To publish a version
+or move an alias, request a release (see below).
 
 ## The error handler process
 
@@ -169,7 +169,7 @@ version before deleting one removed from the file (the deletion **cascades**;
 match. `settings:status` compares them too, and `settings:pull` refuses to
 overwrite a `settings.json` with unpushed local edits.
 
-## `fcode settings:versions:*` / `fcode settings:aliases:*`
+## `fcode settings:versions:list` / `fcode settings:aliases:list`
 
 Workspace versioning publishes a version of the **whole workspace**: every
 process, module and locale the team owns gets a version with the same tag. The
@@ -178,33 +178,16 @@ own modules and locales at it (model in `fcode-core-concepts`).
 
 **An App and a global workspace** (a shared base such as `base-app-js`) publish
 versions through a release: `fcode releases:request`, then review and promotion
-in the dashboard (`fcode-release`). Don't use the commands below for them: they
-skip the review.
+in the dashboard (`fcode-release`). Promoting a release, or setting one stable,
+moves `stable`.
 
-For any other workspace, versions are published from the web UI (team settings →
-**Versions** tab). These commands are the imperative equivalent, and editing
-`settings.json`'s `versions` / `aliases` then pushing is the declarative one.
-**Don't create versions or move `stable` unless explicitly asked.**
+The CLI cannot create, delete or move a version or an alias directly — the
+`settings:*` commands only list them:
 
 ```sh
-fcode settings:versions:create v1.0.0 --comment "First stable release"
 fcode settings:versions:list
-fcode settings:versions:delete v1.0.0     # cascades; asks confirmation unless --force
-
-fcode settings:aliases:set stable v1.0.0  # create or re-point; rollback = older tag
 fcode settings:aliases:list
-fcode settings:aliases:delete stable
 ```
 
-- **`settings:versions:create`** skips entities already carrying the exact tag and
-  reports a per-entity summary (created / skipped / failed — the version's
-  manifest), then pulls so the `versions/<tag>/` folders and `settings.json` refresh
-  locally. Re-running the same tag after a partial failure only publishes what
-  is still missing.
-- **`settings:versions:delete` cascades**: every owned process, module, locale and
-  dependency version with the tag is deleted, together with the aliases,
-  executions, and schedules referencing them.
-- **`settings:aliases:set` upserts** — it creates the alias or re-points an existing
-  one on every owned entity that has the target tag published (entities without
-  it are skipped and reported). Re-pointing `stable` at an older tag **is** the
-  rollback: every consumer pinned to `stable` switches in one operation.
+The `versions` / `aliases` in `settings.json` are a read-only mirror; a
+hand-edited entry is refreshed on the next push, with a warning.

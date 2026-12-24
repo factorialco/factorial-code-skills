@@ -44,8 +44,10 @@ requester may promote it.
 - **A released version keeps its `-rc.` tag.** `fcode settings:aliases:list`
   shows `1.8.0` and `stable` pointing at `1.8.0-rc.N.<id>`: that tag is the
   release, not an unreleased candidate. Never delete it as a leftover.
-- **Don't release with `settings:versions:*` or `settings:aliases:*`.** They
-  skip the review.
+- **The CLI cannot create a version or move an alias directly.**
+  `fcode settings:versions:list` / `settings:aliases:list` only list them;
+  releasing a global workspace always goes through `fcode releases:request` and
+  the review.
 - **Versions are plain `X.Y.Z`**, higher than the highest deployed release of
   the same major. A new major must be higher than every deployed release.
 - **Patching an older major publishes the live code.** After 2.0.0 the

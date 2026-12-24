@@ -53,10 +53,9 @@ Two consequences of that model:
 
 An App or a global workspace (`base-app-js`) publishes versions and moves
 `stable` through a release (`fcode-release`), also when the user asks for a
-version explicitly. For any other workspace, versions are published and aliases
-linked from the web UI (team settings → **Versions** tab). The CLI equivalents (`fcode settings:versions:*` /
-`settings:aliases:*`) are documented in `fcode-cli` — don't create versions or move
-`stable` unless explicitly asked.
+version explicitly. The `fcode settings:versions:list` / `settings:aliases:list`
+commands (documented in `fcode-cli`) only list them: the CLI cannot create a
+version or move `stable` — don't request a release unless explicitly asked.
 
 A **version tag** (`v1.0.0`) is unrelated to `metadata.json` `tags` — those are
 process labels (used e.g. for MCP-tool exposure, see `fcode-agent`).
