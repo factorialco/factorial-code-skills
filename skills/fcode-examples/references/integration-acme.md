@@ -25,21 +25,29 @@ Factorial ──apps/sync──▶ processes/sync          (inherited from base-
 The integration is a **vertical** (what it syncs) composed with a **delivery
 mode** (how it delivers), both inherited:
 
-| Vertical | Module | `dataType` |
-|---|---|---|
-| `CompensationsSync` | `compensations-sync` | `compensations` (payroll-run compensations) |
-| `ExpensesSync` | `expenses-sync` | `expenses` |
-| `LeavesSync` | `leaves-sync` | `leaves` |
-| `FinanceVendorSync` | `finance-vendor-sync` | `finance_vendors` |
-| `FinancialDocumentSync` | `financial-document-sync` | `financial_documents` |
-| `EmployeeUpdatesSync` | `employee-updates-sync` | `employee_updates` (hires, terminations, contract and personal changes, leaves, worked time; branch on the item's `sync_type`) |
-| `WorkedTimeSync` | `worked-time-sync` (a named export: `const { WorkedTimeSync } = …`) | `worked_time` |
-| `FinanceJournalEntrySync` | `finance-journal-entry-sync` | `finance_journal_entries` |
-| `FinancePurchaseOrderSync` | `finance-purchase-order-sync` | `finance_purchase_orders` |
-| `FinanceTaxCodeSync` | `finance-tax-code-sync` | `finance_tax_codes` |
+| Vertical | Module | `dataType` | Catalogue type |
+|---|---|---|---|
+| `CompensationsSync` | `compensations-sync` | `compensations` (payroll-run compensations) | `compensations/compensation` |
+| `ExpensesSync` | `expenses-sync` | `expenses` | `expenses/expense` |
+| `LeavesSync` | `leaves-sync` | `leaves` | `employee_updates/leave` |
+| `FinanceVendorSync` | `finance-vendor-sync` | `finance_vendors` | `finance/vendor` |
+| `FinancialDocumentSync` | `financial-document-sync` | `financial_documents` | `finance/financial_document` |
+| `EmployeeUpdatesSync` | `employee-updates-sync` | `employee_updates` (hires, terminations, contract and personal changes, leaves, worked time; branch on the item's `sync_type`) | One per kind of change: `employee_updates/new_hire`, `…/termination`, `…/contract_change`, `…/leave`, `…/worked_time`, and one `…/personal_change_*` per field (below) |
+| `WorkedTimeSync` | `worked-time-sync` (a named export: `const { WorkedTimeSync } = …`) | `worked_time` | `employee_updates/worked_time` |
+| `FinanceJournalEntrySync` | `finance-journal-entry-sync` | `finance_journal_entries` | `finance/journal_entry` |
+| `FinancePurchaseOrderSync` | `finance-purchase-order-sync` | `finance_purchase_orders` | `procurement/purchase_order` |
+| `FinanceTaxCodeSync` | `finance-tax-code-sync` | `finance_tax_codes` | `finance/tax_code` |
 
-Factorial can't start every one of these yet: check `fcode-ama`
+The catalogue type is what `factorial.integration` declares (`fcode-cli`
+`references/settings-json.md`), and it can differ from the resource the class
+reads. Factorial can't start every one of these yet: check `fcode-ama`
 `references/journey.md` before choosing one.
+
+The `employee_updates/personal_change_*` types: `id`, `name`, `irpf`, `bank`,
+`gender`, `health_insurance`, `address`, `residence`, `workplace`,
+`nationality`, `email`, `phone_number`, `permits_and_certificates`,
+`taxes_and_deductions`, `work_activity`, `birth_name`, `academic_title`,
+`country_of_birth`, `place_of_birth`.
 
 | Mode | Module | You implement | Use when |
 |---|---|---|---|

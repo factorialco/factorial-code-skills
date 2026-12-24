@@ -66,8 +66,10 @@ Gate every release with `fcode-code-validation` — see the procedure.
   the candidate leaves unset makes prod inherit it again. A variable dev owns
   that prod lacks, and the non-versioned settings, must be set in prod by
   hand, in its variables page or settings; the request lists the missing
-  variables, so tell the user before they confirm. What the copy does:
-  `fcode-ama` (`references/journey.md` §8).
+  variables, so tell the user before they confirm. The exception is an
+  integration App's catalogue (`factorial.integration`): it ships with the
+  candidate, so push it to dev before requesting, and never set it in prod.
+  What the copy does: `fcode-ama` (`references/journey.md` §8).
 - **Settings that only prod has are cleared.** Teams used to set the four
   versioned settings on prod by hand. Before an App's first release with this
   behaviour, compare prod's own primary locale, error handler, agent
