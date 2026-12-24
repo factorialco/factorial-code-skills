@@ -166,7 +166,8 @@ capability per data type, each with a direction, a mode and its syncable types.
       "schemaVersion": 1,
       "capabilities": [
         { "direction": "outbound", "mode": "file", "syncableTypes": [{ "type": "compensations/compensation" }] },
-        { "direction": "inbound", "mode": "api", "syncableTypes": [{ "type": "expenses/expense" }] }
+        { "direction": "inbound", "mode": "api", "syncableTypes": [{ "type": "expenses/expense" }] },
+        { "direction": "inbound", "mode": "api", "processor": "factorial_code", "syncableTypes": [{ "type": "finance/vendor" }] }
       ]
     }
   }
@@ -177,6 +178,17 @@ capability per data type, each with a direction, a mode and its syncable types.
   `file` for a `FileSync` one (`fcode-examples`). It tells Factorial how to
   start and show the sync, and never changes what the code does: change both
   together. An inbound capability is always `api`.
+- **Take each `type` from a list, never from the code.** Some differ from the
+  resource the class reads: worked time is `employee_updates/worked_time` here
+  and `attendance/worked_time` there. Exports: the "Catalogue type" column in
+  `fcode-examples` `references/integration-acme.md`. Imports: the registered
+  types in its `references/integration-inbound.md`. `fcode push` checks only the
+  shape, and Factorial skips a capability with a type it doesn't know: the sync
+  never shows up and nothing says why.
+- **Vendor and tax code imports need `"processor": "factorial_code"`.** Factorial
+  has a page that starts them, and without it an inbound capability is taken as
+  started by the App, so Factorial never calls the App. Leave `processor` out of
+  every other capability.
 - **An App created in the dashboard as an integrations-framework App starts
   with one**, from the data types and the mode picked there. Run
   `fcode settings:pull` to get it before writing one by hand.
@@ -186,8 +198,10 @@ capability per data type, each with a direction, a mode and its syncable types.
   uploads the whole file.
 - **Never inherited.** Absent leaves the cloud workspace's as it is; `null`
   removes it.
-- Customers get the catalogue of the App's `stable` release; the team's demo
-  companies read the development workspace live.
+- **Set it only in `dev-…`.** Unlike the variables, it ships with the release:
+  a candidate takes the catalogue the development workspace has when it is
+  tagged. Factorial never reads the one of `prod-…`. Customers get the catalogue
+  of the App's `stable` release; the team's demo companies read `dev-…` live.
 - Declaring a capability does not register the integration with Factorial, which
   is still needed before its first sync run (`fcode-ama`).
 
@@ -214,7 +228,11 @@ overwrite a `settings.json` with unpushed local edits.
 replacing the cloud's**; with no terminal to answer it leaves them as they are
 and exits 1. Show the user `fcode settings:diff`, then run
 `fcode settings:pull --force` and redo the local change. `settings:push --force`
-discards what someone saved in the cloud: only with explicit user confirmation.
+discards what someone saved in the cloud and deletes the versions and aliases
+missing from the file, a release's included: only with explicit user
+confirmation. When only versions or aliases changed in the cloud, as after a
+release, the push keeps them and uploads the settings without asking; run
+`fcode settings:pull` to get them into the file.
 
 ## `fcode settings:versions:*` / `fcode settings:aliases:*`
 
