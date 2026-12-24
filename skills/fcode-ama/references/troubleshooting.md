@@ -175,7 +175,9 @@ Release rules (lifecycle, who promotes or discards, four eyes) are in
 - **"My app isn't in the production marketplace."** Checklist: (1) it needs a
   deployed release (`published` status); (2) if it's **private**, it's only
   visible to its allowed companies — for anyone else it doesn't exist; (3)
-  the listing needs metadata (fallback description or linked DatoCMS record).
+  the listing needs metadata (fallback description or linked DatoCMS record);
+  (4) an **unlisted** app never appears: companies get it with an app that
+  requires it (`fcode-release`).
 - **"I edited the Publication tab but the listing shows something else."**
   A linked DatoCMS record overrides fallback metadata **field by field** —
   edit the DatoCMS record (or unlink it) for those fields.

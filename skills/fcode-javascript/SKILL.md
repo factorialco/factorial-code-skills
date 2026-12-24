@@ -162,6 +162,49 @@ await fcode.storage.delete("path/myfile.txt");
 
 **Local disk:** write temp files under `process.env.TMP_DATA_DIR`.
 
+### Company scopes
+
+Data that several apps of a company share lives in a company scope (model, and
+who may read or write, in `fcode-core-concepts`). `scope(name)` returns the
+same helper as `fcode.datastore`, pointing at the scope:
+
+```javascript
+const shared = fcode.datastore.scope("social-security-es"); // not async
+
+// In the common app, the only one that may write
+await shared.set("cccs", JSON.stringify(cccs));
+await shared.set("certificate", certificateBase64, true); // encrypted, as above
+
+// In a related app: a missing key reads as "" — check before parsing
+const raw = await shared.get("cccs");
+if (!raw) throw new Error("The shared Social Security settings are not complete");
+const cccs = JSON.parse(raw);
+```
+
+`get`, `keys`, `count` and `isEncrypted` need `read`; `set`, `del` and `expire`
+need `write`. `get` decrypts what the common app encrypted. `fcode.datastore`
+itself stays on the installation's own data.
+
+**Errors.** Opening a scope checks only its name; access is checked on the first
+call, which rejects with one of these messages:
+
+| Message | Meaning |
+|---|---|
+| `Invalid datastore scope. …` | Thrown by `scope()` itself: the name takes lowercase letters, numbers and hyphens, 64 at most |
+| `Datastore: this App has no access to the scope '<scope>'` | Not granted to this app, or no such scope. Reads fail too, they never come back empty |
+| `Datastore: this App can only read the scope '<scope>'` | `set`, `del` or `expire` from an app with `read` access |
+| `Datastore: only an installed App can use a company scope` | Run in a workspace that is not an installation, such as `dev-` |
+| `Datastore: entry too large (<n> bytes, max 262144).` | Key and value together go over 256 KB |
+| `Datastore: Max entries reached (1000).` | A new key in a full scope; overwriting an existing key still works |
+| `Datastore: too many different scopes for this execution` | An 11th scope name in one execution |
+| `Datastore: the access to the scope '<scope>' could not be checked` | Temporary platform failure: safe to retry |
+
+Don't turn these errors into "no data": a missing grant is a setup problem to
+report, an empty string is data the customer has not entered.
+
+Locally, `fcode run` has no `scope()`, so the call fails there. Keep the
+code that opens the scope in one function, and test it in an installation.
+
 ## Variables, schedules & OAuth
 
 Read/write team variables and manage process schedules at runtime — scoped to
