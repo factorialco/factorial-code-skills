@@ -46,31 +46,45 @@ signing in. The creation flow asks for:
    either direction** and **whoever owns that system** (a vendor's product or
    the customer's own internal API alike):
    - **Outbound** (Factorial → external system): **employee compensation,
-     expenses, and employee updates (for example, leaves)**. The App inherits
-     the sync process and the `record-sync` core, and ships only the mapping
-     and delivery of its records (`fcode-examples`); webhook delivery,
-     retries and per-customer isolation come with it, so it never polls for
-     changes or keeps its own cursor and idempotency keys.
+     expenses, financial documents, worked time, and employee updates** (new
+     hires, terminations, contract and personal data changes, leaves).
+     Factorial starts worked time only as a file for now, and exports
+     financial documents only through an API. An App can also be built to
+     export vendors, tax codes, journal entries and purchase orders, but
+     Factorial can't start those yet, and neither can the App: tell the user
+     before they build on it. The App inherits the sync process and the
+     `record-sync` core, and ships only the mapping and delivery of its
+     records (`fcode-examples`); webhook delivery, retries and per-customer
+     isolation come with it, so it never polls for changes or keeps its own
+     cursor and idempotency keys.
    - **Inbound** (external system → Factorial, an import): records Factorial
      tracks as inbound sync rows, today compensations (payroll results),
-     expenses, finance vendors and financial documents, and employee updates.
+     expenses, finance vendors, financial documents and tax codes, leaves, and
+     employees and teams.
      The App reads the external system and extends `InboundRecordSync`
      (`fcode-examples` `references/integration-inbound.md`; docs:
      `/docs/building-apps/inbound-sync/`).
 
-   What starts a sync run is a separate question from its direction: either
-   way it starts on a schedule, when a user starts it from Factorial's UI (a
-   sync or an import button), or when the App's own code starts it through
-   the API (`syncRuns.create`, in either direction). So the user's own
-   trigger (a process polling a payroll run's state, say) can start a
-   framework sync. It does not apply to notifications or messages (Slack, email), reports or read-only
+   When the user creates the App, they also pick how it delivers its export
+   syncs, through the other system's **API** or as a **file**, and its export
+   and import syncs. That preselects the OAuth scopes and starts the App's
+   catalogue, which can be changed later (`fcode-cli`
+   `references/settings-json.md`). Recommend the mode from what the external
+   system takes in; the App's code has to match it.
+
+   In either direction a sync run starts on a schedule or when a user starts
+   it from Factorial's UI (a sync or an import button). The App's own code can
+   also start an **import** through the API (`syncRuns.create`), so the user's
+   own trigger (a process polling the external system, say) can start one. It
+   can't start an export: Factorial does. The framework does not apply to
+   notifications or messages (Slack, email), reports or read-only
    automations. When the user describes a design of their own (polling
    payroll runs, their own trigger, a hand-built import, say), there is a
    better way to build it, and the point is to show them why: compare the
    two side by side as the customer's payroll or finance admin lives them.
-   With the framework, their trigger still works (the App starts the sync
-   through the API), a sync can also run on a schedule or from a sync or
-   import button in Factorial, and the admin sees there that everything
+   With the framework, a sync runs on a schedule or from a sync or import
+   button in Factorial (for an import, their own trigger still works, since
+   the App can start it), and the admin sees there that everything
    synced or imported, or which items failed and why, or a missing
    configuration that needs attention. With their design, a failure stays in
    the App's logs and the admin finds out late. Recommend the framework,
@@ -83,7 +97,8 @@ signing in. The creation flow asks for:
    other shape.
 
    **A syncing App also has to be registered with Factorial.** The data types
-   picked at App creation only preselect OAuth scopes. Factorial starts or
+   picked at App creation don't do that: they preselect the OAuth scopes and
+   start the App's catalogue. Factorial starts or
    accepts sync runs only for an integration it has registered, inbound or
    outbound, and developers can't do that themselves. Before the first sync
    run, ask for it: internal Factorial developers in Slack

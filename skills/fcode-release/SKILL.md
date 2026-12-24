@@ -65,7 +65,9 @@ Gate every release with `fcode-code-validation` — see the procedure.
   variables page; the request lists them, so tell the user before they
   confirm. Settings such as the App's description for Factorial One are
   prod's own: edit them in the prod workspace's **Settings › Factorial** tab
-  (`fcode-cli` §Workspace settings).
+  (`fcode-cli` §Workspace settings). The exception is an integration App's
+  catalogue (`factorial.integration`): it ships with the candidate, so push it
+  to dev before requesting, and never set it in prod.
 - **Promotion overwrites and deletes in prod.** The candidate's version of
   every process, module and locale replaces prod's, so a fix made only in
   prod is lost: port it to dev first. Every one prod has and the candidate

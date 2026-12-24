@@ -15,7 +15,7 @@ exists first).
 | `zoneId` | string, optional | Team timezone (e.g. for schedules) |
 | `errorHandlerConfig` | object, optional | `{ "processSlug": "<slug>", "tag": null }` — process invoked when an execution errors; `tag` pins it to a version tag or alias (`null` = current version) |
 | `webhookAuth` | object, optional | `{ headerName?, variableKey }` — the configuration every `authMode: TEAM` webhook inherits |
-| `factorial` | object, optional | `{ agentDescription?, availableInOne? }` — the App's description for Factorial One (below) |
+| `factorial` | object, optional | `{ agentDescription?, availableInOne?, integration? }` — the App's description for Factorial One, and an integration App's catalogue (both below) |
 | `primaryLocale` | string, optional | The workspace's main language: the locale used when a caller names none, and the key-level fallback for untranslated keys (see `fcode-i18n`) |
 | `requiredLocales` | array of strings, optional | The locales every App release must translate its copy into before it can be promoted, at most 100 (see `fcode-i18n` §Choosing the App's languages); `null` or `[]` for none. Ask the user which languages before setting it |
 | `versions` | array, optional | Workspace versions: `{ tag, comment?, createdAt? }` — declaring a new `tag` and pushing publishes it; omit `createdAt`, the cloud fills it in |
@@ -153,6 +153,61 @@ set in the App workspace's `settings.json` (`app/settings.json` in a team clone)
   (`fcode-release`). A change may take about a minute to show in the
   catalogue.
 
+## The integration catalogue (`factorial.integration`)
+
+An App built on `base-integration-app` declares what it syncs here: one
+capability per data type, each with a direction, a mode and its syncable types.
+
+```json
+{
+  "parentTeams": ["base-integration-app-js"],
+  "factorial": {
+    "integration": {
+      "schemaVersion": 1,
+      "capabilities": [
+        { "direction": "outbound", "mode": "file", "syncableTypes": [{ "type": "compensations/compensation" }] },
+        { "direction": "inbound", "mode": "api", "syncableTypes": [{ "type": "expenses/expense" }] },
+        { "direction": "inbound", "mode": "api", "processor": "factorial_code", "syncableTypes": [{ "type": "finance/vendor" }] }
+      ]
+    }
+  }
+}
+```
+
+- **An outbound `mode` must match the code**: `api` for an `ApiSync` class,
+  `file` for a `FileSync` one (`fcode-examples`). It tells Factorial how to
+  start and show the sync, and never changes what the code does: change both
+  together. An inbound capability is always `api`.
+- **Take each `type` from a list, never from the code.** Some differ from the
+  resource the class reads: worked time is `employee_updates/worked_time` here
+  and `attendance/worked_time` there. Exports: the "Catalogue type" column in
+  `fcode-examples` `references/integration-acme.md`. Imports: the registered
+  types in its `references/integration-inbound.md`. `fcode push` checks only the
+  shape, and Factorial skips a capability with a type it doesn't know: the sync
+  never shows up and nothing says why.
+- **Vendor and tax code imports need `"processor": "factorial_code"`.** Factorial
+  has a page that starts them, and without it an inbound capability is taken as
+  started by the App, so Factorial never calls the App. Leave `processor` out of
+  every other capability.
+- **An App created in the dashboard as an integrations-framework App starts
+  with one**, from the data types and the mode picked there. Run
+  `fcode settings:pull` to get it before writing one by hand.
+- **It is also edited in the console**, in the development workspace's
+  **Settings › Integrations framework** tab. When the user changed something
+  there, run `fcode settings:pull` before you edit `settings.json`: a push
+  uploads the whole file.
+- **Never inherited.** Absent leaves the cloud workspace's as it is; `null`
+  removes it.
+- **Set it only in `dev-…`.** Unlike the variables, it ships with the release:
+  a candidate takes the catalogue the development workspace has when it is
+  tagged. Factorial never reads the one of `prod-…`. Customers get the catalogue
+  of the App's `stable` release; the team's demo companies read `dev-…` live.
+- Declaring a capability does not register the integration with Factorial, which
+  is still needed before its first sync run (`fcode-ama`).
+
+Every other field and limit:
+`https://code.factorialhr.com/docs/cli#declare-an-integration-apps-catalogue`.
+
 ## `fcode settings:pull` / `settings:push` / `settings:status`
 
 Sync the workspace-level settings in `settings.json` on their own: `settings:pull`
@@ -168,6 +223,16 @@ version before deleting one removed from the file (the deletion **cascades**;
 `--force` skips the prompt), and creating, re-pointing or deleting aliases to
 match. `settings:status` compares them too, and `settings:pull` refuses to
 overwrite a `settings.json` with unpushed local edits.
+
+**When the settings changed on both sides, `settings:push` asks before
+replacing the cloud's**; with no terminal to answer it leaves them as they are
+and exits 1. Show the user `fcode settings:diff`, then run
+`fcode settings:pull --force` and redo the local change. `settings:push --force`
+discards what someone saved in the cloud and deletes the versions and aliases
+missing from the file, a release's included: only with explicit user
+confirmation. When only versions or aliases changed in the cloud, as after a
+release, the push keeps them and uploads the settings without asking; run
+`fcode settings:pull` to get them into the file.
 
 ## `fcode settings:versions:*` / `fcode settings:aliases:*`
 
