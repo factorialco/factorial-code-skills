@@ -192,6 +192,9 @@ capability per data type, each with a direction, a mode and its syncable types.
   `file` for a `FileSync` one (`fcode-examples`). It tells Factorial how to
   start and show the sync, and never changes what the code does: change both
   together. An inbound capability is always `api`.
+- **All of an App's exports share one `mode`.** Factorial reads a single one per
+  App, so with a mix some exports run in the wrong mode. `fcode push` does not
+  check it.
 - **Take each `type` from a list, never from the code.** Some differ from the
   resource the class reads: worked time is `employee_updates/worked_time` here
   and `attendance/worked_time` there. Exports: the "Catalogue type" column in
