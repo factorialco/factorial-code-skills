@@ -231,9 +231,9 @@ return { keepForm: true, message: "Saved", openStep: "taxes" };
   where `false` drops the key and opens the step. Not a Mustache token:
   `"{{accountsLocked}}"` arrives as text, which is ignored with a console
   warning, and the step opens.
-- Use it in the `settings` form, not in `install`: any successful synchronous
-  run of the install form completes the installation, so the first step saved
-  would activate the App with the rest still to fill in.
+- Suggest it for the `settings` form. It is not recommended for `install`: any
+  successful synchronous run of the install form completes the installation, so
+  the first step saved would activate the App with the rest still to fill in.
 - Only a `navigation: "free"` form outside a flow has locked steps; anywhere
   else `locked` is ignored with a console warning, and a read-only form shows
   every step.
