@@ -95,7 +95,7 @@ App console areas (the sidebar groups them into **Build**, **Operate**, and
 |---|---|
 | **Apps** | The team's apps; where a new app is created |
 | **App detail page** | Per-app home: the Getting started checklist and the **Development / Production / Publication / README** tabs |
-| **App settings** | **Marketplace visibility** (who can discover and install the app), **Configuration** (shared data, lifecycle) and **OAuth** (requested scopes plus the development and production credentials) |
+| **App settings** | **Marketplace visibility** (who can discover and install the app), **Configuration** (shared data, required apps, lifecycle) and **OAuth** (requested scopes plus the development and production credentials) |
 | **Demo companies** | The team's demo Factorial companies for testing installs — each App's own, plus any extra ones |
 | **Test marketplace** | Simulation of the production marketplace, run against demo companies |
 

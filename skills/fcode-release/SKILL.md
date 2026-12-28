@@ -262,15 +262,17 @@ Gate every release with `fcode-code-validation` — see the procedure.
 ## Required apps and unlisted apps
 
 An app that reads company data another app collects declares that **common app**
-as a **required app** (the model: `fcode-core-concepts` §Company scopes and
-common apps), and the common app itself is **unlisted**. Both are set in the
+as a **required app** (the model: `fcode-core-concepts` §Shared data and common
+apps), and the common app itself is **unlisted**. Set both with
+`fcode app:settings:set` (`fcode-cli` › `references/team-and-app.md`) or in the
 App's settings in the dashboard. Everyone on the App sees them; only operators
 and Factorial admins of the App's team change them. They are not part of a
 release: a change applies at once.
 
 - **Required Apps**, on the related app, in **Configuration → Shared data**. An
-  ordered list, the install order. It is one level deep: an app that others
-  require cannot require apps itself.
+  ordered list, the install order. Only apps of the same development team, and
+  one level deep: an app that others require cannot require apps itself. Each
+  one gives this app read access to the data it shares.
 - **Unlisted**, on the common app, in **Marketplace visibility → Publication
   state**. Set it on every common app: the other states don't fit one. `draft`
   stops companies from installing it, and so the apps that require it;
@@ -292,16 +294,26 @@ release: a change applies at once.
   even when it is unlisted), then the related one.
 - **Companies that already have the app are not affected** by a requirement
   added later: nothing asks them to install the common app. Until they have it,
-  the scope is empty for them, so the related app needs a fallback.
+  the shared data is empty for them, so the related app needs a fallback.
 
 **Order when shipping both**
 
-1. Have the scope granted to both apps: `write` for the common app, `read` for
-   the related one.
-2. Release the common app and set its publication state to **Unlisted**.
-3. Add it to the related app's Required Apps, then release the version that
-   reads the scope. With the requirement in place and the common app not
-   installable yet, no company can install the related app.
+1. Give the common app its shared data name and make it unlisted, then release
+   it:
+
+   ```sh
+   fcode app:settings:set --shared-data social-security-es --visibility unlisted
+   ```
+
+2. Add it to the related app's required apps, then release the version that
+   reads the data:
+
+   ```sh
+   fcode app:settings:set --requires "Social Security Spain"
+   ```
+
+   With the requirement in place and the common app not installable yet, no
+   company can install the related app.
 
 **Uninstalling**
 
@@ -310,7 +322,7 @@ release: a change applies at once.
   need this one. To uninstall it, first uninstall …".
 - **An unlisted app is uninstalled with the last app that requires it.** Its
   own `uninstall` process does not run then, so don't rely on that process to
-  clean up a common app. The scope's data is kept.
+  clean up a common app. The shared data is kept.
 - **A listed required app stays**, and so does an unlisted one when only the
   requirement is removed from the settings.
 - **Never suspend a common app to pause it.** While other installed apps require it, a

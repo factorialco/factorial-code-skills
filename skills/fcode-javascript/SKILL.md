@@ -162,14 +162,14 @@ await fcode.storage.delete("path/myfile.txt");
 
 **Local disk:** write temp files under `process.env.TMP_DATA_DIR`.
 
-### Company scopes
+### Shared data
 
-Data that several apps of a company share lives in a company scope (model, and
-who may read or write, in `fcode-core-concepts`). `scope(name)` returns the
-same helper as `fcode.datastore`, pointing at the scope:
+A common app shares company data with the apps of its team that require it
+(model, and who may read or write, in `fcode-core-concepts`). `shared(name)`
+returns the same helper as `fcode.datastore`, pointing at that data:
 
 ```javascript
-const shared = fcode.datastore.scope("social-security-es"); // not async
+const shared = fcode.datastore.shared("social-security-es"); // not async
 
 // In the common app, the only one that may write
 await shared.set("cccs", JSON.stringify(cccs));
@@ -181,29 +181,32 @@ if (!raw) throw new Error("The shared Social Security settings are not complete"
 const cccs = JSON.parse(raw);
 ```
 
-`get`, `keys`, `count` and `isEncrypted` need `read`; `set`, `del` and `expire`
-need `write`. `get` decrypts what the common app encrypted. `fcode.datastore`
-itself stays on the installation's own data.
+An app that requires the common one can call `get`, `keys`, `count` and
+`isEncrypted`; `set`, `del` and `expire` are only for the common app. `get`
+decrypts what the common app encrypted. `fcode.datastore` itself stays on the
+installation's own data.
 
-**Errors.** Opening a scope checks only its name; access is checked on the first
+**Errors.** `shared()` checks only the name; access is checked on the first
 call, which rejects with one of these messages:
 
 | Message | Meaning |
 |---|---|
-| `Invalid datastore scope. …` | Thrown by `scope()` itself: the name takes lowercase letters, numbers and hyphens, 64 at most |
-| `Datastore: this App has no access to the scope '<scope>'` | Not granted to this app, or no such scope. Reads fail too, they never come back empty |
-| `Datastore: this App can only read the scope '<scope>'` | `set`, `del` or `expire` from an app with `read` access |
-| `Datastore: only an installed App can use a company scope` | Run in a workspace that is not an installation, such as `dev-` |
+| `Invalid shared data name. …` | Thrown by `shared()` itself: the name takes lowercase letters, numbers and hyphens, 64 at most |
+| `Datastore: this App does not share data called '<name>', nor requires an App of its team that does` | The requirement is missing, or the name is wrong. Reads fail too, they never come back empty |
+| `Datastore: this App can only read '<name>'; only the App that shares it can write` | `set`, `del` or `expire` from an app that is not the common one |
+| `Datastore: only an installed App can use shared data` | Run in a workspace that is not an installation, such as `dev-` |
 | `Datastore: entry too large (<n> bytes, max 262144).` | Key and value together go over 256 KB |
-| `Datastore: Max entries reached (1000).` | A new key in a full scope; overwriting an existing key still works |
-| `Datastore: too many different scopes for this execution` | An 11th scope name in one execution |
-| `Datastore: the access to the scope '<scope>' could not be checked` | Temporary platform failure: safe to retry |
+| `Datastore: Max entries reached (1000).` | A new key when the shared data is full; overwriting an existing key still works |
+| `Datastore: too many different shared data names for this execution` | An 11th name in one execution |
+| `Datastore: the access to the shared data '<name>' could not be checked` | Temporary platform failure: safe to retry |
 
-Don't turn these errors into "no data": a missing grant is a setup problem to
-report, an empty string is data the customer has not entered.
+Don't turn these errors into "no data": a missing requirement is a setup problem
+to report, an empty string is data the customer has not entered.
 
-Locally, `fcode run` has no `scope()`, so the call fails there. Keep the
-code that opens the scope in one function, and test it in an installation.
+Locally, `fcode run`, `test` and `http` keep it in
+`datastore.shared.<name>.json` in the workspace, ignored by git: put there the
+entries the common app would write. Values are in clear and access is not
+checked, so test the requirement in an installation.
 
 ## Variables, schedules & OAuth
 

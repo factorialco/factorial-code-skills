@@ -1,6 +1,6 @@
 ---
 name: fcode-core-concepts
-description: Factorial Code platform architecture and core concepts — processes, modules, execution context, variables, inheritance from parent workspaces, datastore, company scopes shared between apps, file storage, workspace structure, and naming conventions. Use when building, editing, or reasoning about any Factorial Code (fcode) process, module, or workspace; start here before writing process or module code.
+description: Factorial Code platform architecture and core concepts — processes, modules, execution context, variables, inheritance from parent workspaces, datastore, company data shared between apps, file storage, workspace structure, and naming conventions. Use when building, editing, or reasoning about any Factorial Code (fcode) process, module, or workspace; start here before writing process or module code.
 license: MIT
 metadata:
   category: factorial-code
@@ -162,7 +162,7 @@ helpers. See `fcode-javascript` / `fcode-python`.
 - **Datastore** — persistent key-value state across runs (last-run timestamps,
   cursors, dedup IDs, small caches). It belongs to one workspace: each
   installation has its own, and no other app reads it (to share data between
-  apps, see Company scopes below). Strings/numbers only. A value can be
+  apps, see Shared data below). Strings/numbers only. A value can be
   encrypted at rest with a key owned by the workspace by passing `true` as the
   third argument of `set`; reading it back is transparent. That is where a
   secret the process itself must persist between runs (an OAuth token it
@@ -182,48 +182,58 @@ helpers. See `fcode-javascript` / `fcode-python`.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 
-### Company scopes and common apps
+### Shared data and common apps
 
 When several apps of one company need the same data (a Social Security
-certificate, the settings of an accounting tool), the company enters it once
-and the apps share it through a **company scope**: a datastore that belongs to
-the company, not to one installation.
+certificate, the settings of an accounting tool), the company enters it once,
+in a **common app**, and the other apps read it. The data belongs to the
+company, not to one installation.
 
 | Term | What it is |
 |---|---|
-| **Company scope** | A named datastore per company, shared by the apps allowed to use it. The scopes are a fixed list: `social-security-es` and `datev` |
-| **Common app** | The app that owns a scope. It collects the data with its own forms and is the scope's only writer |
-| **Related app** | An app that reads the scope, and declares the common app as a **required app** so that it is installed first |
+| **Common app** | The app that shares data. It has a **shared data name** (`social-security-es`), collects the data with its own forms and is the only one that writes it |
+| **Related app** | An app that declares the common app as a **required app**: it is installed after it and can read the data it shares |
 
-- **A scope is opt-in, and the workspace's own datastore does not change.**
-  Code opens a scope by name with `fcode.datastore.scope("<scope>")`
-  (`fcode-javascript` / `fcode-python`); every other `fcode.datastore` call
-  still works on the installation's own data.
-- **One writer per scope.** An app is granted `read` or `write` on a scope, and
-  a second app with `write` is refused. Related apps cannot write, so whatever
-  has to be renewed, such as a shared OAuth token, is renewed by the common app.
-- **Only a Factorial operator or a Factorial admin of the App's team grants
-  scopes**, sets required apps or makes an app unlisted. Neither the code nor
-  the `fcode` CLI can: ask for it (`fcode-ama` › Escalation), naming the app,
-  the scope and the access.
-- **Grants and requirements are not versioned.** They belong to the App, not to
-  a release: a change reaches every installation without one. A process that is
-  running keeps the access it started with; the next execution gets the new one.
-- **A scope works only in an installed app** (a `deploy-` workspace). A `dev-`
-  workspace and `fcode run` cannot open one: test in an installation.
+- **Requiring the app is what gives access.** There is nothing else to grant:
+  add the common app to the related app's required apps and its code can read;
+  remove it and it stops. The access is read-only.
+- **Only between apps of the same development team.** An app cannot require one
+  of another team, with no exception, and an app linked to another by a
+  requirement cannot be transferred to another team.
+- **The name is the contract with the code.** `fcode.datastore.shared("<name>")`
+  opens the data (`fcode-javascript` / `fcode-python`); every other
+  `fcode.datastore` call still works on the installation's own data. Choose the
+  name well: it is unique in the team, and cannot change while an app requires
+  this one.
+- **One writer.** Related apps cannot write, so whatever has to be renewed, such
+  as a shared OAuth token, is renewed by the common app.
+- **Set it with the CLI**: `fcode app:settings:set` for the shared data name, the
+  required apps and the `unlisted` state (`fcode-cli` ›
+  `references/team-and-app.md`), or in the dashboard. Either way it takes a
+  Factorial operator or a Factorial admin of the App's team. If the command
+  refuses, ask one of them to run it: don't look for another way.
+- **None of it is versioned.** It belongs to the App, not to a release: a change
+  reaches every installation at once. A process that is running keeps the access
+  it started with; the next execution gets the new one.
+- **In the cloud it works only in an installed app** (a `deploy-` workspace), not
+  in a `dev-` one. `fcode run` uses a local file and checks no access, so a run
+  that passes locally does not prove that the requirement is set.
 - **Data of one company never reaches another**: the platform takes the company
   from the installation, and code cannot name it.
 - **`active` does not mean the data is there.** The common app is active once
   the first process of its install form succeeds, and an entry nobody wrote reads as an
   empty string, not as an error. A related app checks every entry it needs.
-- **The entries are a contract between apps.** Document the keys and their
+- **The entries are a contract between apps too.** Document the keys and their
   format in the common app's `README.md`, and add a key rather than changing
   the meaning of one that related apps already read.
-- **Encrypt sensitive values here too**, with the same flag. The scope has its
-  own key per company, so a related app reads what the common app encrypted.
-- **Uninstalling keeps the scope's data**: apps installed again later find it.
+- **Encrypt sensitive values here too**, with the same flag. The shared data has
+  its own key per company, so a related app reads what the common app encrypted.
+- **Uninstalling keeps the shared data**: apps installed again later find it.
   There is no automatic deletion yet, so never tell a customer that
   uninstalling erased it.
+
+"Scope" always means a scope of Factorial's API, which is about consent. Shared
+data has none.
 
 How the apps are installed and removed together is in `fcode-release`, what the
 customer sees in `fcode-forms`, and a worked pair of apps in `fcode-examples`
@@ -311,9 +321,9 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Execution log | 500 lines and 500 KB | Further log entries are dropped |
 | Datastore entries | 20,000 per workspace | Writes fail (HTTP 403) |
 | Datastore entry size | 50 KB | The write fails (HTTP 413) |
-| Company scope entries | 1,000 per company and scope | Writes of new keys fail |
-| Company scope entry size | 256 KB, key included | The write fails |
-| Company scopes per execution | 10 different ones | Opening another one fails |
+| Shared data entries | 1,000 per company and common app | Writes of new keys fail |
+| Shared data entry size | 256 KB, key included | The write fails |
+| Shared data names per execution | 10 different ones | Opening another one fails |
 | Storage files | 1,000 files, 50 MB each | The upload fails |
 | Emails per execution | 3 (see Sending email) | Further sends throw |
 | Email attachments | 10 per email, 10 MB each, 10 MB per email | The send throws |
@@ -336,7 +346,7 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Config that rarely changes; secrets/credentials | **Variables** |
 | State that changes between runs; cached API responses | **Datastore** |
 | A secret the process obtains and must keep between runs (OAuth tokens) | **Datastore**, `set(key, value, true)` |
-| Company data that several apps need | A **company scope**, written by a common app |
+| Company data that several apps need | **Shared data**, written by a common app |
 | Binary files / large exports | **Storage** |
 
 ## Naming conventions

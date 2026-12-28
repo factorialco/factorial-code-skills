@@ -137,7 +137,7 @@ an irreversible action with a checkbox in the form, not a second dialog.
 ## Apps that require another app
 
 A related app can require a common app that collects the data they share
-(`fcode-core-concepts` §Company scopes and common apps). The customer installs
+(`fcode-core-concepts` §Shared data and common apps). The customer installs
 one app and sees one install:
 
 1. **The install is a row of tabs**: one per common app, in the order of Required
@@ -153,9 +153,9 @@ one app and sees one install:
    tab has its app's name, so name a common app after what the customer sets up in
    it ("Social Security"), never "Common" or "Base".
 
-**Consent depends on the scopes each app declares.** An app with no Factorial
-scopes asks for none, so leave the common app's `scopes` empty unless its own
-processes call Factorial's API: the customer then gives one consent, the related
+**Consent depends on the Factorial API scopes each app declares.** An app with no
+Factorial scopes asks for none, so leave the common app's `scopes` empty unless its
+own processes call Factorial's API: the customer then gives one consent, the related
 app's. If both apps declare scopes there are two. After the shared settings, the
 related app's consent waits behind a **Continue** button, as a browser opens the
 consent window only from a click.
@@ -171,7 +171,7 @@ What this asks of the forms:
   a long form with `fields` steps in `ui:steps`, not with `process` steps.
 - **The related app's forms ask only for what is its own.** Don't ask for the
   shared data again, and don't repeat it as read-only fields: the customer sees
-  and changes it in the shared tab. Its processes read the scope when they run.
+  and changes it in the shared tab. Its processes read it when they run.
   Read it in a pre-render only to offer a choice, such as which of the shared
   accounts this app uses.
 - **A related app with nothing of its own to ask has no `install` process.** The

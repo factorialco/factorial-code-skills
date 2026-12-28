@@ -3,23 +3,23 @@
 Several apps need the same company data: here, the contribution account code
 (CCC), the registered company name and the certificate password for Spanish
 Social Security. The company enters it once, in a **common app**, and every
-**related app** reads it. The rules (one writer, who grants access, limits) are
-in `fcode-core-concepts` §Company scopes and common apps; this file is the code.
+**related app** reads it. The rules (one writer, who can read, limits) are in
+`fcode-core-concepts` §Shared data and common apps; this file is the code.
 
 ## Architecture
 
 ```
-COMMON APP  Social Security Spain        (unlisted, `write` on social-security-es)
-  install    form → writes the entries to the scope
+COMMON APP  Social Security Spain        (unlisted, shares social-security-es)
+  install    form → writes the shared entries
   settings   form → shows and changes them; the "Shared settings" tab of related apps
                  │
                  ▼
-SCOPE       social-security-es: ccc · company_name · certificate_password (encrypted)
+DATA        social-security-es: ccc · company_name · certificate_password (encrypted)
                  │
                  ▼
-RELATED APP Payroll reports              (requires the common app, `read` on the scope)
+RELATED APP Payroll reports              (requires the common app, so it can read)
   install    form → asks only for this app's own settings
-  monthly-report   reads the scope on each run
+  monthly-report   reads the shared data on each run
 ```
 
 Each app is its own workspace. They share data, not code:
@@ -32,25 +32,29 @@ processes/settings-prerender/    # current values for the settings form
 README.md                        # documents the entries (the contract)
 
 # related app
-modules/shared-data/             # the only code that opens the scope
+modules/shared-data/             # the only code that opens the shared data
 processes/install/               # only this app's own settings
 processes/monthly-report/
 ```
 
 ## Before the code runs
 
-These are settings of the Apps, not files in the workspace:
+These are settings of the Apps, not files in the workspace. A Factorial operator
+or a Factorial admin of the team, which both apps must belong to, sets them from
+each App folder (`fcode-cli` › `references/team-and-app.md`):
 
-1. A Factorial operator or a Factorial admin of the team grants the scope:
-   `write` to the common app, `read` to the related one.
-2. They set the related app's **Required Apps** to the common app, and make the
-   common app **unlisted** in its **Marketplace visibility** (`fcode-release`
-   §Required apps and unlisted apps).
+```sh
+# common app
+fcode app:settings:set --shared-data social-security-es --visibility unlisted
+
+# related app: requiring the common one is what lets it read
+fcode app:settings:set --requires "Social Security Spain"
+```
 
 ## The contract — the common app's `README.md`
 
 ```markdown
-Scope `social-security-es`. Written only by this app.
+Shared data `social-security-es`. Written only by this app.
 
 | Key | Format | Encrypted |
 |---|---|---|
@@ -91,7 +95,7 @@ One process stores everything, so the app is never active with half of the data.
 // processes/install/index.js
 async function main() {
   const { ccc, companyName, certificatePassword } = fcode.context.parameters;
-  const shared = fcode.datastore.scope("social-security-es");
+  const shared = fcode.datastore.shared("social-security-es");
 
   await shared.set("ccc", ccc);
   await shared.set("company_name", companyName);
@@ -144,7 +148,7 @@ two take their current value from the pre-render, and the password is optional:
 ```javascript
 // processes/settings-prerender/index.js
 async function main() {
-  const shared = fcode.datastore.scope("social-security-es");
+  const shared = fcode.datastore.shared("social-security-es");
   const hasPassword = Boolean(await shared.get("certificate_password"));
 
   return {
@@ -166,7 +170,7 @@ module.exports = { main };
 // processes/settings/index.js
 async function main() {
   const { ccc, companyName, certificatePassword } = fcode.context.parameters;
-  const shared = fcode.datastore.scope("social-security-es");
+  const shared = fcode.datastore.shared("social-security-es");
 
   await shared.set("ccc", ccc);
   await shared.set("company_name", companyName);
@@ -180,16 +184,16 @@ module.exports = { main };
 
 ## Related app — `modules/shared-data`
 
-One module opens the scope and turns empty entries into a clear answer. An entry
-nobody wrote reads as `""`; a missing grant throws, and that error is left to
-surface instead of being reported as missing data:
+One module opens the shared data and turns empty entries into a clear answer. An
+entry nobody wrote reads as `""`; a missing requirement throws, and that error is
+left to surface instead of being reported as missing data:
 
 ```javascript
 // modules/shared-data/shared-data.js
 const REQUIRED_KEYS = ["ccc", "company_name", "certificate_password"];
 
 async function readSharedData() {
-  const shared = fcode.datastore.scope("social-security-es");
+  const shared = fcode.datastore.shared("social-security-es");
   const values = {};
   for (const key of REQUIRED_KEYS) values[key] = await shared.get(key);
   const missing = REQUIRED_KEYS.filter((key) => !values[key]);
@@ -222,7 +226,7 @@ in the "Shared settings" tab. An app with nothing of its own to ask has no
 ```
 
 The process keeps its own setting in the app's own datastore, and checks the
-scope. It does not fail when something is missing: "Shared settings" can be
+shared data. It does not fail when something is missing: "Shared settings" can be
 opened only once this app is installed.
 
 ```javascript
@@ -247,7 +251,7 @@ module.exports = { main };
 
 ## Related app — a process that uses the data
 
-Read the scope on each run instead of copying it to the app's own datastore: a
+Read it on each run instead of copying it to the app's own datastore: a
 change in the shared settings then applies to the next run.
 
 ```javascript
@@ -271,8 +275,10 @@ Never log `values`: it holds the decrypted password.
 
 ## Trying it
 
-Neither app can use the scope from its `dev-` workspace or with `fcode run`.
-Push both, install the common app for a test company from the dashboard, then the
+Locally, `fcode run` uses `datastore.shared.social-security-es.json` in each
+workspace, so the related app needs a copy of the file the common app wrote.
+That tests the code, not the access: neither app can use the shared data from its
+`dev-` workspace. Push both, install the common app for a test company from the dashboard, then the
 related one, and run the processes in the installations.
 
 Check these cases:
@@ -283,17 +289,19 @@ Check these cases:
 - a change in **Shared settings** reaches the next run of the related app;
 - with an entry missing, the install ends with the message above and
   `monthly-report` fails naming the entry;
-- a `set` from the related app fails with `Datastore: this App can only read the
-  scope 'social-security-es'`.
+- a `set` from the related app fails with `Datastore: this App can only read
+  'social-security-es'; only the App that shares it can write`;
+- without the requirement, `monthly-report` fails saying that the app does not
+  require one that shares that data.
 
 ## Adapting
 
-1. Pick the scope that exists for your domain. The list is fixed: ask for a new
-   one (`fcode-ama` › Escalation).
-2. Put in the scope only what more than one app needs. What one app needs stays
-   in its own datastore.
+1. Look for a common app of your team that already shares the data before making
+   one. A new one takes a name for the data, unique in the team.
+2. Share only what more than one app needs. What one app needs stays in its own
+   datastore.
 3. A third-party connection the apps share belongs in the common app: it runs
-   the OAuth flow (`references/oauth-connect.md`), stores the token encrypted in
-   the scope and refreshes it, because related apps cannot write.
+   the OAuth flow (`references/oauth-connect.md`), stores the token encrypted
+   in the shared data and refreshes it, because related apps cannot write.
 4. Don't rely on the common app's `uninstall` process: it does not run when the
    app is removed with the last app that requires it.

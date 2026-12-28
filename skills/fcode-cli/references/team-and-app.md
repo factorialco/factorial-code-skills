@@ -1,6 +1,6 @@
 # Remotes, team clones and App commands
 
-Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), the `releases:*` commands, and the `app:i18n:*` commands.
+Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), the App's visibility, shared data and required apps (`app:settings:*`), the `releases:*` commands, and the `app:i18n:*` commands.
 
 ## `fcode remote:add <workspace-slug>`
 
@@ -122,6 +122,40 @@ fcode app:push --force    # local wins over a cloud edit
   exits non-zero.
 - After a push the local file is rewritten in the canonical form a pull would
   produce, so `team:status` reads it as up to date.
+
+## `fcode app:settings:view` / `set`
+
+Read and change the settings of the App that decide how it shares company data
+with other apps of its team (`fcode-core-concepts` §Shared data and common apps).
+Run them in the App folder, as `app:push`:
+
+```sh
+fcode app:settings:view --json
+fcode app:settings:set --shared-data social-security-es --visibility unlisted
+fcode app:settings:set --requires "Social Security Spain" --requires "Payroll base"
+fcode app:settings:set --no-requires --dry-run
+```
+
+| Flag of `set` | What it does |
+|---|---|
+| `--shared-data <name>` / `--no-shared-data` | Names the data this app shares, or stops sharing it. Lowercase letters, numbers and hyphens |
+| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. Repeat it in install order: the list **replaces** the current one, so include those to keep |
+| `--visibility draft` or `unlisted` | `public` and `private` are set in the dashboard: they decide which customers see the app |
+| `--dry-run` | Shows the changes without saving |
+| `--yes` | Saves without asking. Needed without a terminal |
+| `--json` | Prints the result as JSON. `set` also needs `--yes` or `--dry-run` |
+
+- **A change applies at once, with no release**, and reaches the companies that
+  already have the app. Run `--dry-run` first and show it to the person before
+  saving with `--yes`.
+- **It works with the permissions of the person logged in.** Only operators and
+  Factorial admins of the App's team can change these settings; `view` says
+  whether this person can.
+- **`--dry-run` does not check everything.** The dashboard still refuses, on
+  saving: a name another app of the team uses, changing or removing a name while
+  an app requires this one, and requiring an app that has requirements itself.
+- When it fails halfway it says what was saved. Fix the cause and run the same
+  command again.
 
 ## `fcode releases:request` / `view` / `discard` / `list`
 
