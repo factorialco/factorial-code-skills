@@ -27,9 +27,9 @@ parameter exactly as a one-page form would — process code needs no changes.
   labels, default `"Next"` / `"Back"`; `stepButtons` — `true` adds Back and
   Next buttons to tabs (§Back and Next buttons on tabs); `header` — root
   properties drawn once above the steps (§A header above the steps). An
-  unknown `layout` or `navigation`, a `stepButtons` that is not a boolean and a
-  `header` that is not an array fall back to their default with a console
-  warning. `ui:submitButtonOptions`
+  unknown `layout` falls back to `"tabs"`; an unknown `navigation`, a
+  `stepButtons` that is not a boolean and a `header` that is not an array fall
+  back to their default with a console warning. `ui:submitButtonOptions`
   (its `variant` and `enabledWhen` included) applies to the **last** step's
   button; the "Next" buttons keep the primary look and are never held by the
   submit's `enabledWhen`.
@@ -47,7 +47,8 @@ parameter exactly as a one-page form would — process code needs no changes.
   warning (its form's own submit `enabledWhen` holds it, §Multi-process
   flows). On `navigation: "free"` tabs it holds only the "Next" that submits
   to open a locked step (§Opening the steps one by one); tabs have no other
-  "Next" to hold. The process still checks the answer: a submission can reach it without the form.
+  "Next" to hold. The process still checks the answer: a submission can reach
+  it without the form.
 - A step can set its own `nextLabel` / `backLabel`, which win over `config`
   for that step (`{ "title": "Credentials", "fields": ["apiKey"], "nextLabel":
   "Verify key" }`). On the last step, `nextLabel` replaces the submit text.
@@ -80,7 +81,9 @@ tabs of one form:
 - The submit button is on every step, with its `ui:submitButtonOptions`
   (`submitText`, `variant`, `enabledWhen`, `disabledReason`). There are no
   "Next" or "Back" buttons unless `stepButtons` adds them (below); without
-  them `nextLabel` / `backLabel` and a step's own `enabledWhen` don't apply.
+  them `nextLabel` / `backLabel` don't apply, and a step's own `enabledWhen`
+  holds only the Next that submits to open a locked step (see its bullet
+  above).
 - Submitting validates the whole form, steps never opened included, and sends
   every step's values (the defaults of unopened steps too), as a one-page form
   would. If anything fails nothing is submitted: every step with an error is

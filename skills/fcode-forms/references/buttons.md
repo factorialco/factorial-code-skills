@@ -63,8 +63,9 @@ below.
   step the save did not send still counts as unsaved.
 - `"except": ["connections"]` lists the properties (dotted paths, or what is
   inside one) this action does not lose, because its process reads them.
-- A bad value never drops the question: a missing text falls back to the
-  defaults, and an unknown `when` always asks, each with a console warning.
+- A bad value never drops the question: a text that is not a non-empty
+  string falls back to the default, and an unknown `when` always asks, each
+  with a console warning.
   Without a draft to read, `"unsaved"` asks as well.
 
 **Enable a button only after confirming.** Install, uninstall and action
