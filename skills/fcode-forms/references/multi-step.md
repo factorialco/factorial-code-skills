@@ -80,10 +80,10 @@ tabs of one form:
   validates nothing and keeps what was typed; no step shows as completed.
 - The submit button is on every step, with its `ui:submitButtonOptions`
   (`submitText`, `variant`, `enabledWhen`, `disabledReason`). There are no
-  "Next" or "Back" buttons unless `stepButtons` adds them (below); without
-  them `nextLabel` / `backLabel` don't apply, and a step's own `enabledWhen`
-  holds only the Next that submits to open a locked step (see its bullet
-  above).
+  "Next" or "Back" buttons unless `stepButtons` adds them (below). Without it,
+  `nextLabel` / `backLabel` and a step's own `enabledWhen` don't apply; with
+  it, that `enabledWhen` holds only the Next that submits to open a locked step
+  (see its bullet above).
 - Submitting validates the whole form, steps never opened included, and sends
   every step's values (the defaults of unopened steps too), as a one-page form
   would. If anything fails nothing is submitted: every step with an error is
@@ -169,6 +169,8 @@ return { keepForm: true, message: "Saved", openStep: "accounts" };
 - Works on any form outside a flow, with steps or without. `nextProcessId` and
   `close: true` win over it, a flow moves on by itself, and `variables` are not
   read: each of these logs a console warning. `keepForm` must be exactly `true`.
+  A `redirect` beside it is still followed, with no warning, and takes the user
+  off the form: leave it out.
 - `keepForm` counts on a successful result only: a thrown error or a
   `formErrors` / `errorMessage` failure never keeps the form through it, so
   return it on the success path and leave every error exit as it is.
