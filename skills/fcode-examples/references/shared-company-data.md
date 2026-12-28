@@ -45,7 +45,8 @@ These are settings of the Apps, not files in the workspace:
 1. A Factorial operator or a Factorial admin of the team grants the scope:
    `write` to the common app, `read` to the related one.
 2. They set the related app's **Required Apps** to the common app, and make the
-   common app **unlisted** (`fcode-release` §Required apps and unlisted apps).
+   common app **unlisted** in its **Marketplace visibility** (`fcode-release`
+   §Required apps and unlisted apps).
 
 ## The contract — the common app's `README.md`
 

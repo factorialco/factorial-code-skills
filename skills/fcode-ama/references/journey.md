@@ -404,15 +404,16 @@ team that owns and operates the App, not shown to end users. It is the same
 
 **Private apps**: a private app is discoverable and installable only by an
 allow-list of Factorial companies (it must still be published). The
-visibility settings live in **App settings → Configuration**. To make a
+visibility settings live in **App settings → Marketplace visibility**. To make a
 private app available to a company, a **production installation** is created
 from the App detail page — by an administrator or by a developer who provides
 the Factorial company ID (Factorial's Forward Deployed Engineers do this for
 customer-specific apps).
 
-**Unlisted apps**: an app that only collects data for other apps can be
-`unlisted`. It never appears in the marketplace; companies get it with an app
-that requires it (`fcode-release` §Required apps and unlisted apps).
+**Unlisted apps**: a common app, which only collects data for other apps, is set
+to `unlisted` in the same place. It never appears in the marketplace; companies
+get it with an app that requires it (`fcode-release` §Required apps and unlisted
+apps).
 
 ## 10. Production
 

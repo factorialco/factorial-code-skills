@@ -263,16 +263,21 @@ Gate every release with `fcode-code-validation` — see the procedure.
 
 An app that reads company data another app collects declares that **common app**
 as a **required app** (the model: `fcode-core-concepts` §Company scopes and
-common apps). Both settings live in the App's settings in the dashboard,
-**Configuration → Shared data**. Everyone on the App sees them; only operators
+common apps), and the common app itself is **unlisted**. Both are set in the
+App's settings in the dashboard. Everyone on the App sees them; only operators
 and Factorial admins of the App's team change them. They are not part of a
 release: a change applies at once.
 
-- **Required Apps** is an ordered list, the install order. It is one level deep:
-  an app that others require cannot require apps itself.
-- **Unlisted** is for a common app: it is never in the marketplace catalogue or
-  its search, and Factorial One does not offer it. Companies get it only with
-  an app that requires it. Its forms keep working for the companies that have it.
+- **Required Apps**, on the related app, in **Configuration → Shared data**. An
+  ordered list, the install order. It is one level deep: an app that others
+  require cannot require apps itself.
+- **Unlisted**, on the common app, in **Marketplace visibility → Publication
+  state**. Set it on every common app: the other states don't fit one. `draft`
+  stops companies from installing it, and so the apps that require it;
+  `private` needs a list of companies; `public` offers it on its own. An
+  unlisted app is never in the marketplace catalogue or its search, and
+  Factorial One does not offer it. Companies get it only with an app that
+  requires it. Its forms keep working for the companies that have it.
 
 **Installing**
 
@@ -293,7 +298,7 @@ release: a change applies at once.
 
 1. Have the scope granted to both apps: `write` for the common app, `read` for
    the related one.
-2. Release the common app and make it unlisted.
+2. Release the common app and set its publication state to **Unlisted**.
 3. Add it to the related app's Required Apps, then release the version that
    reads the scope. With the requirement in place and the common app not
    installable yet, no company can install the related app.
