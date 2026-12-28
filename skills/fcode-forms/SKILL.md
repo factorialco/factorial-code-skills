@@ -140,12 +140,20 @@ A related app can require a common app that collects the data they share
 (`fcode-core-concepts` §Company scopes and common apps). The customer installs
 one app and sees one install:
 
-1. **The common app's part comes first**: its consent, then its `install` form.
-   The page is the related app's, and lists each app by name as a step.
-2. **A "Continue" button** then leads to the related app's consent and
-   `install` form. Each app asks for its own Factorial consent, and a browser
-   opens the consent window only from a click.
-3. A common app the company already has is skipped.
+1. **Shared settings** comes first: the common app's `install` form. The page is
+   the related app's and never presents the common app as a second app.
+2. **"<App> settings"** follows: the related app's `install` form.
+3. **Shared settings the company already has are not asked for again.** The step
+   shows as completed, "Already set up in your company", with a **Review** button
+   that opens the common app's `settings` form. Without that form there is no
+   button.
+
+**Consent depends on the scopes each app declares.** An app with no Factorial
+scopes asks for none, so leave the common app's `scopes` empty unless its own
+processes call Factorial's API: the customer then gives one consent, the related
+app's. If both apps declare scopes there are two. After the shared settings, the
+related app's consent waits behind a **Continue** button, as a browser opens the
+consent window only from a click.
 
 Leaving halfway is safe: **Install** or **Finish setup** on the related app picks
 up at the pending step. A form left before it was submitted starts again.
