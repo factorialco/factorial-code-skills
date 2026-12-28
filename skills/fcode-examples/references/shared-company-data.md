@@ -18,7 +18,7 @@ SCOPE       social-security-es: ccc · company_name · certificate_password (enc
                  │
                  ▼
 RELATED APP Payroll reports              (requires the common app, `read` on the scope)
-  install    form → shows the shared values read-only, asks for nothing twice
+  install    form → asks only for this app's own settings
   monthly-report   reads the scope on each run
 ```
 
@@ -33,8 +33,7 @@ README.md                        # documents the entries (the contract)
 
 # related app
 modules/shared-data/             # the only code that opens the scope
-processes/install/
-processes/install-prerender/
+processes/install/               # only this app's own settings
 processes/monthly-report/
 ```
 
@@ -202,57 +201,37 @@ module.exports = { readSharedData };
 
 ## Related app — `processes/install`
 
-The form shows what the company already entered. The password is not shown:
+The form asks only for what is this app's own, here who receives the report. It
+does not repeat the shared data, not even read-only: the customer already has it
+in the "Shared settings" tab. An app with nothing of its own to ask has no
+`install` process at all.
 
 ```json
 {
   "title": "Payroll reports",
   "type": "object",
-  "preRenderProcess": "install-prerender",
-  "embedFormOptions": { "variables": { "ccc": "Not set", "companyName": "Not set" } },
   "properties": {
-    "ccc": {
+    "recipient": {
       "type": "string",
-      "title": "Contribution account code (CCC)",
-      "readOnly": true,
-      "default": { "$ref": "#/variables/ccc" }
-    },
-    "companyName": {
-      "type": "string",
-      "title": "Registered company name",
-      "readOnly": true,
-      "default": { "$ref": "#/variables/companyName" }
+      "format": "email",
+      "title": "Email that receives the monthly report"
     }
-  }
+  },
+  "required": ["recipient"]
 }
 ```
 
-```javascript
-// processes/install-prerender/index.js
-async function main() {
-  const { readSharedData } = fcode.import("shared-data");
-  const { values } = await readSharedData();
-  return {
-    variables: {
-      ccc: values.ccc || "Not set",
-      companyName: values.company_name || "Not set",
-    },
-  };
-}
-
-module.exports = { main };
-```
-
-The process ignores the submitted values, which a caller could change, and reads
-the scope again. It does not fail when something is missing: "Shared settings"
-can be opened only once this app is installed.
+The process keeps its own setting in the app's own datastore, and checks the
+scope. It does not fail when something is missing: "Shared settings" can be
+opened only once this app is installed.
 
 ```javascript
 // processes/install/index.js
 async function main() {
   const { readSharedData } = fcode.import("shared-data");
-  const { missing } = await readSharedData();
+  await fcode.datastore.set("recipient", fcode.context.parameters.recipient);
 
+  const { missing } = await readSharedData();
   if (missing.length > 0) {
     return {
       message:
@@ -280,7 +259,8 @@ async function main() {
     throw new Error(`Shared Social Security data is incomplete: ${missing.join(", ")}`);
   }
 
-  // … build the report for values.ccc
+  const recipient = await fcode.datastore.get("recipient");
+  // … build the report for values.ccc and send it to recipient
   return { ccc: values.ccc };
 }
 
@@ -297,7 +277,9 @@ related one, and run the processes in the installations.
 
 Check these cases:
 
-- the related app shows the values the common app stored;
+- the related app's install asks for the recipient and for nothing the common app
+  already has;
+- `monthly-report` returns the `ccc` the common app stored;
 - a change in **Shared settings** reaches the next run of the related app;
 - with an entry missing, the install ends with the message above and
   `monthly-report` fails naming the entry;

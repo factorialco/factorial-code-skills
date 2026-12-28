@@ -169,9 +169,14 @@ What this asks of the forms:
   first submission.** The installation is `active` once that process succeeds,
   and a customer who leaves then goes on with the related app next time. Split
   a long form with `fields` steps in `ui:steps`, not with `process` steps.
-- **The related app never asks for the shared data again.** Its pre-render reads
-  the scope and shows the values read-only, never a secret.
-- **The related app's `install` checks the data but does not fail without it.**
+- **The related app's forms ask only for what is its own.** Don't ask for the
+  shared data again, and don't repeat it as read-only fields: the customer sees
+  and changes it in the shared tab. Its processes read the scope when they run.
+  Read it in a pre-render only to offer a choice, such as which of the shared
+  accounts this app uses.
+- **A related app with nothing of its own to ask has no `install` process.** The
+  installation is `active` once its consent, if any, is given: no empty form.
+- **A related app's `install` may check the data but does not fail without it.**
   Missing entries read as empty strings. Finish the install and return a
   `message` that sends the customer to **Shared settings**, which they can open
   only once the app is installed.
