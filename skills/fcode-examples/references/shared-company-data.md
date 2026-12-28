@@ -9,12 +9,12 @@ Social Security. The company enters it once, in a **common app**, and every
 ## Architecture
 
 ```
-COMMON APP  Social Security Spain        (unlisted, shares social-security-es)
+COMMON APP  Social Security Spain        (unlisted)
   install    form → writes the shared entries
   settings   form → shows and changes them; the "Shared settings" tab of related apps
                  │
                  ▼
-DATA        social-security-es: ccc · company_name · certificate_password (encrypted)
+SHARED DATA ccc · company_name · certificate_password (encrypted)
                  │
                  ▼
 RELATED APP Payroll reports              (requires the common app, so it can read)
@@ -45,7 +45,7 @@ each App folder (`fcode-cli` › `references/team-and-app.md`):
 
 ```sh
 # common app
-fcode app:settings:set --shared-data social-security-es --visibility unlisted
+fcode app:settings:set --visibility unlisted
 
 # related app: requiring the common one is what lets it read
 fcode app:settings:set --requires "Social Security Spain"
@@ -54,7 +54,7 @@ fcode app:settings:set --requires "Social Security Spain"
 ## The contract — the common app's `README.md`
 
 ```markdown
-Shared data `social-security-es`. Written only by this app.
+Shared data. Written only by this app.
 
 | Key | Format | Encrypted |
 |---|---|---|
@@ -95,7 +95,7 @@ One process stores everything, so the app is never active with half of the data.
 // processes/install/index.js
 async function main() {
   const { ccc, companyName, certificatePassword } = fcode.context.parameters;
-  const shared = fcode.datastore.shared("social-security-es");
+  const { shared } = fcode.datastore;
 
   await shared.set("ccc", ccc);
   await shared.set("company_name", companyName);
@@ -148,7 +148,7 @@ two take their current value from the pre-render, and the password is optional:
 ```javascript
 // processes/settings-prerender/index.js
 async function main() {
-  const shared = fcode.datastore.shared("social-security-es");
+  const { shared } = fcode.datastore;
   const hasPassword = Boolean(await shared.get("certificate_password"));
 
   return {
@@ -170,7 +170,7 @@ module.exports = { main };
 // processes/settings/index.js
 async function main() {
   const { ccc, companyName, certificatePassword } = fcode.context.parameters;
-  const shared = fcode.datastore.shared("social-security-es");
+  const { shared } = fcode.datastore;
 
   await shared.set("ccc", ccc);
   await shared.set("company_name", companyName);
@@ -185,15 +185,15 @@ module.exports = { main };
 ## Related app — `modules/shared-data`
 
 One module opens the shared data and turns empty entries into a clear answer. An
-entry nobody wrote reads as `""`; a missing requirement throws, and that error is
-left to surface instead of being reported as missing data:
+entry nobody wrote reads as `""`, and so does every entry when this app is missing
+its requirement:
 
 ```javascript
 // modules/shared-data/shared-data.js
 const REQUIRED_KEYS = ["ccc", "company_name", "certificate_password"];
 
 async function readSharedData() {
-  const shared = fcode.datastore.shared("social-security-es");
+  const { shared } = fcode.datastore;
   const values = {};
   for (const key of REQUIRED_KEYS) values[key] = await shared.get(key);
   const missing = REQUIRED_KEYS.filter((key) => !values[key]);
@@ -275,10 +275,10 @@ Never log `values`: it holds the decrypted password.
 
 ## Trying it
 
-Locally, `fcode run` uses `datastore.shared.social-security-es.json` in each
-workspace, so the related app needs a copy of the file the common app wrote.
-That tests the code, not the access: neither app can use the shared data from its
-`dev-` workspace. Push both, install the common app for a test company from the dashboard, then the
+Locally, `fcode run` uses `datastore.shared.json` in each workspace, so the
+related app needs a copy of the file the common app wrote. That tests the code,
+not the access: neither app can use the shared data from its `dev-` workspace.
+Push both, install the common app for a test company from the dashboard, then the
 related one, and run the processes in the installations.
 
 Check these cases:
@@ -289,15 +289,14 @@ Check these cases:
 - a change in **Shared settings** reaches the next run of the related app;
 - with an entry missing, the install ends with the message above and
   `monthly-report` fails naming the entry;
-- a `set` from the related app fails with `Datastore: this App can only read
-  'social-security-es'; only the App that shares it can write`;
-- without the requirement, `monthly-report` fails saying that the app does not
-  require one that shares that data.
+- a `set` from the related app is refused: only the common app writes;
+- without the requirement, `monthly-report` fails naming every entry, although the
+  common app has them.
 
 ## Adapting
 
 1. Look for a common app of your team that already shares the data before making
-   one. A new one takes a name for the data, unique in the team.
+   one. If an app may require two of them, give the keys of each a prefix.
 2. Share only what more than one app needs. What one app needs stays in its own
    datastore.
 3. A third-party connection the apps share belongs in the common app: it runs

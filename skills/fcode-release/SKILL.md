@@ -298,11 +298,10 @@ release: a change applies at once.
 
 **Order when shipping both**
 
-1. Give the common app its shared data name and make it unlisted, then release
-   it:
+1. Make the common app unlisted, then release it:
 
    ```sh
-   fcode app:settings:set --shared-data social-security-es --visibility unlisted
+   fcode app:settings:set --visibility unlisted
    ```
 
 2. Add it to the related app's required apps, then release the version that

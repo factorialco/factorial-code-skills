@@ -165,11 +165,12 @@ await fcode.storage.delete("path/myfile.txt");
 ### Shared data
 
 A common app shares company data with the apps of its team that require it
-(model, and who may read or write, in `fcode-core-concepts`). `shared(name)`
-returns the same helper as `fcode.datastore`, pointing at that data:
+(model, and who may read or write, in `fcode-core-concepts`).
+`fcode.datastore.shared` is the same helper as `fcode.datastore`, pointing at
+that data:
 
 ```javascript
-const shared = fcode.datastore.shared("social-security-es"); // not async
+const { shared } = fcode.datastore;
 
 // In the common app, the only one that may write
 await shared.set("cccs", JSON.stringify(cccs));
@@ -186,27 +187,26 @@ An app that requires the common one can call `get`, `keys`, `count` and
 decrypts what the common app encrypted. `fcode.datastore` itself stays on the
 installation's own data.
 
-**Errors.** `shared()` checks only the name; access is checked on the first
-call, which rejects with one of these messages:
+**Errors.** Access is checked on the first call, which rejects with one of these
+messages:
 
 | Message | Meaning |
 |---|---|
-| `Invalid shared data name. …` | Thrown by `shared()` itself: the name takes lowercase letters, numbers and hyphens, 64 at most |
-| `Datastore: this App does not share data called '<name>', nor requires an App of its team that does` | The requirement is missing, or the name is wrong. Reads fail too, they never come back empty |
-| `Datastore: this App can only read '<name>'; only the App that shares it can write` | `set`, `del` or `expire` from an app that is not the common one |
+| `Datastore: only the App that shares the data can write it. This App reads it, because it requires other Apps` | `set`, `del` or `expire` from an app that requires others |
 | `Datastore: only an installed App can use shared data` | Run in a workspace that is not an installation, such as `dev-` |
 | `Datastore: entry too large (<n> bytes, max 262144).` | Key and value together go over 256 KB |
 | `Datastore: Max entries reached (1000).` | A new key when the shared data is full; overwriting an existing key still works |
-| `Datastore: too many different shared data names for this execution` | An 11th name in one execution |
-| `Datastore: the access to the shared data '<name>' could not be checked` | Temporary platform failure: safe to retry |
+| `Datastore: the access to shared data could not be checked` | Temporary platform failure: safe to retry |
 
-Don't turn these errors into "no data": a missing requirement is a setup problem
-to report, an empty string is data the customer has not entered.
+Don't turn these errors into "no data": an empty string is data the customer has
+not entered. It is also what every read returns when the app is missing its
+requirement, because `shared` is then the app's own data: when all the entries
+are empty, check the required apps before asking the customer for anything.
 
-Locally, `fcode run`, `test` and `http` keep it in
-`datastore.shared.<name>.json` in the workspace, ignored by git: put there the
-entries the common app would write. Values are in clear and access is not
-checked, so test the requirement in an installation.
+Locally, `fcode run`, `test` and `http` keep it in `datastore.shared.json` in the
+workspace, ignored by git: put there the entries the common app would write.
+Values are in clear and access is not checked, so test the requirement in an
+installation.
 
 ## Variables, schedules & OAuth
 

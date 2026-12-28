@@ -131,15 +131,14 @@ Run them in the App folder, as `app:push`:
 
 ```sh
 fcode app:settings:view --json
-fcode app:settings:set --shared-data social-security-es --visibility unlisted
+fcode app:settings:set --visibility unlisted
 fcode app:settings:set --requires "Social Security Spain" --requires "Payroll base"
 fcode app:settings:set --no-requires --dry-run
 ```
 
 | Flag of `set` | What it does |
 |---|---|
-| `--shared-data <name>` / `--no-shared-data` | Names the data this app shares, or stops sharing it. Lowercase letters, numbers and hyphens |
-| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. Repeat it in install order: the list **replaces** the current one, so include those to keep |
+| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. This one can then read the data they share. Repeat it in install order: the list **replaces** the current one, so include those to keep |
 | `--visibility draft` or `unlisted` | `public` and `private` are set in the dashboard: they decide which customers see the app |
 | `--dry-run` | Shows the changes without saving |
 | `--yes` | Saves without asking. Needed without a terminal |
@@ -152,8 +151,8 @@ fcode app:settings:set --no-requires --dry-run
   Factorial admins of the App's team can change these settings; `view` says
   whether this person can.
 - **`--dry-run` does not check everything.** The dashboard still refuses, on
-  saving: a name another app of the team uses, changing or removing a name while
-  an app requires this one, and requiring an app that has requirements itself.
+  saving, requirements more than one level deep: requiring an app that has
+  requirements itself, or giving some to an app that others require.
 - When it fails halfway it says what was saved. Fix the cause and run the same
   command again.
 

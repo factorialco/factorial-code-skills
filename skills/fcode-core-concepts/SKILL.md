@@ -191,27 +191,31 @@ company, not to one installation.
 
 | Term | What it is |
 |---|---|
-| **Common app** | The app that shares data. It has a **shared data name** (`social-security-es`), collects the data with its own forms and is the only one that writes it |
+| **Common app** | The app that shares data: it collects it with its own forms and is the only one that writes it. An app needs no setting to be one |
 | **Related app** | An app that declares the common app as a **required app**: it is installed after it and can read the data it shares |
 
-- **Requiring the app is what gives access.** There is nothing else to grant:
-  add the common app to the related app's required apps and its code can read;
-  remove it and it stops. The access is read-only.
+- **Requiring the app is what gives access.** There is nothing else to declare
+  or grant: add the common app to the related app's required apps and its code
+  can read; remove it and it stops. The access is read-only.
 - **Only between apps of the same development team.** An app cannot require one
   of another team, with no exception, and an app linked to another by a
   requirement cannot be transferred to another team.
-- **The name is the contract with the code.** `fcode.datastore.shared("<name>")`
-  opens the data (`fcode-javascript` / `fcode-python`); every other
-  `fcode.datastore` call still works on the installation's own data. Choose the
-  name well: it is unique in the team, and cannot change while an app requires
-  this one.
+- **`fcode.datastore.shared` opens the data** (`fcode-javascript` /
+  `fcode-python`); every other `fcode.datastore` call still works on the
+  installation's own data. What it opens depends on the app that runs: with
+  required apps, their data, to read; with none, the app's own shared data, to
+  read and write.
+- **Several common apps read as one.** An app that requires more than one gets
+  each entry from the first of them, in install order, that has the key. Nothing
+  warns about a key two common apps of a team both use, so give the keys a prefix
+  when there may be more than one (`datev_token`).
 - **One writer.** Related apps cannot write, so whatever has to be renewed, such
   as a shared OAuth token, is renewed by the common app.
-- **Set it with the CLI**: `fcode app:settings:set` for the shared data name, the
-  required apps and the `unlisted` state (`fcode-cli` ›
-  `references/team-and-app.md`), or in the dashboard. Either way it takes a
-  Factorial operator or a Factorial admin of the App's team. If the command
-  refuses, ask one of them to run it: don't look for another way.
+- **Set it with the CLI**: `fcode app:settings:set` for the required apps and the
+  `unlisted` state (`fcode-cli` › `references/team-and-app.md`), or in the
+  dashboard. Either way it takes a Factorial operator or a Factorial admin of the
+  App's team. If the command refuses, ask one of them to run it: don't look for
+  another way.
 - **None of it is versioned.** It belongs to the App, not to a release: a change
   reaches every installation at once. A process that is running keeps the access
   it started with; the next execution gets the new one.
@@ -223,6 +227,9 @@ company, not to one installation.
 - **`active` does not mean the data is there.** The common app is active once
   the first process of its install form succeeds, and an entry nobody wrote reads as an
   empty string, not as an error. A related app checks every entry it needs.
+- **A missing requirement looks the same.** Without it, `shared` is the app's own
+  shared data, which is empty. When every entry comes back empty, check the
+  required apps first (`fcode app:settings:view`).
 - **The entries are a contract between apps too.** Document the keys and their
   format in the common app's `README.md`, and add a key rather than changing
   the meaning of one that related apps already read.
@@ -323,7 +330,6 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Datastore entry size | 50 KB | The write fails (HTTP 413) |
 | Shared data entries | 1,000 per company and common app | Writes of new keys fail |
 | Shared data entry size | 256 KB, key included | The write fails |
-| Shared data names per execution | 10 different ones | Opening another one fails |
 | Storage files | 1,000 files, 50 MB each | The upload fails |
 | Emails per execution | 3 (see Sending email) | Further sends throw |
 | Email attachments | 10 per email, 10 MB each, 10 MB per email | The send throws |
