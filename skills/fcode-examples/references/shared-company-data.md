@@ -11,7 +11,7 @@ in `fcode-core-concepts` §Company scopes and common apps; this file is the code
 ```
 COMMON APP  Social Security Spain        (unlisted, `write` on social-security-es)
   install    form → writes the entries to the scope
-  settings   form → shows and changes them; opened from related apps as "Shared settings"
+  settings   form → shows and changes them; the "Shared settings" tab of related apps
                  │
                  ▼
 SCOPE       social-security-es: ccc · company_name · certificate_password (encrypted)

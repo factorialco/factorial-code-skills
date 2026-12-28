@@ -140,13 +140,18 @@ A related app can require a common app that collects the data they share
 (`fcode-core-concepts` §Company scopes and common apps). The customer installs
 one app and sees one install:
 
-1. **Shared settings** comes first: the common app's `install` form. The page is
-   the related app's and never presents the common app as a second app.
-2. **"<App> settings"** follows: the related app's `install` form.
-3. **Shared settings the company already has are not asked for again.** The step
-   shows as completed, "Already set up in your company", with a **Review
-   settings** button that opens the common app's `settings` form. Without that form there is no
-   button.
+1. **The install is a row of tabs**: one per common app, in the order of Required
+   Apps, and the related app's own last. Each tab holds that app's `install`
+   form, which draws its own steps (`ui:steps`) inside it.
+2. **It opens on the first tab still to do**, and moves on as each one is
+   finished. A tab whose turn has not come says what has to be done first.
+3. **Shared settings the company already has are not asked for again.** The
+   install opens on the related app's tab and says they are already set up. Their
+   tabs stay open to the customer and show the common app's `settings` form;
+   without that form there is nothing to change there.
+4. **Tab names.** One common app shows as **Shared settings**. With several, each
+   tab has its app's name, so name a common app after what the customer sets up in
+   it ("Social Security"), never "Common" or "Base".
 
 **Consent depends on the scopes each app declares.** An app with no Factorial
 scopes asks for none, so leave the common app's `scopes` empty unless its own
@@ -171,8 +176,8 @@ What this asks of the forms:
   `message` that sends the customer to **Shared settings**, which they can open
   only once the app is installed.
 - **Give the common app a `settings` form.** The related app's settings page
-  shows a **Shared settings** card for each required app that is active and has
-  one, and it opens that form in place. An unlisted app has no page of its own,
+  has the same tabs, one for each required app that is active and has one, and
+  each opens that form in place. An unlisted app has no page of its own,
   so this is the only way customers can change the data. A related app without a
   `settings` form opens the shared one directly.
 
