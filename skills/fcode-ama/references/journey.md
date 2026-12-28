@@ -256,7 +256,9 @@ platform resolves for it (field reference in `fcode-cli`; forms in
 The rules for the first three, the reserved slugs, are in
 `fcode-factorial-actions`.
 
-Everything exercised here behaves identically in the production marketplace.
+Everything exercised here behaves identically in the production marketplace,
+where installations get the forms (and every other entry point) as the App's
+stable release publishes them, not as `dev-…` has them now.
 
 ## 8. Release and promotion to production
 
@@ -291,6 +293,20 @@ what the base workspaces provide), and correct handling of secrets and
 credentials. The reviewer either asks for changes, which arrive as a new
 candidate, or promotes a tagged candidate.
 
+The review page's diff, against the stable release installations run, also
+lists what changes in each process's **exposure to Factorial** (its
+`factorial` block and its webhook) and in the four **versioned workspace settings** (primary
+locale, error handler, agent description, Available in Factorial One), and
+warns when the release clears a setting prod sets. A change that widens what
+installations expose — an entry point turned on, a form made public or
+offered on the App's page, a required policy removed or loosened, a Factorial
+One tool asking for less approval, a webhook turned on or made public, the
+App made available in One — is tagged
+**Widens exposure** at the top. A change in how a webhook's callers
+authenticate (`TEAM` ↔ `CUSTOM`, another header or secret variable) is tagged
+**Breaks callers**: the callers must be updated when the release becomes
+stable. Neither tag blocks the release: the reviewer checks it is meant.
+
 Release lifecycle: `requested → deploying → deployed | failed`. A `failed`
 release can go back to `deploying` (promoted again) or to `requested` (its
 version requested again, which adds a candidate). A `requested` or `failed`
@@ -303,8 +319,36 @@ The version is re-checked against the latest deployed one at promotion, not
 only at request: a `failed` or reopened release that sits below a version
 promoted after it is refused, so an older version never reaches production.
 The request dialog and the CLI list those deletions, and the variables prod
-lacks, before you confirm: a release never copies variables or workspace
-settings. The copy retries on its own; when it gives up, the release turns
+lacks, before you confirm.
+
+What the copy brings besides code:
+
+- **Each process with the `factorial` block the candidate published**, so a
+  change made in dev after the candidate was tagged waits for the next
+  release.
+- **The four versioned workspace settings** of the candidate (primary locale,
+  agent description, Available in Factorial One, error handler;
+  `fcode-core-concepts`). Each one the candidate sets becomes prod's own; one
+  it leaves unset makes prod inherit it again. So set them in dev, like the
+  code: a value edited in prod is overwritten by the next release.
+- **Settings that exist only in prod are lost.** Releases used to leave these
+  four alone, so an older App may have set them only in prod. Before its first
+  release with this behaviour, compare prod's own values with dev's and copy
+  into dev the ones dev lacks. Otherwise the release clears them: an App with
+  `availableInOne: false` only in prod can become available in One.
+- **The error handler is pointed at prod's copy of the same process**; a
+  handler on a parent workspace's process is kept as it is. The release
+  fails before copying anything when the handler names a process the
+  candidate does not hold, pins one of dev's own processes to a version
+  (`tag`), or names a process of a parent prod does not inherit: fix the
+  handler in dev and request a new candidate.
+- **Never variables or the settings that are not versioned** (timezone,
+  required locales, parameters validation, `webhookAuth`, parent teams):
+  those are prod's own and set there by hand.
+
+Prod's `X.Y.Z` version publishes all of it with the code, and that version is
+what installations read once it is stable. The copy retries on its own (an
+error-handler failure fails at once); when it gives up, the release turns
 `failed` with the error. A failed release can be promoted again or
 discarded, and its version can be requested again. A snapshot containing
 failed entities never becomes a candidate.
@@ -319,8 +363,12 @@ pushing a candidate onto it. The candidate tags stay on dev, and the version
 can be requested again.
 
 Treat prod's code as read-only: changes belong in dev and reach production
-through a release (shared variables and credentials are still managed
-there). A deployed release:
+through a release (shared variables, credentials and the non-versioned
+settings are still managed there). Editing a process's code or `factorial`
+block, or a versioned setting, in prod does not reach the installations pinned
+to `stable`, but reaches the unpinned (Live) ones at once (§10), and the next
+release overwrites it; the console warns with a notice on prod. A deployed
+release:
 
 - is the one the **`stable` alias** can point at, so external consumers roll
   out (or back) by alias moves (mechanics in `fcode-core-concepts`); the
@@ -389,9 +437,10 @@ It lives in this stage but is a workspace setting, not part of the
 Publication tab: `factorial.agentDescription` in the App workspace's
 `settings.json`, uploaded by `fcode push`, or the workspace's **Settings ›
 Factorial** tab in the platform web client (field reference: Workspace
-settings in `fcode-cli`). Customers get the **production** workspace's
-(`prod-…`) value; a release does not copy it from `dev-…`, so set it there
-too.
+settings in `fcode-cli`). Set it on `dev-…`: a release copies it into
+`prod-…`, and installations and the marketplace catalogue read it from the
+stable release's version, so a new description reaches customers with the
+next stable release.
 
 It is not a process's `agentTool.description` (`fcode-factorial-actions`):
 the agent description tells One whether to pick the App; a process's
@@ -418,3 +467,22 @@ settings, user-facing utilities, uninstall. Each installing company gets its
 own isolated installation workspace, exactly as in stage 7. The customer
 connect flow (production OAuth) is available once the app has a production
 OAuth application and a deployed release.
+
+### Changing what installations get
+
+New installations are pinned to the `stable` version of `prod-{appId}`, so a
+change reaches them only when a release carrying it becomes stable, and that
+includes switching something off: there is no live switch (in an emergency,
+see "We need to switch this off right now" in `troubleshooting.md`). What
+reaches installations at once:
+
+- **Variables and the non-versioned settings** set in prod.
+- **Everything, for an unpinned (Live) installation.** It inherits
+  `prod-{appId}` with no version, so it runs prod's working copy: every push
+  or edit in prod, and every promotion's copy even before the release is
+  stable. It was created before installations were pinned, or while prod had
+  no `stable` version, or is kept Live on purpose (beta testers, testing in
+  production). Making a release stable never pins it: someone has to pin its
+  parent to `stable`.
+- **Process exposure and webhooks, for an installation pinned to an old
+  version that keeps none** (`fcode-core-concepts`, `references/versioning.md`).

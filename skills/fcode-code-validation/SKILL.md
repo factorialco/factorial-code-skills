@@ -80,13 +80,31 @@ the input is the `dev-` workspace slug plus the candidate's tag (for example
   the clone, read-only, with its `versions/<tag>/` folder: it ships with the
   candidate, so review it like the others, and never report the deletion
   itself as a finding.
-- **Read code at the tag, the rest from live.** The tag holds a process's
-  source, `README.md` and `parametersSchema.json`, and a module's source.
-  Everything else is not versioned, so read it from the live working copy:
-  `metadata.json` (webhook, form, UI trigger, `factorial` block),
-  `settings.json`, the variables files, `variables.meta.json`, `i18n/`, and
-  process-scoped dependency files. Report which side each finding's evidence
-  comes from (`references/checks.md` lists the checks that read live).
+- **Read at the tag everything the tag pins, the rest from live.** The tag
+  holds a process's source, `README.md` and `parametersSchema.json`, and a
+  module's source. It also holds what the release copies to production:
+  - `processes/<slug>/versions/<tag>/metadata.json` with the process's
+    `form`, `uiTrigger`, `factorial` and `webhook` blocks;
+  - `versions/<tag>/settings.json` at the workspace root with the workspace
+    settings the version pins (`primaryLocale`, `errorHandlerConfig`,
+    `factorial.agentDescription`, `factorial.availableInOne`). A key left out
+    is inherited.
+
+  Read those blocks and settings there, never from live: a change made in
+  `dev-` after the tag does not ship. Read from the live working copy only
+  what the tag does not hold:
+  - the rest of `metadata.json` (name, description, tags);
+  - the rest of `settings.json`;
+  - the variables files, `variables.meta.json` and `i18n/`;
+  - process-scoped dependency files.
+
+  If a tag folder has no `metadata.json`, or the root has no
+  `versions/<tag>/settings.json`, read those values from live too and say so
+  in the report header. This happens with a CLI that does not pull them yet,
+  or a version published before they were pinned; a `metadata.json` without
+  `webhook` comes from a version published before webhooks were pinned, so
+  read the webhook from live. Report which side each finding's evidence comes
+  from (`references/checks.md` lists the checks that read live).
 - **Locations name the logical file.** Cite `processes/<slug>/index.js:12`,
   not the `versions/<tag>/` path. Line numbers come from the side the
   evidence was read from: the tag's for code, live for the rest.

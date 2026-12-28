@@ -36,13 +36,24 @@ Everything an action needs lives in **one settings block, `factorial`**: the
 - `lifecycleRole` derived from the reserved slug and tagged in the console
 
 So today `uiTrigger`, `form`, `agentTool`, `requiredPolicies`, `awaitResult`
-and `backend` all do something. The first backend caller is the on-premise
-agent: Factorial runs an App's `onprem-agent-events` process through `backend`
-for every agent event (see `fcode-onprem-agent`). Other Factorial backend jobs
-will use the same entry point, so fill it in where a process is meant for one.
+and `backend` all do something — for an installed company, as the version its
+installation runs published them (next gotcha). The first backend caller is the
+on-premise agent: Factorial runs an App's `onprem-agent-events` process through
+`backend` for every agent event (see `fcode-onprem-agent`). Other Factorial
+backend jobs will use the same entry point, so fill it in where a process is
+meant for one.
 
 ## Gotchas
 
+- **Installations read the block from the version they run.** A workspace
+  version publishes each process's whole `factorial` block, with its legacy
+  mirrors and any legacy role (`fcode-core-concepts`), and an installation
+  follows the App's `stable` version. A new or changed button, label, form,
+  tool, policy or lifecycle form reaches companies when a release carrying it
+  becomes stable — not on push, and not when edited in `prod-…`, which the
+  next release overwrites. Only an unpinned (Live) installation gets a prod
+  edit at once (`fcode-ama`, references/journey.md §10). Change it in `dev-…`; switching a
+  released process off goes through a release too.
 - **Exposing a One tool needs no `one:read` / `one:write` scope.** One
   invokes it from the `factorial` block. Those scopes are for an App whose
   own code calls Factorial One through the API (`fcode-ama`

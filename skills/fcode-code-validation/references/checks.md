@@ -18,11 +18,23 @@ Severity legend: **B** Blocker (any one → ❌), **W** Warning, **S**
 Suggestion. A row's severity is the default; escalate or downgrade only when
 the row itself says so, and state the reason in the finding.
 
-**Reviewing a candidate tag.** The tag holds only code: process source,
-`README.md` and `parametersSchema.json`, module source, and the dependency
-manifests. The checks below also read inputs the tag does not hold, so their
-evidence comes partly or wholly from the live working copy; mark such a
-finding as read from live:
+**Reviewing a candidate tag.** The tag holds the code (process source,
+`README.md` and `parametersSchema.json`, module source, dependency manifests)
+and what the version pins. That is each process's `form`, `uiTrigger`,
+`factorial` and `webhook` blocks in
+`processes/<slug>/versions/<tag>/metadata.json`, and the four pinned
+workspace settings in `versions/<tag>/settings.json`. Any part of a check
+that reads those blocks or settings reads the tag's files, and is not marked
+as read from live. So when the files exist, SEC-12 (`requiredPolicies`),
+REL-04 (`errorHandlerConfig`) and REL-06 (`agentDescription`) read only the
+tag, and SEC-05 and SEC-10 read the process's webhook there (the workspace
+`webhookAuth` and the variables stay live). A `metadata.json` without
+`webhook` comes from a version published before webhooks were pinned: read
+the webhook from live. When the tag lacks them (a CLI that
+does not pull them yet, or a version published before they were pinned),
+read them from live like the rest. The checks below also read inputs the tag
+does not hold, so their evidence comes partly or wholly from the live
+working copy; mark such a finding as read from live:
 
 - STRUCT-04, STRUCT-05, STRUCT-06 (variable names), STRUCT-07
   (process-scoped dependency files)
@@ -216,6 +228,6 @@ category "N/A — no lifecycle".
 | REL-01 | The workspace has at least one process — an empty workspace has nothing to promote | B | `fcode-core-concepts` §Processes |
 | REL-02 | `fcode status` / `settings:status` / `variables:status` / `i18n:status` show local and cloud in sync — on divergence, note in the report header which state was reviewed | W | `fcode-cli` §Command flow |
 | REL-03 | Consumers found in code/READMEs pin the `stable` alias: `?version_tag=stable` on webhook URLs | W | `fcode-cli` `references/webhooks.md` |
-| REL-04 | `errorHandlerConfig.processSlug` in `settings.json` resolves to an existing process | W | `fcode-cli` §Workspace settings |
+| REL-04 | An own `errorHandlerConfig` in `settings.json` survives the release copy: its `processSlug` is a process the workspace owns, with `tag: null`, or one of a parent's (which prod must inherit too). On `dev-`, a process that neither the workspace nor its parents hold, or an own process with a `tag`, is **B** — the release fails before copying; on other workspaces a missing process is **W** | B/W | `fcode-cli` §Workspace settings, `fcode-ama` references/journey.md §8 |
 | REL-05 | Slugs are settled (renaming breaks every webhook URL already handed out); each locale file is under 256 KB | S | `fcode-cli` `references/webhooks.md`, `fcode-i18n` §Locale files |
 | REL-06 | The workspace `settings.json` sets its own `factorial.agentDescription`: English, ≤ 300 characters, saying what it does / use it when / not for — without it (absent or `null`) One picks the App from its tagline | S | `fcode-ama` references/journey.md §9, `fcode-cli` §Workspace settings |
