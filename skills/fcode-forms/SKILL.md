@@ -144,8 +144,8 @@ one app and sees one install:
    the related app's and never presents the common app as a second app.
 2. **"<App> settings"** follows: the related app's `install` form.
 3. **Shared settings the company already has are not asked for again.** The step
-   shows as completed, "Already set up in your company", with a **Review** button
-   that opens the common app's `settings` form. Without that form there is no
+   shows as completed, "Already set up in your company", with a **Review
+   settings** button that opens the common app's `settings` form. Without that form there is no
    button.
 
 **Consent depends on the scopes each app declares.** An app with no Factorial
