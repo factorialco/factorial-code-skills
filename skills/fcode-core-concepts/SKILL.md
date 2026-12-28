@@ -181,7 +181,8 @@ helpers. See `fcode-javascript` / `fcode-python`.
   Factorial Code keeps the parameters and the result of every execution, so a
   token sent as a parameter stays readable there. Seal it with the inherited
   `sealed-payload` module instead of writing your own encryption (see
-  `fcode-examples`).
+  `fcode-examples`). Sealing hides the secret but doesn't prove who sent it:
+  authenticate the request separately.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 
