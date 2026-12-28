@@ -1,6 +1,6 @@
 # Submit and action buttons
 
-Reference for `fcode-forms`: the submit button's `ui:submitButtonOptions` (`submitText`, `variant`), and action buttons — a `boolean` with `"ui:field": "button"` for a second way to submit (Check connection, Skip, Disconnect), `enabledWhen`, and confirming an irreversible action with a checkbox.
+Reference for `fcode-forms`: the submit button's `ui:submitButtonOptions` (`submitText`, `variant`), and action buttons — a `boolean` with `"ui:field": "button"` for a second way to submit (Check connection, Skip, Disconnect), `enabledWhen`, confirming an irreversible action with a checkbox, and a `confirm` dialog for a button that leaves the form with unsaved changes.
 
 **The submit button** is set in the root `ui` node's `ui:submitButtonOptions`:
 `submitText`, and `variant`, its look — `default` (the primary button, used
@@ -43,6 +43,29 @@ credentials and return a `message`, or store them).
 - **In a `ui:steps` form, put action buttons on the last step.** On an earlier
   step a click validates that step and moves on, like "Next", and the `true`
   stays with the values submitted at the end.
+
+**Ask before a button that would lose changes (`confirm`).** An action
+button's `ui:options.confirm` opens a dialog on the click, and the form is
+submitted only once the user confirms:
+`{ "confirm": { "title": "Log out?", "message": "You will have to log in again.",
+"confirmLabel": "Log out", "cancelLabel": "Cancel" } }`. Without `title` or
+`confirmLabel` the button's own label is used, and **Cancel** without
+`cancelLabel`; `"confirm": true` asks with those defaults. Its use is a button
+that **leaves the form** ("Look for new accounts", "Back to the list") and would
+drop what the user typed, not an irreversible action, which keeps the checkbox
+below.
+
+- `"when": "always"` (the default) asks on every click. `"when": "unsaved"`
+  asks only while the form holds unsaved changes, on any step: a value the user
+  changed, or One filled in, counts; a change undone, or a value the form fills
+  in by itself, does not. After a save that keeps the form (`keepForm`,
+  `references/multi-step.md`) only later changes count, and a field of a locked
+  step the save did not send still counts as unsaved.
+- `"except": ["connections"]` lists the properties (dotted paths, or what is
+  inside one) this action does not lose, because its process reads them.
+- A bad value never drops the question: a missing text falls back to the
+  defaults, and an unknown `when` always asks, each with a console warning.
+  Without a draft to read, `"unsaved"` asks as well.
 
 **Enable a button only after confirming.** Install, uninstall and action
 forms already open in a dialog inside Factorial, so an irreversible action is
