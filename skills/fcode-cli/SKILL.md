@@ -65,7 +65,7 @@ the everyday flow.
 | `references/webhooks.md` | Testing a webhook locally with `fcode http`, the webhook URL and `version_tag=stable`, reading `fcode.context.request` to verify an HMAC signature, the workspace `webhookAuth` |
 | `references/settings-json.md` | Editing `settings.json`: `parentTeams` and version pins, `zoneId`, the error handler process and its parameters, inherited settings, `webhookAuth`, the Factorial One `agentDescription` / `availableInOne`, `primaryLocale`, `requiredLocales`; publishing workspace versions and moving the `stable` alias (`settings:versions:*`, `settings:aliases:*`, `settings:push`) |
 | `references/variables.md` | Blank variable values (and how they delete a variable on push), overriding an inherited variable, `variables.meta.json` and sensitive variables, getting secret values and `FACTORIAL_TOKEN` for local runs, company tokens on installations |
-| `references/team-and-app.md` | `remote:add` / `remote:set`, cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, `app:push` for the README and `MARKETPLACE.md`, `app:releases:*`, `app:i18n:*` |
+| `references/team-and-app.md` | `remote:add` / `remote:set`, cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, `app:push` for the README and `MARKETPLACE.md`, `releases:*`, `app:i18n:*` |
 
 ## Gotchas
 
@@ -215,7 +215,7 @@ the internationalization workflow in `fcode-i18n`.
   workspace (the first pull from a new remote rewrites your files):
   `references/team-and-app.md`.
 - **`fcode team:clone` / `team:pull` / `team:status`, `fcode app:push`,
-  `fcode app:releases:*`** — every App of a development team at once, the App's
+  `fcode releases:*`** — every App of a development team at once, the App's
   README and marketplace listing, releases: `references/team-and-app.md` (the
   release procedure is `fcode-release`).
 - **`fcode policies:list [--json]`**, run in a workspace — the Factorial policy

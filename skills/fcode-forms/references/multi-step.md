@@ -167,12 +167,19 @@ The rules:
   all, the whole `ui:steps` is ignored and the form renders as a single page.
 - **`process` takes a slug**, like `nextProcessId`. On the marketplace path
   the platform rewrites the slugs into its own action ids — never write ids.
-- **Every process in the flow is exposed where the entry form is.** Each step
-  loads and submits its own form, so each one needs its form enabled with the
-  same access as the entry. A flow started from a UI trigger needs every step
-  on the same `uiTrigger.locationId`, which also shows each step as its own
-  button there. A step that isn't exposed answers not found in the middle of
-  the flow, and the user is left on an error with no way back.
+- **Every process in the flow has its form enabled with the same access as
+  the entry.** Each step loads and submits its own form through the `form`
+  entry point, wherever the flow started. A step that isn't a form, or a
+  private step after a public entry, answers not found in the middle of the
+  flow, and the user is left on an error with no way back. A flow started from
+  a UI trigger needs nothing more: only the entry runs at the trigger's
+  location, and every later step runs as a plain form. Don't give a later step
+  its own `uiTrigger`: it adds a second button at that location, and that
+  location's guard then applies to the step wherever it opens, One's chat
+  included. Without it, nothing of the entry protects a later step: Factorial
+  checks only the step's own `factorial.requiredPolicies`, and anyone with its
+  form access can open it directly. Give each step the policies the data it
+  reaches needs (`fcode-factorial-actions`).
 - **No `nextProcessId` on the default path.** After each successful submit the
   SDK moves to the next declared step. Every submit button but the last is
   labelled `config.nextLabel`; the last honours `ui:submitButtonOptions`.

@@ -191,13 +191,24 @@ emails by default. Each email carries at most 10 attachments, 10 MB each and
 
 Every app sends from the same fixed Factorial address, so one abusive app is a
 phishing vector for its recipients and a deliverability problem for every other
-app. The built-in mailer is reserved for **transactional mail to people the
-customer's Factorial account already knows, or to a system inbox an admin
-configured for the installation** (for example an accounting tool's
-OCR/scanner address); app validation (`fcode-code-validation`) blocks a release
-on anything else. Sending a batch of documents to such an inbox stays inside
-the envelope only within the per-execution cap — splitting a batch across
-executions is still forbidden.
+app. The built-in mailer is reserved for **transactional mail** to:
+
+- people the customer's Factorial account already knows;
+- a system inbox an admin configured for the installation (for example an
+  accounting tool's OCR/scanner address);
+- the App's own team, about this installation's failures (an error handler, an
+  alert that an import keeps failing), at an address the developer wrote in the
+  code or in a team variable of the workspace or a parent workspace that no
+  process of the App writes. The caller never chooses that address, and the
+  reader is the developer, so this mail is not translated. For a partner App
+  that team is a third party to the customer: the mail carries failure details
+  (process, step, error code, counts), never personal data of the customer's
+  employees copied from records or error payloads.
+
+App validation (`fcode-code-validation`) blocks a release on anything else.
+Sending a batch of documents to a system inbox stays inside the envelope only
+within the per-execution cap — splitting a batch across executions is still
+forbidden.
 
 Mail outside that envelope — customer-facing campaigns, volume, a custom
 sender — needs a dedicated email provider called with the app's own
@@ -228,12 +239,12 @@ The rules that matter when writing code — detail in `references/versioning.md`
   forms) and the workspace's `primaryLocale`, `agentDescription`,
   `availableInOne` and error handler. Installations read them from the version
   they run, so a change made in `prod-{appId}` reaches only the
-  unpinned (Live) ones;
-  variables and the other settings stay live. The full list is in
-  `references/versioning.md`.
-- Versions are published from the web UI (team settings → **Versions** tab) or
-  `fcode settings:versions:*` (`fcode-cli`) — don't create versions or move
-  `stable` unless explicitly asked.
+  unpinned (Live) ones; variables and the other settings stay live. The full
+  list is in `references/versioning.md`.
+- An App or a global workspace (`base-app-js`) publishes versions through a
+  release (`fcode-release`); any other workspace, from the web UI (team
+  settings → **Versions** tab) or `fcode settings:versions:*` (`fcode-cli`).
+  Don't create versions or move `stable` unless explicitly asked.
 - A **version tag** (`v1.0.0`) is unrelated to `metadata.json` `tags`.
 
 ### Plans & limits
