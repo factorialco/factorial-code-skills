@@ -40,9 +40,11 @@ credentials and return a `message`, or store them).
   doesn't carry it.
 - **Enter** in a text field always submits through the submit button, never
   an action button.
-- **In a `ui:steps` form, put action buttons on the last step.** On an earlier
-  step a click validates that step and moves on, like "Next", and the `true`
-  stays with the values submitted at the end.
+- **In a `ui:steps` wizard, put action buttons on the last step.** On an
+  earlier step a click validates that step and moves on, like "Next", and the
+  `true` stays with the values submitted at the end. On `"navigation": "free"`
+  tabs they work on any step: a click validates and submits the whole form,
+  without the fields of `locked` steps.
 
 **Ask before a button that would lose changes (`confirm`).** An action
 button's `ui:options.confirm` opens a dialog on the click, and the form is
