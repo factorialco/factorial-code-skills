@@ -85,7 +85,8 @@ so its `ui:` options apply.
   (`references/advanced.md`).
 - **Long forms** — split roughly ten or more fields into steps with a root-level
   `ui:steps` node (a wizard by default, tabs with `"navigation": "free"` for a
-  settings form); see `fcode-forms` §Multi-step forms. The same node can
+  settings form, with optional Back/Next, a header and locked steps); see
+  `fcode-forms` §Multi-step forms. The same node can
   declare `process` steps that span several processes' forms (a multi-process
   flow, owned by `fcode-forms`).
 - **Connect an external account** — a `string` or `boolean` with
