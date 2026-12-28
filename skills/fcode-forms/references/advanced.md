@@ -89,7 +89,8 @@ Two rules:
   remove a property on purpose, and never `$ref` a value that may legitimately
   be `0`, `false` or `""` (a numeric default, a boolean): use a Mustache token
   or a literal, or wrap it in an object (`{ "before": "" }` survives, `""`
-  doesn't).
+  doesn't). A flag whose absence means `false`, such as a step's `locked`, is
+  safe to `$ref`.
 
 ## Server-side pre-render (`preRenderProcess`)
 

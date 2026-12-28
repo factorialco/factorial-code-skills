@@ -198,9 +198,17 @@ like any form text):
 }
 ```
 
-Once the process has saved a step it opens the next, keeping the form or
-chaining back to it (a result that carries no `openStep` leaves the locks as
-the schema has them): `return { keepForm: true, openStep: "accounts" };`
+Once the process has saved a step it opens the next. A result that carries no
+`openStep` leaves the locks as the schema has them.
+
+```js
+// The next step's options depend on what was just saved (the accounts that API
+// key can see): chain back, so the pre-render builds the form again.
+return { nextProcessId: "settings", openStep: "accounts" };
+
+// They don't: keep the form.
+return { keepForm: true, message: "Saved", openStep: "taxes" };
+```
 
 - A locked step is disabled in the navigation. `openStep` unlocks the step it
   names and every step before it.
@@ -212,11 +220,20 @@ the schema has them): `return { keepForm: true, openStep: "accounts" };`
 - With `stepButtons`, while a later step is locked each step has a **single**
   Next: it submits the form when the next step is locked, and only moves when
   it is already open. A step's own `enabledWhen` (and `disabledReason`) holds
-  that Next. Once nothing is locked every step has Back, Next and the submit.
-  Without `stepButtons` the submit on each tab saves as usual.
+  that Next only when it submits. The `submitText` and `enabledWhen` of
+  `ui:submitButtonOptions` don't apply to it, so a confirmation that a save
+  needs goes in the step's own `enabledWhen`. Once nothing is locked every step
+  has Back, Next and the submit. Without `stepButtons` the submit on each tab
+  saves as usual.
 - The App stores the step reached, and its pre-render leaves `locked` out of
-  the steps already open, so the user comes back where they left it: the lock
-  lives in the schema.
+  the steps already open, so the user comes back where they left it:
+  `"locked": { "$ref": "#/variables/accountsLocked" }` with a boolean variable,
+  where `false` drops the key and opens the step. Not a Mustache token:
+  `"{{accountsLocked}}"` arrives as text, which is ignored with a console
+  warning, and the step opens.
+- Use it in the `settings` form, not in `install`: any successful synchronous
+  run of the install form completes the installation, so the first step saved
+  would activate the App with the rest still to fill in.
 - Only a `navigation: "free"` form outside a flow has locked steps; anywhere
   else `locked` is ignored with a console warning, and a read-only form shows
   every step.
