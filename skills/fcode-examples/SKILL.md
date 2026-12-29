@@ -70,6 +70,7 @@ reimplement them:
 | `fcode-forms` | base-app | Form-schema builders: `selectField()`, `toOptions()`, … — never fed a directory that grows with the company (employees, projects, cost centers); small lists such as teams or legal entities are fine (see `fcode-json-schema` §Gotchas) |
 | `mail-helper` | base-app | `brandedHtml()` for styled email bodies |
 | `error-handler` | base-app | Shared error handling |
+| `sealed-payload` | base-app | `seal()` / `openSealed()` for a secret handed between an App and Factorial's backend, and `offerImportKey()` / `takeImportKey()`, a one-use key for a secret Factorial sends to the App |
 | `record-sync` + verticals (`compensations-sync`, `expenses-sync`, `leaves-sync`, …) + modes (`api-sync`, `file-sync`) | base-integration-app | The outbound sync framework; the integration composes one vertical with one mode in its `sync` module, run by the inherited `sync` process |
 | `inbound-record-sync` | base-integration-app | `InboundRecordSync` base class for imports into Factorial tracked as a sync run |
 | `inbound-sync` | base-integration-app | `InboundSyncClient`: open, declare, report, finish and abort sync runs, list an integration's runs |
