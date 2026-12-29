@@ -160,12 +160,16 @@ before asking the user to push. Per-kind variants take the flag too:
 `fcode <kind>:push --dry-run`, `fcode settings:push --dry-run`.
 
 Unlike a real push, it **exits `1` when the platform would refuse something**,
-and prints the reason next to `🚨`. An exit of `0` still leaves these to check:
+and prints the reason next to `🚨`. It also exits `1` when a push would leave out
+a local edit: one to an inherited resource, to a sensitive variable, or to a
+resource already deleted in the cloud. What it can still get wrong:
 
 - A `🔥 (conflict)` or a removal is reported but doesn't fail the check, though a
   real push asks about it, and skips it when nobody can answer.
-- Each change is checked alone against the cloud as it is now, so a module is
-  reported as in use when the same push drops its last import.
+- Each change is checked alone against the cloud as it is now, so changes that
+  only clash with each other pass, such as two new processes with the same name.
+  It can also exit `1` for something the real push would accept: a module is
+  refused as in use when the same push drops its last import.
 - The workspace versions and aliases that `settings.json` would publish, move or
   delete are listed, not checked.
 
@@ -177,9 +181,10 @@ delete that process. It asks for confirmation; `--force`, which an agent or CI
 needs, skips the question and requires the user's confirmation first.
 
 If the cloud refuses, it exits `1` and the folder stays. It refuses an inherited
-process. One that a workspace version still contains is kept as deleted for that
-version. To stop tracking a process locally without touching the cloud, use
-`fcode processes:remove <slug>`.
+process. One that a workspace version still contains is only kept as deleted: its
+executions stay, and schedules pinned to a version or alias **keep running**,
+until the last version that contains it is deleted. To stop tracking a process
+locally without touching the cloud, use `fcode processes:remove <slug>`.
 
 ### `fcode status`
 
