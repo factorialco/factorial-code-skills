@@ -150,6 +150,11 @@ fcode app:settings:set --no-requires --dry-run
 - **It works with the permissions of the person logged in.** Only operators and
   Factorial admins of the App's team can change these settings; `view` says
   whether this person can.
+- **It warns, without refusing, when a required app is one companies can't get
+  yet**: not released, or left as a draft. Until they can, no new company can
+  install this app. `view` marks it too, and `--json` gives `available` for each
+  required app. `releases:request` repeats the warning
+  (`preflight.unavailableRequiredApps` with `--json`).
 - **`--dry-run` does not check everything.** The dashboard still refuses, on
   saving, requirements more than one level deep: requiring an app that has
   requirements itself, or giving some to an app that others require.

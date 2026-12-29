@@ -313,8 +313,11 @@ release: a change applies at once.
    fcode app:settings:set --requires "Social Security Spain"
    ```
 
-   With the requirement in place and the common app not installable yet, no
-   company can install the related app.
+   With the requirement in place and the common app not released yet, or left
+   as a draft, no new company can install the related app. Nothing blocks it:
+   `app:settings:set` and `releases:request` warn "New companies won't be able
+   to install this App", and so does the dashboard. On that warning, release
+   the common app first.
 
 **Uninstalling**
 
