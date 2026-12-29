@@ -105,15 +105,21 @@ switched on:
   stored mode untouched, and sending `auth` without `authMode: CUSTOM` is
   rejected.
 - **`webhook.allowedOrigins` restricts browsers, it doesn't authenticate.** List up to
-  50 origins as scheme and host (`https://portal.example.com`), with no path or
-  wildcard. A page on any other site gets a `403`; a call with no `Origin` header (a
-  server, `curl`) is still accepted, so protect the webhook with `authMode` too.
-- **`webhook.rateLimit` caps the calls to that one webhook**, all callers together:
+  50 origins as scheme and host (`https://portal.example.com`), plus the port if it
+  isn't the default, with no path or wildcard. A page on any other site gets a `403`,
+  and so does a link, an `<img>` or any other plain `GET` from another site, even a
+  listed one: browsers send no `Origin` with it, so call the webhook with `fetch`. A
+  call from outside a browser (a server, `curl`) is still accepted. Set `authMode` too
+  when the caller is a server; never put its token in a page, where every visitor can
+  read it.
+- **`webhook.rateLimit` caps the calls to that one webhook**, all callers together but
+  counted apart in each workspace, so every installation of an App has its own:
   `{ "maxRequests": 30, "periodInSeconds": 60 }`, at most 10,000 requests and 3,600
   seconds. Calls over it get a `429`. It can only tighten the workspace plan's limit: a push
   with a higher one fails. It is approximate, so don't rely on it for exact quotas.
 - **Deleting `allowedOrigins` or `rateLimit` from the file removes it** on the next
-  push, unlike `authMode`. Both are published with the process's version.
+  push, unlike `authMode`. Both are published with the process's version, so a call
+  that names an older version gets that version's limits, or none if it had none.
 - Install, settings and uninstall forms are the processes slugged `install`,
   `settings`, `uninstall`; a form the App offers on its own page is
   `factorial.form.appTool`. The rules are in `fcode-factorial-actions`.
