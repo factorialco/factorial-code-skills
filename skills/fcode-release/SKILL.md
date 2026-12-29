@@ -280,8 +280,11 @@ release: a change applies at once.
   unlisted app is never in the marketplace catalogue or its search, and
   Factorial One neither offers it nor gets its agent tools, even when it is
   installed: put those in the app the company installs. Companies get it only
-  with an app that requires it. Its forms keep working for the companies that
-  have it.
+  with an app that requires it, and reach its forms from that app's settings.
+  **Before unlisting an app that companies already installed**, check in the
+  dashboard which ones have it without an app that requires it: they lose its page,
+  so they can neither change its settings nor uninstall it. Ask the user before
+  going on, as the CLI cannot make the app `public` or `private` again.
 
 **Installing**
 
@@ -293,7 +296,11 @@ release: a change applies at once.
   customer reads "This app requires … Open this app in the marketplace to
   install everything it needs".
 - **To test**, install the common app from the dashboard first (allowed there
-  even when it is unlisted), then the related one.
+  even when it is unlisted), then the related one, both in the same demo company.
+  The demo company each app gets runs only that app while in development, and
+  refuses the other one ("Demo company linked to another App"). Unlink it first:
+  **Demo companies → Edit**, and set its App to **No App**. It then runs every
+  app of the team.
 - **Companies that already have the app keep it** when a requirement is added
   later: it stays installed, and its **Settings** page offers the shared
   settings to set up. Nothing notifies them, and until they do it the shared data
@@ -315,8 +322,11 @@ release: a change applies at once.
    fcode app:settings:set --requires "Social Security Spain"
    ```
 
-   With the requirement in place and the common app not released yet, or left
-   as a draft, no new company can install the related app. Nothing blocks it:
+   `--requires` replaces the whole list, at once and for every company. Repeat
+   it for each app to keep; `fcode app:settings:view` shows the current ones.
+
+   With the requirement in place and the common app not released yet, left
+   as a draft, or private with no companies, no new company can install the related app. Nothing blocks it:
    `app:settings:set` and `releases:request` warn "New companies won't be able
    to install this App", and so does the dashboard. On that warning, release
    the common app first.
@@ -332,5 +342,7 @@ release: a change applies at once.
 - **A listed required app stays**, and so does an unlisted one when only the
   requirement is removed from the settings.
 - **Nor can a company's installation of a required app be suspended** while that
-  company has an app that requires it (same error): a suspended installation can
-  only be uninstalled, never reactivated.
+  company has an app that requires it (same error): the customer cannot
+  reactivate it from Factorial.
+- **Nor can the App itself be suspended or deleted** while other apps require it:
+  remove it from their required apps first. A suspended app cannot be required.

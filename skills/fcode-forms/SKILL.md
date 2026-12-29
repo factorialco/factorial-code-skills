@@ -183,7 +183,10 @@ What this asks of the forms:
   to complete it.
 - **Give the common app a `settings` form.** The related app's settings page
   has the same tabs, one for each required app that has one, and each opens that
-  form in place. A required app that is missing or not finished, for example
+  form in place. An app whose integration still has a classic settings page in
+  Factorial (Sage100, for example) needs a `settings` form of its own too: without
+  it, **Settings** opens the classic page, which has no shared tab. A required app
+  that is missing or not finished, for example
   because it was required later or lost its connection, shows its part of the
   install there instead. An unlisted app has no page of its own,
   so this is the only way customers can change the data. A related app without a

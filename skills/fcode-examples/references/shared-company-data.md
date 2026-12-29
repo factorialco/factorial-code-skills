@@ -28,7 +28,7 @@ Each app is its own workspace. They share data, not code:
 # common app
 processes/install/               # the only place that asks for the data
 processes/settings/              # changes it later
-processes/settings-prerender/    # current values for the settings form
+processes/settings-prerender/    # current values for both forms
 README.md                        # documents the entries (the contract)
 
 # related app
@@ -69,52 +69,12 @@ platform lets a related app write too, so the contract says who writes each entr
 ## Common app — `processes/install`
 
 One process stores everything, so the app is never active with half of the data.
-`ui:steps` only splits the form on screen:
+`ui:steps` only splits the form on screen.
 
-```json
-{
-  "title": "Social Security data",
-  "type": "object",
-  "properties": {
-    "ccc": { "type": "string", "title": "Contribution account code (CCC)", "pattern": "^[0-9]{11}$" },
-    "companyName": { "type": "string", "title": "Registered company name" },
-    "certificatePassword": { "type": "string", "title": "Certificate password", "isSensitive": true }
-  },
-  "required": ["ccc", "companyName", "certificatePassword"],
-  "ui": {
-    "ui:steps": {
-      "steps": [
-        { "title": "Company", "fields": ["ccc", "companyName"] },
-        { "title": "Certificate", "fields": ["certificatePassword"] }
-      ]
-    }
-  }
-}
-```
-
-```javascript
-// processes/install/index.js
-async function main() {
-  const { ccc, companyName, certificatePassword } = fcode.context.parameters;
-  const { shared } = fcode.datastore;
-
-  await shared.set("ccc", ccc);
-  await shared.set("company_name", companyName);
-  await shared.set("certificate_password", certificatePassword, true); // encrypted
-
-  return { message: "Social Security data saved." };
-}
-
-module.exports = { main };
-```
-
-Plain `set` calls overwrite, so the form can be submitted again safely.
-
-## Common app — `processes/settings`
-
-Customers reach this form from any related app's settings page, as **Shared
-settings**. The schema has the same three fields without `ui:steps`. The first
-two take their current value from the pre-render, and the password is optional:
+The shared data outlives the app: a company that uninstalled its last related app
+and installs one again gets this form with the data still stored. So it shows the
+current values, from the same pre-render as `settings`, and asks for the password
+only when there is none:
 
 ```json
 {
@@ -142,9 +102,46 @@ two take their current value from the pre-render, and the password is optional:
       "isSensitive": true
     }
   },
-  "required": ["ccc", "companyName"]
+  "required": ["ccc", "companyName"],
+  "ui": {
+    "ui:steps": {
+      "steps": [
+        { "title": "Company", "fields": ["ccc", "companyName"] },
+        { "title": "Certificate", "fields": ["certificatePassword"] }
+      ]
+    }
+  }
 }
 ```
+
+```javascript
+// processes/install/index.js
+async function main() {
+  const { ccc, companyName, certificatePassword } = fcode.context.parameters;
+  const { shared } = fcode.datastore;
+
+  // Before writing anything, so a refused form stores nothing.
+  if (!certificatePassword && !(await shared.get("certificate_password"))) {
+    throw new Error("Enter the certificate password.");
+  }
+
+  await shared.set("ccc", ccc);
+  await shared.set("company_name", companyName);
+  if (certificatePassword) await shared.set("certificate_password", certificatePassword, true); // encrypted
+
+  return { message: "Social Security data saved." };
+}
+
+module.exports = { main };
+```
+
+Plain `set` calls overwrite, so the form can be submitted again safely.
+
+## Common app — `processes/settings`
+
+Customers reach this form from any related app's settings page, as **Shared
+settings**. The schema is the one of `install` without `ui:steps`, and both take
+their current values from this pre-render:
 
 ```javascript
 // processes/settings-prerender/index.js
@@ -279,14 +276,18 @@ Never log `values`: it holds the decrypted password.
 Locally, `fcode run` uses `datastore.shared.json` in each workspace, so the
 related app needs a copy of the file the common app wrote. That tests the code,
 not the access: neither app can use the shared data from its `dev-` workspace.
-Push both, install the common app for a test company from the dashboard, then the
-related one, and run the processes in the installations.
+Push both, install the common app in a demo company from the dashboard, then the
+related one in the same company, and run the processes in the installations. The
+demo company each app gets refuses any other app in development, so unlink it
+first: **Demo companies → Edit**, App **No App**.
 
 Check these cases:
 
 - the related app's install asks for the recipient and for nothing the common app
   already has;
 - `monthly-report` returns the `ccc` the common app stored;
+- uninstalling the related app and installing it again shows the stored values, and
+  a blank password keeps the stored one;
 - a change in **Shared settings** reaches the next run of the related app;
 - with an entry missing, the install ends with the message above and
   `monthly-report` fails naming the entry;
