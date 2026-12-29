@@ -3,7 +3,7 @@
 Several apps need the same company data: here, the contribution account code
 (CCC), the registered company name and the certificate password for Spanish
 Social Security. The company enters it once, in a **common app**, and every
-**related app** reads it. The rules (one writer, who can read, limits) are in
+**related app** reads it. The rules (who can read and write, limits) are in
 `fcode-core-concepts` §Shared data and common apps; this file is the code.
 
 ## Architecture
@@ -17,7 +17,7 @@ COMMON APP  Social Security Spain        (unlisted)
 SHARED DATA ccc · company_name · certificate_password (encrypted)
                  │
                  ▼
-RELATED APP Payroll reports              (requires the common app, so it can read)
+RELATED APP Payroll reports              (requires the common app, which gives access)
   install    form → asks only for this app's own settings
   monthly-report   reads the shared data on each run
 ```
@@ -47,14 +47,14 @@ each App folder (`fcode-cli` › `references/team-and-app.md`):
 # common app
 fcode app:settings:set --visibility unlisted
 
-# related app: requiring the common one is what lets it read
+# related app: requiring the common one is what gives it access
 fcode app:settings:set --requires "Social Security Spain"
 ```
 
 ## The contract — the common app's `README.md`
 
 ```markdown
-Shared data. Written only by this app.
+Shared data. Only this app writes these entries.
 
 | Key | Format | Encrypted |
 |---|---|---|
@@ -63,7 +63,8 @@ Shared data. Written only by this app.
 | `certificate_password` | Text | yes |
 ```
 
-Related apps depend on these keys: add new ones, don't change what one means.
+Related apps depend on these keys: add new ones, don't change what one means. The
+platform lets a related app write too, so the contract says who writes each entry.
 
 ## Common app — `processes/install`
 
@@ -289,7 +290,6 @@ Check these cases:
 - a change in **Shared settings** reaches the next run of the related app;
 - with an entry missing, the install ends with the message above and
   `monthly-report` fails naming the entry;
-- a `set` from the related app is refused: only the common app writes;
 - without the requirement, `monthly-report` fails naming every entry, although the
   common app has them.
 
@@ -301,6 +301,10 @@ Check these cases:
    datastore.
 3. A third-party connection the apps share belongs in the common app: it runs
    the OAuth flow (`references/oauth-connect.md`), stores the token encrypted
-   in the shared data and refreshes it, because related apps cannot write.
-4. Don't rely on the common app's `uninstall` process: it does not run when the
+   in the shared data and is the only one that refreshes it. Nothing locks an
+   entry, so two apps that refresh the same token at once can leave an invalid one.
+4. A related app may also store what the others need, such as a value it computes.
+   Add the entry to the contract, with that app as its writer. If the app requires
+   several common apps, the one that shares the entry has to create it first.
+5. Don't rely on the common app's `uninstall` process: it does not run when the
    app is removed with the last app that requires it.

@@ -172,27 +172,28 @@ that data:
 ```javascript
 const { shared } = fcode.datastore;
 
-// In the common app, the only one that may write
+// In the common app, or in an app that requires it
 await shared.set("cccs", JSON.stringify(cccs));
 await shared.set("certificate", certificateBase64, true); // encrypted, as above
 
-// In a related app: a missing key reads as "" — check before parsing
+// In any of them: a missing key reads as "" — check before parsing
 const raw = await shared.get("cccs");
 if (!raw) throw new Error("The shared Social Security settings are not complete");
 const cccs = JSON.parse(raw);
 ```
 
-An app that requires the common one can call `get`, `keys`, `count` and
-`isEncrypted`; `set`, `del` and `expire` are only for the common app. `get`
-decrypts what the common app encrypted. `fcode.datastore` itself stays on the
-installation's own data.
+An app that requires the common one can make every call, and `get` decrypts what
+another app encrypted. When it requires several, `set`, `del` and `expire` act on
+the entry a `get` would answer with, and a `set` of a key that none of them has is
+refused. Nothing locks an entry, so let one app write each key.
+`fcode.datastore` itself stays on the installation's own data.
 
 **Errors.** Access is checked on the first call, which rejects with one of these
 messages:
 
 | Message | Meaning |
 |---|---|
-| `Datastore: only the App that shares the data can write it. This App reads it, because it requires other Apps` | `set`, `del` or `expire` from an app that requires others |
+| `Datastore: this App requires several Apps and none of them has the entry '<key>', so it cannot tell which one it belongs to. The App that shares it has to create it first` | `set` of a new key from an app that requires more than one |
 | `Datastore: only an installed App can use shared data` | Run in a workspace that is not an installation, such as `dev-` |
 | `Datastore: this installation of the App is not active` | For that company the app is suspended, uninstalled or still waiting for its consent |
 | `Datastore: entry too large (<n> bytes, max 262144).` | Key and value together go over 256 KB |

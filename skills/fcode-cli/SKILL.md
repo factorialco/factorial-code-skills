@@ -219,7 +219,7 @@ the internationalization workflow in `fcode-i18n`.
   README and marketplace listing, releases: `references/team-and-app.md` (the
   release procedure is `fcode-release`).
 - **`fcode app:settings:view` / `app:settings:set`** — the App's visibility
-  and the apps it requires, whose shared data it can read, with no dashboard
+  and the apps it requires, whose shared data it uses, with no dashboard
   needed: `references/team-and-app.md`.
 - **`fcode policies:list [--json]`**, run in a workspace — the Factorial policy
   keys a process may name in `factorial.requiredPolicies`, and who holds each:

@@ -261,7 +261,7 @@ Gate every release with `fcode-code-validation` — see the procedure.
 
 ## Required apps and unlisted apps
 
-An app that reads company data another app collects declares that **common app**
+An app that uses company data another app shares declares that **common app**
 as a **required app** (the model: `fcode-core-concepts` §Shared data and common
 apps), and the common app itself is **unlisted**. Set both with
 `fcode app:settings:set` (`fcode-cli` › `references/team-and-app.md`) or in the

@@ -138,7 +138,7 @@ fcode app:settings:set --no-requires --dry-run
 
 | Flag of `set` | What it does |
 |---|---|
-| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. This one can then read the data they share. Repeat it in install order: the list **replaces** the current one, so include those to keep |
+| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. This one can then read and write the data they share. Repeat it in install order: the list **replaces** the current one, so include those to keep |
 | `--visibility draft` or `unlisted` | `public` and `private` are set in the dashboard: they decide which customers see the app |
 | `--dry-run` | Shows the changes without saving |
 | `--yes` | Saves without asking. Needed without a terminal |

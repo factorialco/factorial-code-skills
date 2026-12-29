@@ -186,31 +186,38 @@ helpers. See `fcode-javascript` / `fcode-python`.
 
 When several apps of one company need the same data (a Social Security
 certificate, the settings of an accounting tool), the company enters it once,
-in a **common app**, and the other apps read it. The data belongs to the
+in a **common app**, and the other apps use it. The data belongs to the
 company, not to one installation.
 
 | Term | What it is |
 |---|---|
-| **Common app** | The app that shares data: it collects it with its own forms and is the only one that writes it. An app needs no setting to be one |
-| **Related app** | An app that declares the common app as a **required app**: it is installed after it and can read the data it shares |
+| **Common app** | The app that shares data: the data is stored under it, usually from its own forms. An app needs no setting to be one |
+| **Related app** | An app that declares the common app as a **required app**: it is installed after it and reads and writes the data it shares |
 
 - **Requiring the app is what gives access.** There is nothing else to declare
   or grant: add the common app to the related app's required apps and its code
-  can read; remove it and it stops. The access is read-only.
+  can read and write; remove it and it stops.
 - **Only between apps of the same development team.** An app cannot require one
   of another team, with no exception, and an app linked to another by a
   requirement cannot be transferred to another team.
 - **`fcode.datastore.shared` opens the data** (`fcode-javascript` /
   `fcode-python`); every other `fcode.datastore` call still works on the
   installation's own data. What it opens depends on the app that runs: with
-  required apps, their data, to read; with none, the app's own shared data, to
-  read and write.
+  required apps, their data; with none, the app's own shared data.
 - **Several common apps read as one.** An app that requires more than one gets
   each entry from the first of them, in install order, that has the key. Nothing
   warns about a key two common apps of a team both use, so give the keys a prefix
   when there may be more than one (`datev_token`).
-- **One writer.** Related apps cannot write, so whatever has to be renewed, such
-  as a shared OAuth token, is renewed by the common app.
+- **With several, a new entry is refused.** A write changes the entry where it
+  is, in the common app a read would answer from. A key that none of them has
+  could belong to any, so the write fails: the common app it belongs to creates
+  the entry first, for example in its `install`. With one required app there is
+  no doubt, and a related app can create entries.
+- **Each entry has one app that writes it.** The platform does not enforce it:
+  two apps can write the same key, the last write wins, and nothing locks an
+  entry. So decide who writes each one and say it in the contract below. It
+  matters most for whatever is renewed, such as a shared OAuth token: if two apps
+  refresh it at once, one of them can store a token that is no longer valid.
 - **Set it with the CLI**: `fcode app:settings:set` for the required apps and the
   `unlisted` state (`fcode-cli` › `references/team-and-app.md`), or in the
   dashboard. Either way it takes a Factorial operator or a Factorial admin of the
@@ -230,11 +237,11 @@ company, not to one installation.
 - **A missing requirement looks the same.** Without it, `shared` is the app's own
   shared data, which is empty. When every entry comes back empty, check the
   required apps first (`fcode app:settings:view`).
-- **The entries are a contract between apps too.** Document the keys and their
-  format in the common app's `README.md`, and add a key rather than changing
-  the meaning of one that related apps already read.
+- **The entries are a contract between apps too.** Document the keys, their
+  format and which app writes each one in the common app's `README.md`, and add
+  a key rather than changing the meaning of one that other apps already read.
 - **Encrypt sensitive values here too**, with the same flag. The shared data has
-  its own key per company, so a related app reads what the common app encrypted.
+  its own key per company, so each app reads what another one encrypted.
 - **Uninstalling keeps the shared data**: apps installed again later find it.
   There is no automatic deletion yet, so never tell a customer that
   uninstalling erased it.
@@ -352,7 +359,7 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Config that rarely changes; secrets/credentials | **Variables** |
 | State that changes between runs; cached API responses | **Datastore** |
 | A secret the process obtains and must keep between runs (OAuth tokens) | **Datastore**, `set(key, value, true)` |
-| Company data that several apps need | **Shared data**, written by a common app |
+| Company data that several apps need | **Shared data**, in a common app |
 | Binary files / large exports | **Storage** |
 
 ## Naming conventions
