@@ -309,7 +309,15 @@ syncs — will blow the timeout and fail the submit.
 - **Make the action asynchronous** — with `factorial.awaitResult: false`
   (`fcode-factorial-actions`) Factorial only learns that the execution
   started; the process reports back itself (FactorialClient, a notification).
-  It applies to every entry point of the action.
+  It applies to every entry point of the action. **Never on an install form**:
+  see below.
+
+**An app's install form must wait for its result.** The app becomes active when
+that form's process succeeds, and only a run Factorial waited for counts. With
+`awaitResult: false` the app stays on "Finish setup" for good, even if the run
+went well, and no app that requires it can be installed. If the install has slow
+work to do, validate and save the settings in the form's process, hand the rest
+off with `fcode.processes.run` and return.
 
 **Stay synchronous only when** the request is genuinely fast, or when data must
 flow between steps. For passing data, don't block the submit — instead:
