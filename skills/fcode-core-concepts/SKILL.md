@@ -177,6 +177,10 @@ helpers. See `fcode-javascript` / `fcode-python`.
   the secret moves to its own encrypted entry. Entry keys are never
   encrypted, so a key never contains a token, an email or another personal
   value; use an opaque id.
+- **Keys built from outside data** (a file path, a URL, a vendor id) can break
+  the key rule in Plans & limits: store a hash of the value instead. `:` and
+  other symbols are allowed in a key but not in a `keys()` pattern; match them
+  with `?`.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 
@@ -268,7 +272,8 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Return value | 500 KB | The execution fails — put large results in storage and return a reference |
 | Execution log | 500 lines and 500 KB | Further log entries are dropped |
 | Datastore entries | 20,000 per workspace | Writes fail (HTTP 403) |
-| Datastore entry size | 50 KB | The write fails (HTTP 413) |
+| Datastore entry size | 50 KB, key and value together | The write fails (HTTP 413) |
+| Datastore key | 1–100 characters; no `/`, `\`, `?`, `#`, `%` or control characters, no trailing space, not `.` or `..` | The call throws `Invalid datastore key` |
 | Storage files | 1,000 files, 50 MB each | The upload fails |
 | Emails per execution | 3 (see Sending email) | Further sends throw |
 | Email attachments | 10 per email, 10 MB each, 10 MB per email | The send throws |
