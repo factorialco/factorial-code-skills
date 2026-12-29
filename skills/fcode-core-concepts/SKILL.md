@@ -188,6 +188,10 @@ helpers. See `fcode-javascript` / `fcode-python`.
   value. Never read such a key with `get`, and if the call throws, treat the
   value as used and issue a new one. Over REST and the SDK an encrypted entry
   is refused and kept, since only a process can read it.
+  - Make the ticket long and random, and use its SHA-256 hash in the key,
+    never the ticket itself. A short code can be guessed from its hash.
+  - Call `expire(key, seconds)` right after `set`, or an unused ticket stays
+    valid forever. Local runs don't have `expire`.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 
