@@ -142,6 +142,7 @@ cloud. When nobody can answer (stdin is not a terminal and has ended, as for an
 agent or CI) the answer is no: it reports the slug as skipped
 (``⏭️  '<slug>' skipped. To remove it from the cloud: fcode <kind>:push <slug> --force``)
 and exits `1`. An open, non-terminal stdin makes the prompt wait instead.
+For a process, `fcode processes:delete <slug>` does both sides in one step.
 `fcode <kind>:push <slug> --force` acts on that one resource only, and `--force`
 confirms whatever it finds there: it deletes a removed-local resource, but it
 also overwrites the cloud side of a `🔥 (conflict)`, so check
@@ -150,6 +151,35 @@ still contains is kept as deleted (`📌 … kept as deleted`) and comes back
 read-only on the next pull. A dependency manifest can't be deleted. A resource
 that fails to push or delete prints `🚨` without changing the exit code, so read
 the output.
+
+### `fcode push --dry-run`
+
+Has the platform run its checks on every change a push would send, and changes
+nothing in the cloud or locally. It never prompts, so an agent or CI can run it
+before asking the user to push. Per-kind variants take the flag too:
+`fcode <kind>:push --dry-run`, `fcode settings:push --dry-run`.
+
+Unlike a real push, it **exits `1` when the platform would refuse something**,
+and prints the reason next to `🚨`. An exit of `0` still leaves these to check:
+
+- A `🔥 (conflict)` or a removal is reported but doesn't fail the check, though a
+  real push asks about it, and skips it when nobody can answer.
+- Each change is checked alone against the cloud as it is now, so a module is
+  reported as in use when the same push drops its last import.
+- The workspace versions and aliases that `settings.json` would publish, move or
+  delete are listed, not checked.
+
+### `fcode processes:delete <slug>`
+
+Deletes one process from the cloud, **with its executions and schedules**, and
+its whole local folder. It can't be undone, so run it only when the user asked to
+delete that process. It asks for confirmation; `--force`, which an agent or CI
+needs, skips the question and requires the user's confirmation first.
+
+If the cloud refuses, it exits `1` and the folder stays. It refuses an inherited
+process. One that a workspace version still contains is kept as deleted for that
+version. To stop tracking a process locally without touching the cloud, use
+`fcode processes:remove <slug>`.
 
 ### `fcode status`
 
