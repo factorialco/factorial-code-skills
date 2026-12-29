@@ -271,8 +271,8 @@ release: a change applies at once.
 
 - **Required Apps**, on the related app, in **Configuration → Required Apps**. An
   ordered list, the install order. Only apps of the same development team, and
-  one level deep: an app that others require cannot require apps itself. Each
-  one gives this app read access to the data it shares.
+  one level deep: an app that others require cannot require apps itself. This app
+  reads and writes the data each of them shares.
 - **Unlisted**, on the common app, in **Marketplace visibility → Publication
   state**. Set it on every common app: the other states don't fit one. `draft`
   stops companies from installing it, and so the apps that require it;
@@ -329,6 +329,6 @@ release: a change applies at once.
   clean up a common app. The shared data is kept.
 - **A listed required app stays**, and so does an unlisted one when only the
   requirement is removed from the settings.
-- **Never suspend a common app to pause it.** While other installed apps require it, a
-  suspended one can be neither reactivated nor uninstalled, and new installs of
-  those apps fail for that company until all of them are uninstalled.
+- **Nor can a company's installation of a required app be suspended** while that
+  company has an app that requires it (same error): a suspended installation can
+  only be uninstalled, never reactivated.
