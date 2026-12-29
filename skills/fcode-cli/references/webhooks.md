@@ -55,7 +55,8 @@ curl -X POST "https://code.factorialhr.com/platform/api/<team-slug>/webhooks/<pr
 ## Reading the request — signed webhooks
 
 A webhook run also receives the HTTP request that started it in
-`fcode.context.request` (an empty object for any other trigger):
+`fcode.context.request`. A form submission only gets `request.headers`, without the
+credential ones; for any other trigger it is an empty object:
 
 | JavaScript | Python | Content |
 |---|---|---|
@@ -64,9 +65,10 @@ A webhook run also receives the HTTP request that started it in
 | `request.method` | `request["method"]` | `POST`, `PUT`, … |
 | `request.query` | `request["query"]` | The raw query string, still encoded, `version_tag` and the other reserved names included. Always a string, never an object, and absent when the URL has none: use `request.get("query")` in Python |
 
-The decoded query values are already in `fcode.context.parameters`. Parse
-`query` only for a parameter that repeats (`parameters` keeps its first value)
-or one with a reserved name.
+The decoded query values are also in `fcode.context.parameters`, but a JSON body
+field with the same name replaces them there (with a form-encoded body the query
+value wins). Parse `query` for a value the body must not override, for a parameter
+that repeats (`parameters` keeps its first value) or for one with a reserved name.
 
 `rawBody` is what a signature check needs. Some senders can't send a fixed
 header or token, so `authMode: CUSTOM` and `TEAM` don't fit them, but they
@@ -96,6 +98,7 @@ from a factorialhr.com subdomain, so it controls some headers:
 | `Content-Security-Policy` | The platform's, with `sandbox`: HTML renders, but runs no script and submits no form. The process's own value is dropped |
 | `Referrer-Policy` | Always `strict-origin-when-cross-origin` |
 | `X-Content-Type-Options` | Always `nosniff` |
+| `X-Frame-Options` | Always `SAMEORIGIN` |
 | `Cache-Control` | The process's value; `no-store` when it sends none |
 | `Set-Cookie`, `Clear-Site-Data`, `Set-Login`, `WWW-Authenticate`, `NEL`, `Report-To`, `Reporting-Endpoints` | Removed |
 | Any other, `Location` included | As the process sent it |
@@ -104,9 +107,12 @@ from a factorialhr.com subdomain, so it controls some headers:
   a `#fragment` in the URL is kept. `{ redirect }` is a form result
   (`fcode-forms`): a webhook answers it as plain JSON.
 - A page that needs scripts can't be a webhook's answer: upload it to storage and
-  redirect to its signed URL.
+  redirect to its signed URL. In JavaScript upload a `Blob` with its type
+  (`new Blob([html], { type: "text/html" })`): a stream loses the type, and the
+  browser downloads the file. Python takes the type from the file name.
 
-`fcode http` applies the same request and response rules.
+An older `fcode http` differs from this: `request.query` is an object, Python gets
+no request, and the response rules are not applied.
 
 ## Webhook auth (`webhookAuth`)
 
