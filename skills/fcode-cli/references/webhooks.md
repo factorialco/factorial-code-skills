@@ -22,6 +22,9 @@ header, a malformed bearer value, an undefined variable, a mismatch, or a
 `TEAM` webhook whose workspace configuration is absent all get a `403`, with the
 reason printed to the console.
 
+The server also enforces the process's `webhook.allowedOrigins` (a `403` for a page on
+another site), but not its `webhook.rateLimit`, which only applies in the cloud.
+
 Two things to watch locally:
 
 - A **secret** variable pulls down as the `********` placeholder, so local auth
