@@ -226,8 +226,8 @@ in the "Shared settings" tab. An app with nothing of its own to ask has no
 ```
 
 The process keeps its own setting in the app's own datastore, and checks the
-shared data. It does not fail when something is missing: "Shared settings" can be
-opened only once this app is installed.
+shared data. It does not fail when something is missing: the app stays installed
+and the message says where to complete it.
 
 ```javascript
 // processes/install/index.js

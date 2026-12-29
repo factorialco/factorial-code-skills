@@ -177,12 +177,15 @@ What this asks of the forms:
 - **A related app with nothing of its own to ask has no `install` process.** The
   installation is `active` once its consent, if any, is given: no empty form.
 - **A related app's `install` may check the data but does not fail without it.**
-  Missing entries read as empty strings. Finish the install and return a
-  `message` that sends the customer to **Shared settings**, which they can open
-  only once the app is installed.
+  What every app needs is already checked by the common app's `install`. If this
+  app needs an entry that is missing (it reads as an empty string), finish the
+  install and return a `message` that sends the customer to **Shared settings**
+  to complete it.
 - **Give the common app a `settings` form.** The related app's settings page
-  has the same tabs, one for each required app that is active and has one, and
-  each opens that form in place. An unlisted app has no page of its own,
+  has the same tabs, one for each required app that has one, and each opens that
+  form in place. A required app that is missing or not finished, for example
+  because it was required later or lost its connection, shows its part of the
+  install there instead. An unlisted app has no page of its own,
   so this is the only way customers can change the data. A related app without a
   `settings` form opens the shared one directly.
 

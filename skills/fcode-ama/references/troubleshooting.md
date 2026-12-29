@@ -117,7 +117,8 @@ instead — see the routing table in `SKILL.md`.
   refresh token, an `active` installation moves to `connection_pending`.
   Reconnect it from the marketplace: one already configured goes straight
   back to `active` without the install form — its configuration is still in
-  the App's datastore. Reinstalling after an uninstall, or reviving a
+  the App's datastore. An unlisted app has no page there: reconnect it from
+  the **Settings** page of an app that requires it. Reinstalling after an uninstall, or reviving a
   `suspended` installation, asks for the install form again.
 - **"Variables differ between companies."** By design: each installation
   workspace holds only that company's variables and executions. Shared

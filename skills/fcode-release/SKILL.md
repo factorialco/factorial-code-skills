@@ -269,7 +269,7 @@ App's settings in the dashboard. Everyone on the App sees them; only operators
 and Factorial admins of the App's team change them. They are not part of a
 release: a change applies at once.
 
-- **Required Apps**, on the related app, in **Configuration → Shared data**. An
+- **Required Apps**, on the related app, in **Configuration → Required Apps**. An
   ordered list, the install order. Only apps of the same development team, and
   one level deep: an app that others require cannot require apps itself. Each
   one gives this app read access to the data it shares.
@@ -292,9 +292,11 @@ release: a change applies at once.
   install everything it needs".
 - **To test**, install the common app from the dashboard first (allowed there
   even when it is unlisted), then the related one.
-- **Companies that already have the app are not affected** by a requirement
-  added later: nothing asks them to install the common app. Until they have it,
-  the shared data is empty for them, so the related app needs a fallback.
+- **Companies that already have the app keep it** when a requirement is added
+  later: it stays installed, and its **Settings** page offers the shared
+  settings to set up. Nothing notifies them, and until they do it the shared data
+  is empty for them, so the related app needs a fallback. It also stops reaching
+  the shared data it wrote itself, if any: only an app with no requirements does.
 
 **Order when shipping both**
 

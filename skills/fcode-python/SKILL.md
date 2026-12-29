@@ -201,9 +201,12 @@ messages:
 |---|---|
 | `Datastore: only the App that shares the data can write it. This App reads it, because it requires other Apps` | `set`, `delete` or `expire` from an app that requires others |
 | `Datastore: only an installed App can use shared data` | Run in a workspace that is not an installation, such as `dev-` |
+| `Datastore: this installation of the App is not active` | For that company the app is suspended, uninstalled or still waiting for its consent |
 | `Datastore: entry too large (<n> bytes, max 262144).` | Key and value together go over 256 KB |
 | `Datastore: Max entries reached (1000).` | A new key when the shared data is full; overwriting an existing key still works |
+| `Datastore: too many keys/count calls for this execution` | `keys` and `count` have a limit per execution: call them once and keep the answer |
 | `Datastore: the access to shared data could not be checked` | Temporary platform failure: safe to retry |
+| `Datastore: shared data is not enabled` | The platform it runs on has no shared data |
 
 Don't turn these errors into "no data": an empty string is data the customer has
 not entered. It is also what every read returns when the app is missing its
@@ -211,9 +214,11 @@ requirement, because `shared` is then the app's own data: when all the entries
 are empty, check the required apps before asking the customer for anything.
 
 Locally, `fcode run`, `test` and `http` keep it in `datastore.shared.json` in the
-workspace, ignored by git: put there the entries the common app would write.
-Values are in clear and access is not checked, so test the requirement in an
-installation.
+workspace: put there the entries the common app would write. Values are in clear,
+so run `fcode pull` before you create it: that is what makes git ignore it in a
+workspace cloned earlier. Access is not checked, so test the requirement in an
+installation. A missing key reads as `None` instead of `""`, and `keys`, `count`
+and `expire` don't exist in local runs.
 
 ## Variables, schedules & OAuth
 
