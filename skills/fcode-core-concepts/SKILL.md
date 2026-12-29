@@ -181,6 +181,13 @@ helpers. See `fcode-javascript` / `fcode-python`.
   the key rule in Plans & limits: store a hash of the value instead. `:` and
   other symbols are allowed in a key but not in a `keys()` pattern; match them
   with `?`.
+- **Single-use values** (login tickets, one-time codes, invitations) are read
+  with `getAndDelete` (`get_and_delete` in Python), which is atomic: of
+  several simultaneous executions one gets the value and the rest get
+  `null` / `None`. `get` followed by `del` lets two executions use the same
+  value. Never read such a key with `get`, and if the call throws, treat the
+  value as used and issue a new one. Over REST and the SDK an encrypted entry
+  is refused and kept, since only a process can read it.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 

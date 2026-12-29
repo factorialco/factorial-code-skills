@@ -137,6 +137,9 @@ await fcode.datastore.set("key", "value");
 await fcode.datastore.set("key", JSON.stringify({ name: "John", age: 30 }));
 const value = await fcode.datastore.get("key");
 await fcode.datastore.del("key");
+// Single-use values (tickets, codes): atomic, one caller gets the value and the
+// rest get null. Never get() + del(); see fcode-core-concepts.
+const userId = await fcode.datastore.getAndDelete(`ticket.${ticket}`);
 // Encrypted at rest with a key owned by the workspace — for tokens, credentials,
 // personal data. The third argument must be a boolean; get() is transparent.
 // Keys (entry names) are never encrypted.
