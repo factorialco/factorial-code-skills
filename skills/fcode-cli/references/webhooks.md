@@ -44,8 +44,8 @@ curl -X POST "https://code.factorialhr.com/platform/api/<team-slug>/webhooks/<pr
 - `version_tag` takes a version tag (`v1.0.0`) or an alias. Use `stable`: it
   always exists, and releases/rollbacks then happen by moving the alias — the
   external system is never touched. It is equivalent to the `Fcode-Version-Tag`
-  header and takes precedence over it. `version_tag`, `async` and `locale` are
-  reserved names, stripped before the parameters reach the process (`locale`
+  header and takes precedence over it. `version_tag`, `async`, `async_response` and
+  `locale` are reserved names, stripped before the parameters reach the process (`locale`
   selects the execution's language — see `fcode-i18n`).
 - **An unknown or malformed version does not fail the call.** The process runs
   its current version and the platform only logs a server-side warning — a typo
@@ -59,10 +59,14 @@ A webhook run also receives the HTTP request that started it in
 
 | JavaScript | Python | Content |
 |---|---|---|
-| `request.headers` | `request["headers"]` | The request headers; match names case-insensitively |
+| `request.headers` | `request["headers"]` | The request headers, with lower-case names and without `Cookie` |
 | `request.rawBody` | `request["raw_body"]` | The body exactly as received, as a UTF-8 string, before it is parsed into `fcode.context.parameters` |
 | `request.method` | `request["method"]` | `POST`, `PUT`, … |
-| `request.query` | `request["query"]` | The raw query string, `version_tag` and the other reserved names included |
+| `request.query` | `request["query"]` | The raw query string, still encoded, `version_tag` and the other reserved names included. Always a string, never an object, and absent when the URL has none: use `request.get("query")` in Python |
+
+The decoded query values are already in `fcode.context.parameters`. Parse
+`query` only for a parameter that repeats (`parameters` keeps its first value)
+or one with a reserved name.
 
 `rawBody` is what a signature check needs. Some senders can't send a fixed
 header or token, so `authMode: CUSTOM` and `TEAM` don't fit them, but they
@@ -81,6 +85,28 @@ verifies the signature in code:
 
 The body reaches the process as UTF-8 text, so a binary (non-UTF-8) body is not
 byte-exact and can't be verified this way.
+
+## Answering — what reaches the caller
+
+A process sets the answer with `{ status, headers, body }`. The platform serves it
+from a factorialhr.com subdomain, so it controls some headers:
+
+| Response header | What the caller gets |
+|---|---|
+| `Content-Security-Policy` | The platform's, with `sandbox`: HTML renders, but runs no script and submits no form. The process's own value is dropped |
+| `Referrer-Policy` | Always `strict-origin-when-cross-origin` |
+| `X-Content-Type-Options` | Always `nosniff` |
+| `Cache-Control` | The process's value; `no-store` when it sends none |
+| `Set-Cookie`, `Clear-Site-Data`, `Set-Login`, `WWW-Authenticate`, `NEL`, `Report-To`, `Reporting-Endpoints` | Removed |
+| Any other, `Location` included | As the process sent it |
+
+- **To redirect a browser**, return `{ status: 302, headers: { Location: url } }`;
+  a `#fragment` in the URL is kept. `{ redirect }` is a form result
+  (`fcode-forms`): a webhook answers it as plain JSON.
+- A page that needs scripts can't be a webhook's answer: upload it to storage and
+  redirect to its signed URL.
+
+`fcode http` applies the same request and response rules.
 
 ## Webhook auth (`webhookAuth`)
 

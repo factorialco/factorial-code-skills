@@ -286,7 +286,8 @@ return { "message": "Success!" }
 return { "status": 404, "body": { "message": "Not found" }, "headers": { "Content-Type": "application/json" } }
 
 # Transient (not persisted in execution results)
-return { "transient": True, "data": sensitive_data }
+# Exactly this shape: any key besides isTransient, body, status and headers stores it whole
+return { "isTransient": True, "body": sensitive_data }
 
 # Synchronous UI trigger button inside Factorial (see fcode-ui-triggers).
 # Returned unchanged to the page; signal a failure with an error, not in the body.
