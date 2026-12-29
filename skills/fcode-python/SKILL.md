@@ -159,9 +159,15 @@ with open(local_path, "wb") as f:
 # Form file params arrive as "fcode.storage://…" references — strip the
 # prefix before download; see fcode-forms.
 
-# Signed download URL — { "url", "expiresAt" }. A real HTTPS link in the
-# cloud, a file:// URL locally (same shape, no special-casing).
+# Signed download URL — an object with .url and .expires_at. A real HTTPS link
+# in the cloud, a file:// URL locally (same shape, no special-casing).
 signed = fcode.storage.create_signed_url("path/myfile.txt")
+# By default the browser decides, and HTML, images and PDFs usually open in the
+# tab. download_as downloads the file under that name instead: up to 255
+# characters, accents and spaces allowed, no slashes or control characters.
+download = fcode.storage.create_signed_url(
+    "reports/may.pdf", download_as="Nómina mayo.pdf"
+)
 
 fcode.storage.delete("path/myfile.txt")
 ```
