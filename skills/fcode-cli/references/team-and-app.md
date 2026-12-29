@@ -142,7 +142,7 @@ fcode app:settings:set --no-requires --dry-run
 | `--visibility draft` or `unlisted` | `public` and `private` are set in the dashboard: they decide which customers see the app |
 | `--dry-run` | Shows the changes without saving |
 | `--yes` | Saves without asking. Needed without a terminal |
-| `--json` | Prints the result as JSON. `set` also needs `--yes` or `--dry-run` |
+| `--json` | Prints the result as JSON. `set` also needs `--yes` or `--dry-run`, and lists in `warnings` what the change means for customers: read it on a `--dry-run` before saving |
 
 - **A change applies at once, with no release**, and reaches the companies that
   already have the app. Run `--dry-run` first and show it to the person before

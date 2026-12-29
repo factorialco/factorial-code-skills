@@ -278,8 +278,10 @@ release: a change applies at once.
   stops companies from installing it, and so the apps that require it;
   `private` needs a list of companies; `public` offers it on its own. An
   unlisted app is never in the marketplace catalogue or its search, and
-  Factorial One does not offer it. Companies get it only with an app that
-  requires it. Its forms keep working for the companies that have it.
+  Factorial One neither offers it nor gets its agent tools, even when it is
+  installed: put those in the app the company installs. Companies get it only
+  with an app that requires it. Its forms keep working for the companies that
+  have it.
 
 **Installing**
 
