@@ -196,6 +196,7 @@ return { status: 400, body: { formErrors: {                                 // i
   fields: { email: "Invalid email." }, global: ["A global error."] } } };
 return { status: 400, body: { errorMessage: "**Sync failed** — retry." } }; // error message (markdown)
 return { redirect: { url: "https://example.com", timeout: 2000 } };         // redirect after submit
+return { isTransient: true, body: { redirect: { url } } };                  // the same, without storing the result
 ```
 
 Without a `message`, a default confirmation is shown; a thrown error or a

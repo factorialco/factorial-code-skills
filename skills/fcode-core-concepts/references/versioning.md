@@ -42,9 +42,9 @@ A version pins more than code. For **every process** it keeps the
 - the legacy `uiTrigger` / `form` mirrors (`form.enabled`, `form.authMode`),
   including a retired `form.appRole` an older App still carries.
 
-It also keeps the process's `webhook` block: `enabled`, `authMode` and, for
-`CUSTOM`, the header and the variable name (never the token, which is a
-variable and stays live).
+It also keeps the process's `webhook` block: `enabled`, `allowedOrigins`,
+`rateLimit`, `authMode` and, for `CUSTOM`, the header and the variable name
+(never the token, which is a variable and stays live).
 
 For the **workspace** it keeps four settings: `primaryLocale`,
 `factorial.agentDescription`, `factorial.availableInOne` and
@@ -76,8 +76,8 @@ stable (the release flow is in `fcode-ama`). An installation that inherits
 `prod-{appId}` unpinned (Live) reads all of it live, code included, so the same
 change reaches it at once.
 
-Still **live**, whatever version runs: variables; a process's rate limits and
-execution timeout; and the other workspace settings (timezone,
+Still **live**, whatever version runs: variables; a process's rate limits (not
+its `webhook.rateLimit`) and execution timeout; and the other workspace settings (timezone,
 required locales, parameters validation, `webhookAuth`, parent teams). They
 decide how the platform runs, protects and connects the workspace, and some
 must change at once (rotating a webhook token, which is a variable). A version published
