@@ -272,7 +272,7 @@ release: a change applies at once.
 - **Required Apps**, on the related app, in **Configuration → Required Apps**. An
   ordered list, the install order. Only apps of the same development team, and
   one level deep: an app that others require cannot require apps itself. This app
-  reads and writes the data each of them shares.
+  reads and writes the data each of them shares, with `fcode.datastore.required`.
 - **Unlisted**, on the common app, in **Marketplace visibility → Publication
   state**. Set it on every common app: the other states don't fit one. `draft`
   stops companies from installing it, and so the apps that require it;
@@ -304,8 +304,11 @@ release: a change applies at once.
 - **Companies that already have the app keep it** when a requirement is added
   later: it stays installed, and its **Settings** page offers the shared
   settings to set up. Nothing notifies them, and until they do it the shared data
-  is empty for them, so the related app needs a fallback. It also stops reaching
-  the shared data it wrote itself, if any: only an app with no requirements does.
+  is empty for them, so the related app needs a fallback.
+- **Before removing a requirement**, release a version that no longer uses
+  `fcode.datastore.required`, or no longer needs that app's data: the change is
+  immediate, and any process that uses the data of the removed app fails from then
+  on. Nothing is deleted: requiring it again brings the access back.
 
 **Order when shipping both**
 

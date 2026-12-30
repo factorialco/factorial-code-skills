@@ -50,7 +50,7 @@ Where to find a specific pattern, regardless of which app you build:
 | Dynamic form dropdowns via `preRenderProcess` + `#/variables` | custom-app-linear |
 | OAuth connect button in a form (`ui:widget: "oauth"`): pre-render calls `fcode.oauth.start()`, the platform runs both redirect legs and invokes the completion process, which exchanges the code and 302s to the SDK callback page; `onComplete: "reload"` renders the connected state | oauth-connect |
 | Pairing table (`ui:field: "pairing"`): pre-render builds one row per Factorial record with the vendor's records as choices, the stored pair as `default`, a name match as `x-fcode-suggestion` and `x-fcode-in-use`; the settings process validates and stores the flat map | pairing-table |
-| Company data shared between apps (`fcode.datastore.shared`): one writer per entry, readers that check for empty entries, "Shared settings" | shared-company-data |
+| Company data shared between apps (`fcode.datastore.shared` and `.required`): one writer per entry, readers that check for empty entries, "Shared settings" | shared-company-data |
 | Creating webhooks + schedules at install, recording them for uninstall | custom-app-linear |
 | Polling with a datastore cursor + idempotency (dedup map, or vendor upsert when available) | custom-app-linear |
 | Best-effort uninstall / teardown | custom-app-linear |

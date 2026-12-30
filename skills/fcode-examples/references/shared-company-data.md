@@ -10,7 +10,7 @@ Social Security. The company enters it once, in a **common app**, and every
 
 ```
 COMMON APP  Social Security Spain        (unlisted)
-  install    form → writes the shared entries
+  install    form → writes the shared entries (fcode.datastore.shared)
   settings   form → shows and changes them; the "Shared settings" tab of related apps
                  │
                  ▼
@@ -19,7 +19,7 @@ SHARED DATA ccc · company_name · certificate_password (encrypted)
                  ▼
 RELATED APP Payroll reports              (requires the common app, which gives access)
   install    form → asks only for this app's own settings
-  monthly-report   reads the shared data on each run
+  monthly-report   reads the shared data on each run (fcode.datastore.required)
 ```
 
 Each app is its own workspace. They share data, not code:
@@ -32,7 +32,7 @@ processes/settings-prerender/    # current values for both forms
 README.md                        # documents the entries (the contract)
 
 # related app
-modules/shared-data/             # the only code that opens the shared data
+modules/shared-data/             # the only code that opens the common app's data
 processes/install/               # only this app's own settings
 processes/monthly-report/
 ```
@@ -182,18 +182,18 @@ module.exports = { main };
 
 ## Related app — `modules/shared-data`
 
-One module opens the shared data and turns empty entries into a clear answer. An
-entry nobody wrote reads as `""`, and so does every entry when this app is missing
-its requirement:
+One module opens the common app's data, with `fcode.datastore.required`, and turns
+empty entries into a clear answer. An entry nobody wrote reads as `""`. Without the
+requirement every read fails instead, and the module lets that error through:
 
 ```javascript
 // modules/shared-data/shared-data.js
 const REQUIRED_KEYS = ["ccc", "company_name", "certificate_password"];
 
 async function readSharedData() {
-  const { shared } = fcode.datastore;
+  const { required } = fcode.datastore;
   const values = {};
-  for (const key of REQUIRED_KEYS) values[key] = await shared.get(key);
+  for (const key of REQUIRED_KEYS) values[key] = await required.get(key);
   const missing = REQUIRED_KEYS.filter((key) => !values[key]);
   return { values, missing };
 }
@@ -273,9 +273,10 @@ Never log `values`: it holds the decrypted password.
 
 ## Trying it
 
-Locally, `fcode run` uses `datastore.shared.json` in each workspace, so the
-related app needs a copy of the file the common app wrote. That tests the code,
-not the access: neither app can use the shared data from its `dev-` workspace.
+Locally, `fcode run` uses `datastore.shared.json` in the common app and
+`datastore.required.json` in the related one, so copy the file the common app wrote
+under that second name. That tests the code, not the access: neither app can use
+the shared data from its `dev-` workspace.
 Push both, install the common app in a demo company from the dashboard, then the
 related one in the same company, and run the processes in the installations. The
 demo company each app gets refuses any other app in development, so unlink it
@@ -291,8 +292,8 @@ Check these cases:
 - a change in **Shared settings** reaches the next run of the related app;
 - with an entry missing, the install ends with the message above and
   `monthly-report` fails naming the entry;
-- without the requirement, `monthly-report` fails naming every entry, although the
-  common app has them.
+- without the requirement, `monthly-report` fails with `this App requires no other
+  App`, and works again, with the same data, once it is back.
 
 ## Adapting
 
@@ -304,7 +305,8 @@ Check these cases:
    the OAuth flow (`references/oauth-connect.md`), stores the token encrypted
    in the shared data and is the only one that refreshes it. Nothing locks an
    entry, so two apps that refresh the same token at once can leave an invalid one.
-4. A related app may also store what the others need, such as a value it computes.
+4. A related app may also store what the others need, such as a value it computes,
+   with `fcode.datastore.required.set`: its own `shared` reaches nobody.
    Add the entry to the contract, with that app as its writer. If the app requires
    several common apps, the one that shares the entry has to create it first.
 5. Don't rely on the common app's `uninstall` process: it does not run when the

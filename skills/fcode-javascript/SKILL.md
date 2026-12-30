@@ -165,25 +165,27 @@ await fcode.storage.delete("path/myfile.txt");
 ### Shared data
 
 A common app shares company data with the apps of its team that require it
-(model, and who may read or write, in `fcode-core-concepts`).
-`fcode.datastore.shared` is the same helper as `fcode.datastore`, pointing at
-that data:
+(model, and who may read or write, in `fcode-core-concepts`). Two more helpers
+work like `fcode.datastore`: `fcode.datastore.shared` on the data **this app**
+shares, and `fcode.datastore.required` on the data shared by **the apps it
+requires**:
 
 ```javascript
+// In the common app: what it shares
 const { shared } = fcode.datastore;
-
-// In the common app, or in an app that requires it
 await shared.set("cccs", JSON.stringify(cccs));
 await shared.set("certificate", certificateBase64, true); // encrypted, as above
 
-// In any of them: a missing key reads as "" — check before parsing
-const raw = await shared.get("cccs");
+// In an app that requires it: a missing key reads as "" — check before parsing
+const { required } = fcode.datastore;
+const raw = await required.get("cccs");
 if (!raw) throw new Error("The shared Social Security settings are not complete");
 const cccs = JSON.parse(raw);
+await required.set("last_report", "2027-01"); // it can write too
 ```
 
-An app that requires the common one can make every call, and `get` decrypts what
-another app encrypted. When it requires several, `set`, `del` and `expire` act on
+Both take every call, and `get` decrypts what another app encrypted. When the app
+requires several, `set`, `del` and `expire` act on
 the entry a `get` would answer with, and a `set` of a key that none of them has is
 refused. Nothing locks an entry, so let one app write each key.
 `fcode.datastore` itself stays on the installation's own data.
@@ -194,6 +196,7 @@ messages:
 | Message | Meaning |
 |---|---|
 | `Datastore: this App requires several Apps and none of them has the entry '<key>', so it cannot tell which one it belongs to. The App that shares it has to create it first` | `set` of a new key from an app that requires more than one |
+| `Datastore: this App requires no other App` | `required` in an app with no required apps: add the common app (`fcode app:settings:set`), or use `shared` if this is the common app |
 | `Datastore: only an installed App can use shared data` | Run in a workspace that is not an installation, such as `dev-` |
 | `Datastore: this installation of the App is not active` | For that company the app is suspended, uninstalled or still waiting for its consent |
 | `Datastore: entry too large (<n> bytes, max 262144).` | Key and value together go over 256 KB |
@@ -203,14 +206,13 @@ messages:
 | `Datastore: shared data is not enabled` | The platform it runs on has no shared data |
 
 Don't turn these errors into "no data": an empty string is data the customer has
-not entered. It is also what every read returns when the app is missing its
-requirement, because `shared` is then the app's own data: when all the entries
-are empty, check the required apps before asking the customer for anything.
+not entered, and an error is not.
 
-Locally, `fcode run`, `test` and `http` keep it in `datastore.shared.json` in the
-workspace: put there the entries the common app would write. Values are in clear,
-so run `fcode pull` before you create it: that is what makes git ignore it in a
-workspace cloned earlier. Access is not checked, so test the requirement in an
+Locally, `fcode run`, `test` and `http` keep them in `datastore.shared.json` and
+`datastore.required.json` in the workspace: in a related app, put in the second
+the entries the common app would write. Values are in clear,
+so run `fcode pull` before you create them: that is what makes git ignore them in
+a workspace cloned earlier. Access is not checked, so test the requirement in an
 installation. A missing key reads as `null` instead of `""`, and `keys`, `count`
 and `expire` don't exist in local runs.
 

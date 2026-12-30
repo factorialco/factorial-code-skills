@@ -196,14 +196,22 @@ company, not to one installation.
 
 - **Requiring the app is what gives access.** There is nothing else to declare
   or grant: add the common app to the related app's required apps and its code
-  can read and write; remove it and it stops.
+  can read and write; remove it and those calls fail, with the data kept.
 - **Only between apps of the same development team.** An app cannot require one
   of another team, with no exception, and an app linked to another by a
   requirement cannot be transferred to another team.
-- **`fcode.datastore.shared` opens the data** (`fcode-javascript` /
-  `fcode-python`); every other `fcode.datastore` call still works on the
-  installation's own data. What it opens depends on the app that runs: with
-  required apps, their data; with none, the app's own shared data.
+- **The code says whose data it uses** (`fcode-javascript` / `fcode-python`),
+  and no setting ever changes what each one points at:
+
+  | Helper | Data |
+  |---|---|
+  | `fcode.datastore` | This installation's own, private |
+  | `fcode.datastore.shared` | What **this app** shares. The common app uses this one |
+  | `fcode.datastore.required` | What **the apps it requires** share. Related apps use this one |
+
+  An app that requires others can write to its own `shared` too, but nobody else
+  reads it: no app can require one that has requirements. Keep its private state
+  in `fcode.datastore`.
 - **Several common apps read as one.** An app that requires more than one gets
   each entry from the first of them, in install order, that has the key. Nothing
   warns about a key two common apps of a team both use, so give the keys a prefix
@@ -234,9 +242,9 @@ company, not to one installation.
 - **`active` does not mean the data is there.** The common app is active once
   the first process of its install form succeeds, and an entry nobody wrote reads as an
   empty string, not as an error. A related app checks every entry it needs.
-- **A missing requirement looks the same.** Without it, `shared` is the app's own
-  shared data, which is empty. When every entry comes back empty, check the
-  required apps first (`fcode app:settings:view`).
+- **A missing requirement is an error**, never empty data: every call to
+  `required` fails with `this App requires no other App`. Check the required apps
+  with `fcode app:settings:view`.
 - **The entries are a contract between apps too.** Document the keys, their
   format and which app writes each one in the common app's `README.md`, and add
   a key rather than changing the meaning of one that other apps already read.

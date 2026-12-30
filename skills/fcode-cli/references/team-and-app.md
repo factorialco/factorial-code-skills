@@ -138,7 +138,7 @@ fcode app:settings:set --no-requires --dry-run
 
 | Flag of `set` | What it does |
 |---|---|
-| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. This one can then read and write the data they share. Repeat it in install order: the list **replaces** the current one, so include those to keep |
+| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. This one can then read and write the data they share (`fcode.datastore.required`). Repeat it in install order: the list **replaces** the current one, so include those to keep |
 | `--visibility draft` or `unlisted` | `public` and `private` are set in the dashboard: they decide which customers see the app |
 | `--dry-run` | Shows the changes without saving |
 | `--yes` | Saves without asking. Needed without a terminal |
@@ -150,6 +150,9 @@ fcode app:settings:set --no-requires --dry-run
 - **It works with the permissions of the person logged in.** Only operators and
   Factorial admins of the App's team can change these settings; `view` says
   whether this person can.
+- **It warns, without refusing, when an app leaves the list**: this app loses the
+  access to its data at once, in every company, and any process that uses it
+  fails.
 - **It warns, without refusing, when a required app is one companies can't get
   yet**: not released, or left as a draft. Until they can, no new company can
   install this app. `view` marks it too, and `--json` gives `available` for each
