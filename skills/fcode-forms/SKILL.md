@@ -65,9 +65,13 @@ own link.
   before submitting**: a `boolean` with `"ui:field": "button"`, which the
   process receives as `true`. An irreversible action is confirmed with a
   checkbox named in the button's `enabledWhen`, never a second dialog (the
-  form is already in one). See `references/buttons.md`.
+  form is already in one). A button that leaves the form and would lose unsaved
+  changes asks with `ui:options.confirm` (`"when": "unsaved"`). See
+  `references/buttons.md`.
 - **A settings form split with `ui:steps` uses `"navigation": "free"`** (tabs,
-  save from any of them); the default is a wizard. See `references/multi-step.md`.
+  save from any of them); the default is a wizard. Back/Next on the tabs and a
+  guided first setup (steps opened one by one) are options of the same node. See
+  `references/multi-step.md`.
 - **A wizard step whose answer the next one needs holds its "Next"** with the
   step's own `enabledWhen` (tick at least one option, an authorisation box),
   rather than `required` and an error after the click. See `references/multi-step.md`.
@@ -221,6 +225,11 @@ nowhere else: with a `nextProcessId` or a flow step the next form opens instead.
 It is a result field, not a schema option, so the process decides after it ran —
 close on the quiet path, and return an `errorMessage` when something went wrong.
 
+**Stay on the form after saving.** `keepForm: true` saves and leaves the user on
+the same form, values and open tab intact, with the `message` above it; it
+doesn't fetch the schema again, and `nextProcessId` and `close` win over it. It
+counts on a successful result only. See `references/multi-step.md`.
+
 When a submit fails, with the process's `formErrors` or the form's own
 validation, the form brings the first error into view, opening its step first
 in a `ui:steps` form: a field's error with its field focused, or, when only the
@@ -286,8 +295,9 @@ the flow instead, so the user gets one navigation and can go back.
 **When a form grows long — roughly ten fields or more — split it with
 `ui:steps`**, grouping related fields per step with the required ones early.
 
-Detail for each mechanism — `ui:steps` layout and navigation, holding a step's
-"Next" with `enabledWhen`, the worked multi-process install flow, `steps` +
+Detail for each mechanism — `ui:steps` layout and navigation, Back/Next and a
+header on tabs, locked steps, `keepForm`, holding a step's "Next" with
+`enabledWhen`, the worked multi-process install flow, `steps` +
 `variables` state, `nextProcessId` — is in `references/multi-step.md`.
 
 ## Form features in references
@@ -299,7 +309,7 @@ Read these with `skill_read` when the form needs the feature:
 | `references/multi-step.md` | Steps (`ui:steps`), a wizard across processes (`process` steps), or `nextProcessId` chaining |
 | `references/oauth.md` | To connect a third-party account (Slack, GitHub, …): `"ui:widget": "oauth"` and the `fcode.oauth` flow |
 | `references/buttons.md` | Submit button text or variant, or action buttons (`"ui:field": "button"`): Check connection, Skip, Disconnect |
-| `references/pairing-tables.md` | To map Factorial records to another system's records (`"ui:field": "pairing"`, `x-fcode-suggestion`, `x-fcode-status`) |
+| `references/pairing-tables.md` | To map Factorial records to another system's records (`"ui:field": "pairing"`, `x-fcode-suggestion`, `x-fcode-status`), or to find its choices by extra search words (`x-fcode-search`) |
 | `references/tables.md` | A grid of values or an editable list of rows (`"ui:field": "table"`) |
 | `references/set-up-with-one.md` | A "Set up with One" button (`"ui:field": "launch-one"`) that hands the form to One |
 | `references/advanced.md` | How forms look inside Factorial, variables (`embedFormOptions.variables`, `$ref` and Mustache, precedence, the empty-value rule), the server-side pre-render (who is opening the form, pre-filling current values into install/settings forms, a select of Factorial records), reacting to user input without client code, code blocks in messages |

@@ -85,7 +85,8 @@ so its `ui:` options apply.
   (`references/advanced.md`).
 - **Long forms** — split roughly ten or more fields into steps with a root-level
   `ui:steps` node (a wizard by default, tabs with `"navigation": "free"` for a
-  settings form); see `fcode-forms` §Multi-step forms. The same node can
+  settings form, with optional Back/Next, a header and locked steps); see
+  `fcode-forms` §Multi-step forms. The same node can
   declare `process` steps that span several processes' forms (a multi-process
   flow, owned by `fcode-forms`).
 - **Connect an external account** — a `string` or `boolean` with
@@ -104,7 +105,8 @@ so its `ui:` options apply.
   `"x-fcode-in-use": true` narrows the default list; `default` is the stored
   pair; `"x-fcode-status": "key"` or `{ "key", "value" }` shows the row's
   status in the app's own words, from the section's `ui:options.statuses`
-  (`{ key: { as, label } }`). Use it for any mapping of more than a handful of Factorial records
+  (`{ key: { as, label } }`); the section's `"x-fcode-search": { "<const>": ["word"] }`
+  finds a choice by words its title doesn't show. Use it for any mapping of more than a handful of Factorial records
   (accounts, tax codes, cost centers, wage types, absence codes, positions).
   Contract and semantics in `fcode-forms` `references/pairing-tables.md`; see `accountPairing`
   in the sample.
@@ -183,7 +185,8 @@ so its `ui:` options apply.
   unknown `ui:widget` (`"switch"`) stops the whole form from rendering, while an
   unknown option is ignored: a host on an older forms SDK keeps the checkbox(es).
     `"switch"` applies only to a boolean checkbox (nullable
-  `["boolean", "null"]` too) and `"cards"` only to a `checkboxes` list; anywhere else `display` logs a console warning and is
+  `["boolean", "null"]` too) and `"cards"` only to a `checkboxes` list (a read-only cell of a `"ui:field": "table"` section takes `"disabled"`,
+  `fcode-forms` `references/tables.md`); anywhere else `display` logs a console warning and is
   ignored.
 - **`isSensitive: true`** only affects display/masking — still read the value
   from a secret variable, never hardcode it.

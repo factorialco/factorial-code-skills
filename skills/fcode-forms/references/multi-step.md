@@ -1,6 +1,6 @@
 # Multi-step forms — `ui:steps`, multi-process flows, `nextProcessId`
 
-Reference for `fcode-forms`. Which of the three mechanisms to pick is in `SKILL.md` "Multi-step forms"; this file has the detail of each: steps within one form (`ui:steps`, wizard or `"navigation": "free"` tabs, a step's `enabledWhen`), multi-process flows (`process` steps, the worked install example, `steps` + `variables` state, re-running on back), and chaining with `nextProcessId`.
+Reference for `fcode-forms`. Which of the three mechanisms to pick is in `SKILL.md` "Multi-step forms"; this file has the detail of each: steps within one form (`ui:steps`, wizard or `"navigation": "free"` tabs with their Back/Next buttons, header, step `id` and `openStep`, `keepForm` and `locked` steps, a step's `enabledWhen`), multi-process flows (`process` steps, the worked install example, `steps` + `variables` state, re-running on back), and chaining with `nextProcessId`.
 
 ## Steps within a single form (`ui:steps`)
 
@@ -24,8 +24,12 @@ parameter exactly as a one-page form would — process code needs no changes.
 - `config` (optional): `layout` — `"tabs"` (default) or `"sidebar"`;
   `navigation` — `"linear"` (default, the wizard described here) or `"free"`
   (tabs of a settings screen, below); `nextLabel` / `backLabel` — button
-  labels, default `"Next"` / `"Back"`. An unknown `layout` or `navigation`
-  falls back to its default with a console warning. `ui:submitButtonOptions`
+  labels, default `"Next"` / `"Back"`; `stepButtons` — `true` adds Back and
+  Next buttons to tabs (§Back and Next buttons on tabs); `header` — root
+  properties drawn once above the steps (§A header above the steps). An
+  unknown `layout` falls back to `"tabs"`; an unknown `navigation`, a
+  `stepButtons` that is not a boolean and a `header` that is not an array fall
+  back to their default with a console warning. `ui:submitButtonOptions`
   (its `variant` and `enabledWhen` included) applies to the **last** step's
   button; the "Next" buttons keep the primary look and are never held by the
   submit's `enabledWhen`.
@@ -41,21 +45,13 @@ parameter exactly as a one-page form would — process code needs no changes.
   `required`, which draws a "*" and lets the user press "Next" into an error.
   Only a `fields` step takes it: a `process` step ignores it with a console
   warning (its form's own submit `enabledWhen` holds it, §Multi-process
-  flows), and with `navigation: "free"` there is no "Next" to hold. The
-  process still checks the answer: a submission can reach it without the form.
+  flows). On `navigation: "free"` tabs it holds only the "Next" that submits
+  to open a locked step (§Opening the steps one by one); tabs have no other
+  "Next" to hold. The process still checks the answer: a submission can reach
+  it without the form.
 - A step can set its own `nextLabel` / `backLabel`, which win over `config`
   for that step (`{ "title": "Credentials", "fields": ["apiKey"], "nextLabel":
   "Verify key" }`). On the last step, `nextLabel` replaces the submit text.
-- **A step can hold its "Next" until it is answered** with `enabledWhen` and
-  `disabledReason`, the same keys as the submit's: `{ "title": "What to do",
-  "fields": ["capabilities"], "enabledWhen": "capabilities", "disabledReason":
-  "Tick at least one" }`. "Next" stays disabled — and the step navigation
-  doesn't go past it — until that **root** property is `true` or a non-empty
-  list (a checkbox list with something ticked). On the last step it holds the
-  submit too, together with the submit's own `enabledWhen`. It doesn't apply
-  with `"navigation": "free"` (there is no "Next"), and only a step listing
-  `fields` takes it: a `process` step ignores it with a console warning, since
-  its process's form holds its "Next" with that form's submit `enabledWhen`.
 - **Write the button labels in the form's language.** The defaults ("Next",
   "Back", the submit's "Submit") are English whatever the `locale`: set
   `nextLabel`, `backLabel` and `ui:submitButtonOptions.submitText` with
@@ -84,8 +80,10 @@ tabs of one form:
   validates nothing and keeps what was typed; no step shows as completed.
 - The submit button is on every step, with its `ui:submitButtonOptions`
   (`submitText`, `variant`, `enabledWhen`, `disabledReason`). There are no
-  "Next" or "Back" buttons, so `nextLabel` / `backLabel` and a step's own
-  `enabledWhen` don't apply.
+  "Next" or "Back" buttons unless `stepButtons` adds them (below). Without it,
+  `nextLabel` / `backLabel` and a step's own `enabledWhen` don't apply; with
+  it, that `enabledWhen` holds only the Next that submits to open a locked step
+  (see its bullet above).
 - Submitting validates the whole form, steps never opened included, and sends
   every step's values (the defaults of unopened steps too), as a one-page form
   would. If anything fails nothing is submitted: every step with an error is
@@ -97,6 +95,155 @@ tabs of one form:
 - It applies to a form's own steps only: a form that declares `process` steps,
   and a process step's form, ignore it with a console warning (a flow stays
   linear).
+
+**Back and Next buttons on tabs.** For a long form walked in order, set
+`"config": { "navigation": "free", "stepButtons": true }`. Each step's footer
+then shows Back (every step but the first) and Next (every step but the last)
+beside the submit button, which stays on every step. They only move, exactly as
+clicking a tab does: nothing is validated, submitted or lost; only the submit
+saves.
+
+- Labels come from `config.backLabel` / `config.nextLabel`, and a step's own
+  `backLabel` / `nextLabel` win for that step. On tabs a step's `nextLabel`
+  labels its Next, never the submit: that text is
+  `ui:submitButtonOptions.submitText`.
+- On a wizard (it has them already) and in a flow `stepButtons` is ignored with
+  a console warning.
+
+**A header above the steps.** `"config": { "navigation": "free", "header":
+["setup", "environment"] }` draws those root properties once, under the form's
+title and above the step navigation, whatever step is open (a form-wide
+"Set up with One" button, a note, an environment picker).
+
+- Any root property can go there, with the same `ui:*` options as in a step,
+  plus what its `dependencies` add. Works on tabs and in a wizard.
+- A header property belongs to no step and is never appended to the last one;
+  one also listed in a step stays in the header only, with a console warning.
+- Its values are part of the form's data: submitted, read by `enabledWhen` and
+  validated with it. On tabs the submit validates the whole form, header
+  included; in a wizard the steps validate on their Next and the header with
+  the final submit. Its errors show on the header's fields, which the view
+  reaches first.
+- Not for action buttons: the header has no submit, so a `button` field there
+  does not submit the form, and logs a console warning. Keep those in a step.
+- Not in a flow: a `header` there (or on a process step's form) is ignored with
+  a console warning and its fields stay in the steps. An unknown, non-string
+  or repeated name is dropped alone, with a warning.
+
+**Coming back on a given tab.** A button on one tab that runs the process and
+shows the same screen again ("Look for new accounts") gives each step an `id`
+(a string, unique in the form) and chains back to the same process naming the
+tab:
+
+```js
+// steps: [{ "id": "general", … }, { "id": "accounts", … }]
+return { nextProcessId: "settings", openStep: "accounts" };
+```
+
+- The form is fetched again, so its pre-render builds it from what the process
+  just stored, and it opens with the values the schema gives it, not what was
+  typed: **save everything before chaining.**
+- Only a `navigation: "free"` form outside a flow reads `openStep`; anything it
+  cannot use (not a non-empty string, no step has that `id`, no usable
+  `ui:steps`) opens the first step with a console warning. A step `id` that is
+  not a non-empty string, or repeats an earlier one, is ignored with a warning.
+- The chaining result's `message` is not shown, as in every chain.
+- `openStep` is read only with `nextProcessId` or `keepForm`; a flow's step
+  ignores it with a console warning.
+
+**Saving and staying on the form (`keepForm`).** A submitted form is replaced
+by the result's `message`, and a chain builds it again. To save and let the
+user go on with the form as it is, return it from the process:
+
+```js
+return { keepForm: true, message: "Saved", openStep: "accounts" };
+```
+
+- Nothing on screen is lost: the values, the open tab and the suggestions of
+  Set up with One nobody has accepted. The schema is **not** fetched again, so
+  chain back instead (`nextProcessId` + `openStep`) when the save changes what
+  the form offers.
+- `message` (markdown) shows above the form until the next submit; without one,
+  nothing shows. `openStep` opens the tab with that `id`; one that cannot be
+  used leaves the user where they are, with a console warning.
+- Works on any form outside a flow, with steps or without. `nextProcessId` and
+  `close: true` win over it, a flow moves on by itself, and `variables` are not
+  read: each of these logs a console warning. `keepForm` must be exactly `true`.
+  A `redirect` beside it is still followed, with no warning, and takes the user
+  off the form: leave it out.
+- `keepForm` counts on a successful result only: a thrown error or a
+  `formErrors` / `errorMessage` failure never keeps the form through it, so
+  return it on the success path and leave every error exit as it is.
+- The run is not over for the page that embeds the form: `onSuccess` and
+  `onClose` are not called. The React component calls `onKeepForm` with the same
+  arguments; without it a `fcode-forms-on-keep-form` event is emitted on
+  `document`.
+
+**Opening the steps one by one (guided first setup).** A settings form is
+easier to fill in the first time if each step opens once the previous one is
+saved, and to edit later with every step open. Mark the steps not reached yet
+`locked`, with a `lockedReason` (the tooltip on the disabled tab; translate it
+like any form text):
+
+```json
+"ui:steps": {
+  "config": { "navigation": "free", "stepButtons": true },
+  "steps": [
+    { "id": "connection", "title": "Connection", "fields": ["apiKey"] },
+    { "id": "accounts", "title": "Accounts", "fields": ["accounts"],
+      "locked": true, "lockedReason": "Save the previous step first" },
+    { "id": "taxes", "title": "Taxes", "fields": ["taxes"],
+      "locked": true, "lockedReason": "Save the previous step first" }
+  ]
+}
+```
+
+Once the process has saved a step it opens the next. A result that carries no
+`openStep` leaves the locks as the schema has them.
+
+```js
+// The next step's options depend on what was just saved (the accounts that API
+// key can see): chain back, so the pre-render builds the form again.
+return { nextProcessId: "settings", openStep: "accounts" };
+
+// They don't: keep the form.
+return { keepForm: true, message: "Saved", openStep: "taxes" };
+```
+
+- A locked step is disabled in the navigation. `openStep` unlocks the step it
+  names and every step before it.
+- A locked step's fields are neither validated nor submitted, so a `required`
+  one does not block the steps before it, and the process receives the form
+  **without them**: it must not wipe the values it stored for them, on any
+  exit, error ones included (a value nobody has seen, a default or one One
+  filled in, is not saved either).
+- With `stepButtons`, while a later step is locked each step has a **single**
+  Next: it submits the form when the next step is locked, and only moves when
+  it is already open. A step's own `enabledWhen` (and `disabledReason`) holds
+  that Next only when it submits, and so does the `enabledWhen` of
+  `ui:submitButtonOptions`; its `submitText` doesn't apply to it. Once nothing
+  is locked every step has Back, Next and the submit. Without `stepButtons` the
+  submit on each tab saves as usual.
+- While the submit's `enabledWhen` names a property on a step still locked, it
+  holds no button: nobody could tick it yet. The process must not take the
+  confirmation for granted on those saves.
+- The App stores the step reached, and its pre-render leaves `locked` out of
+  the steps already open, so the user comes back where they left it:
+  `"locked": { "$ref": "#/variables/accountsLocked" }` with a boolean variable,
+  where `false` drops the key and opens the step. Not a Mustache token:
+  `"{{accountsLocked}}"` arrives as text, which is ignored with a console
+  warning, and the step opens.
+- It is meant for the `settings` form, not for the `install` form: any
+  successful synchronous run of the install form completes the installation, so
+  the first step saved would activate the App with the rest still to fill in.
+- Only a `navigation: "free"` form outside a flow has locked steps; anywhere
+  else `locked` is ignored with a console warning, and a read-only form shows
+  every step.
+
+`stepButtons`, `header`, `keepForm` and `locked` need a Forms SDK that has them;
+an older one ignores them (tabs without Back/Next, the header's fields in the
+steps, the form replaced by the message, every step open), so don't depend on
+them for correctness: the process still validates what it receives.
 
 ## Multi-process flows (`process` steps)
 

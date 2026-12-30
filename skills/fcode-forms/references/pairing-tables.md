@@ -63,6 +63,26 @@ The contract:
   `{ const, title }`) on the section is used by every row without its own
   `oneOf` / `enum`. Repeating a long list on every row makes the schema grow
   with rows × records; a row that needs a different list keeps its own.
+- **Extra search words (`x-fcode-search`).** A row's dropdown finds a choice by
+  its `title`. For names the title doesn't show (synonyms, the many job names
+  of one occupation code), list them on the **section**, by the choice's
+  `const`:
+
+  ```json
+  "x-fcode-choices": [
+    { "const": "6100", "title": "6100 · Travel" },
+    { "const": "6200", "title": "6200 · Meals" }
+  ],
+  "x-fcode-search": { "6100": ["Journey", "Trips"] }
+  ```
+
+  Typing "journey" lists "6100 · Travel" with the matching word under it; the
+  words are never submitted. They work for any row that offers the value, its
+  own `oneOf` / `enum` included. **Never put the words on each choice**: there
+  they can stop a long list from opening or the form from submitting. They
+  travel with every load of the form, so list only what users search for. A
+  Forms SDK without the option, or a form outside Factorial, searches by title
+  only; a `"ui:field": "table"` section doesn't read them.
 - **`default` is the stored pair** and shows as Confirmed. A stored pair that
   is no longer among the choices (deleted or deactivated on the other side) is
   set aside: the row reads **No longer available: <value>**, needs a new

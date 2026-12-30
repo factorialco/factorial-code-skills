@@ -180,7 +180,8 @@ labels, the `ui:steps` leave confirmation (`leaveTitle`, `leaveMessage`,
 `leaveConfirmLabel`, `leaveCancelLabel`) and a pairing table's `labels` stay
 in English: set them in the schema's language, with tokens like any other
 schema text (`ui:submitButtonOptions.submitText`, `nextLabel`, `backLabel`,
-the `leave*` keys of `ui:steps.config`).
+the `leave*` keys of `ui:steps.config`, a step's `lockedReason`, the `title`,
+`message`, `confirmLabel` and `cancelLabel` of a button's `confirm`).
 
 ## How the execution locale is chosen
 
