@@ -151,8 +151,10 @@ fcode app:settings:set --no-requires --dry-run
   Factorial admins of the App's team can change these settings; `view` says
   whether this person can.
 - **It warns, without refusing, when an app leaves the list**: this app loses the
-  access to its data at once, in every company, and any process that uses it
-  fails.
+  access to its data at once, in every company. Its processes fail only when no
+  required app is left; otherwise they go on with the data of the others, often
+  with no error, so check the code first (`fcode-core-concepts` §Shared data and
+  common apps).
 - **It warns, without refusing, when a required app is one companies can't get
   yet**: not released, left as a draft, or private with no company allowed.
   Until they can, no new company can install this app. `view` marks it too, and

@@ -217,7 +217,13 @@ company, not to one installation.
 
 - **Requiring the app is what gives access.** There is nothing else to declare
   or grant: add the common app to the related app's required apps and its code
-  can read and write; remove it and those calls fail, with the data kept.
+  can read and write; remove it and the access ends, with the data kept.
+- **Removing one of several required apps gives no clear error.**
+  `fcode.datastore.required` goes on with the apps that are left: an entry of the
+  removed one reads as an empty string, or as the entry another app has under the
+  same key, and a write of that key goes to the apps that are left. Only a write
+  of a key that none of several has is refused. Look in the code for every key of
+  the removed app instead of waiting for errors.
 - **Only between apps of the same development team.** An app cannot require one
   of another team, with no exception, and an app linked to another by a
   requirement cannot be transferred to another team.
@@ -263,7 +269,7 @@ company, not to one installation.
 - **`active` does not mean the data is there.** The common app is active once
   the first process of its install form succeeds, and an entry nobody wrote reads as an
   empty string, not as an error. A related app checks every entry it needs.
-- **A missing requirement is an error**, never empty data: every call to
+- **Requiring no app at all is an error**, never empty data: every call to
   `required` fails with `this App requires no other App`. Check the required apps
   with `fcode app:settings:view`.
 - **The entries are a contract between apps too.** Document the keys, their

@@ -306,6 +306,10 @@ release: a change applies at once.
   dashboard which ones have it without an app that requires it: they lose its page,
   so they can neither change its settings nor uninstall it. Ask the user before
   going on, as the CLI cannot make the app `public` or `private` again.
+  **Don't unlist an app that runs a classic Factorial integration**, one that was
+  in the marketplace before the app: the integration stays listed, and a company
+  that installs it can get the common app with no app that requires it. Stop and
+  ask the user.
 
 **Installing**
 
@@ -328,8 +332,10 @@ release: a change applies at once.
   is empty for them, so the related app needs a fallback.
 - **Before removing a requirement**, release a version that no longer uses
   `fcode.datastore.required`, or no longer needs that app's data: the change is
-  immediate, and any process that uses the data of the removed app fails from then
-  on. Nothing is deleted: requiring it again brings the access back.
+  immediate. With no required app left, every process that uses it fails; with
+  others left, it goes on with their data, often with no error, so check the code
+  for the keys of the removed app. Nothing is deleted: requiring it again brings
+  the access back.
 
 **Order when shipping both**
 
