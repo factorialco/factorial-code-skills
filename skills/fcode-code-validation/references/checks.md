@@ -18,11 +18,23 @@ Severity legend: **B** Blocker (any one → ❌), **W** Warning, **S**
 Suggestion. A row's severity is the default; escalate or downgrade only when
 the row itself says so, and state the reason in the finding.
 
-**Reviewing a candidate tag.** The tag holds only code: process source,
-`README.md` and `parametersSchema.json`, module source, and the dependency
-manifests. The checks below also read inputs the tag does not hold, so their
-evidence comes partly or wholly from the live working copy; mark such a
-finding as read from live:
+**Reviewing a candidate tag.** The tag holds the code (process source,
+`README.md` and `parametersSchema.json`, module source, dependency manifests)
+and what the version pins. That is each process's `form`, `uiTrigger`,
+`factorial` and `webhook` blocks in
+`processes/<slug>/versions/<tag>/metadata.json`, and the four pinned
+workspace settings in `versions/<tag>/settings.json`. Any part of a check
+that reads those blocks or settings reads the tag's files, and is not marked
+as read from live. So when the files exist, SEC-12 (`requiredPolicies`),
+REL-04 (`errorHandlerConfig`) and REL-06 (`agentDescription`) read only the
+tag, and SEC-05 and SEC-10 read the process's webhook there (the workspace
+`webhookAuth` and the variables stay live). A `metadata.json` without
+`webhook` comes from a version published before webhooks were pinned: read
+the webhook from live. When the tag lacks them (a CLI that
+does not pull them yet, or a version published before they were pinned),
+read them from live like the rest. The checks below also read inputs the tag
+does not hold, so their evidence comes partly or wholly from the live
+working copy; mark such a finding as read from live:
 
 - STRUCT-04, STRUCT-05, STRUCT-06 (variable names), STRUCT-07
   (process-scoped dependency files)
@@ -77,7 +89,7 @@ own rules and note the mix in the report header.
 | LANG-01 | JS exports `module.exports = { main }`; Python defines top-level `main()`; neither ever calls `main()` itself | B | `fcode-javascript`/`fcode-python` §Gotchas |
 | LANG-02 | `fcode.import(...)` / `fcode.import_module(...)` names are hardcoded string literals, never variables | B | `fcode-javascript`/`fcode-python` §Gotchas |
 | LANG-03 | `fcode.i18n` is never aliased — every call is literal (aliasing throws "i18n is disabled" at runtime) | B | `fcode-i18n` §Gotchas |
-| LANG-04 | Return values match a supported shape: `{message}`, `{status, headers, body}`, `{transient: true, data}`, `{nextProcessId}`, `{redirect}`, `{close: true}` beside a `message` | W | `fcode-javascript`/`fcode-python` §Return values |
+| LANG-04 | Return values match a supported shape: `{message}`, `{status, headers, body}`, `{isTransient: true, body}` (with `status` and `headers` at most), `{nextProcessId}`, `{redirect}`, `{close: true}` beside a `message` | W | `fcode-javascript`/`fcode-python` §Return values |
 | LANG-05 | Main flow wrapped in `try/catch` (`try/except`); code doesn't read `fcode.env` expecting a value it `fcode.variables.set` in the same run (snapshot at start) | W | `fcode-javascript`/`fcode-python` §Gotchas, §Variables, schedules & OAuth |
 | LANG-06 | Idiom: `const`/`let` never `var`; `async/await` for async work; PEP 8 + type hints in Python | S | `fcode-javascript`/`fcode-python` §Gotchas |
 | LANG-07 | No explicit version on imports or translations: `fcode.import`/`fcode.import_module` take only the module name, and `fcode.i18n` options never carry `version` (calls follow the workspace version the execution runs at) | W | `fcode-core-concepts` §Versioning & aliases, `fcode-i18n` §Versioning locales |
@@ -133,7 +145,7 @@ only for the locales the App itself requires.
 | SEC-03 | No real sensitive value in any synced or committed file — masked `********` entries in `variables.env` are the normal state; real values belong only in `variables.local.env` (never pushed) | B | `fcode-cli` `references/variables.md` |
 | SEC-04 | Variables holding sensitive data (credentials, tokens, personal data — the definition is in `fcode-core-concepts` §Gotchas) are `isSensitive: true` in `variables.meta.json` (immutable once pushed — the fix is recreating the variable) | B | `fcode-core-concepts` §Gotchas, `fcode-cli` `references/variables.md` |
 | SEC-05 | Webhook auth is correct: `authMode: TEAM` has a `webhookAuth` in `settings.json` (per-workspace, not inherited — missing = every call rejected, **B**); an enabled webhook with `authMode: NONE` doing sensitive work is **B**, unless the process verifies a per-sender signature over `fcode.context.request.rawBody` with a constant-time compare before it reads or writes anything and answers `401` on failure (for senders that sign requests but can't send a fixed header; name the sender and the scheme in the report); a bespoke `headerName` without a sender constraint is **S** (loses `Authorization` redaction) | B/S | `fcode-cli` §Process metadata, §Workspace settings, `references/webhooks.md` |
-| SEC-06 | Sensitive data returned to callers uses `{transient: true, data}` so it is not persisted in execution results | W | `fcode-javascript`/`fcode-python` §Return values |
+| SEC-06 | Sensitive data returned to callers uses `{isTransient: true, body}` so it is not persisted in execution results; any other key beside those, `status` and `headers` (`{transient: true, data}`, or a `redirect` or `nextProcessId` outside `body`) stores the whole result | W | `fcode-javascript`/`fcode-python` §Return values |
 | SEC-07 | Runtime `fcode.variables.set` flags are right: secrets stay default-sensitive, plain config passes `sensitive: false` — a secret created non-sensitive (`sensitive: false` / `sensitive=False` on a credential, token or personal value) is **B**, config created sensitive is **S** | B/S | `fcode-javascript`/`fcode-python` §Variables, schedules & OAuth |
 | SEC-08 | No eval-like execution of user-controlled input (`eval`, `Function`, `exec`, dynamic `require` of user data) — child workspaces run this code with the parents' credentials | W | `fcode-core-concepts` §Inheritance from parent workspaces |
 | SEC-09 | OAuth scopes match the API calls actually made — request only what the app needs (static approximation; note uncertainty). Exposing One tools does not justify `one:read` / `one:write`; only One API calls in the code do | S | `fcode-ama` references/journey.md §2, §4 |
@@ -216,6 +228,6 @@ category "N/A — no lifecycle".
 | REL-01 | The workspace has at least one process — an empty workspace has nothing to promote | B | `fcode-core-concepts` §Processes |
 | REL-02 | `fcode status` / `settings:status` / `variables:status` / `i18n:status` show local and cloud in sync — on divergence, note in the report header which state was reviewed | W | `fcode-cli` §Command flow |
 | REL-03 | Consumers found in code/READMEs pin the `stable` alias: `?version_tag=stable` on webhook URLs | W | `fcode-cli` `references/webhooks.md` |
-| REL-04 | `errorHandlerConfig.processSlug` in `settings.json` resolves to an existing process | W | `fcode-cli` §Workspace settings |
+| REL-04 | An own `errorHandlerConfig` in `settings.json` survives the release copy: its `processSlug` is a process the workspace owns, with `tag: null`, or one of a parent's (which prod must inherit too). On `dev-`, a process that neither the workspace nor its parents hold, or an own process with a `tag`, is **B** — the release fails before copying; on other workspaces a missing process is **W** | B/W | `fcode-cli` §Workspace settings, `fcode-ama` references/journey.md §8 |
 | REL-05 | Slugs are settled (renaming breaks every webhook URL already handed out); each locale file is under 256 KB | S | `fcode-cli` `references/webhooks.md`, `fcode-i18n` §Locale files |
 | REL-06 | The workspace `settings.json` sets its own `factorial.agentDescription`: English, ≤ 300 characters, saying what it does / use it when / not for — without it (absent or `null`) One picks the App from its tagline | S | `fcode-ama` references/journey.md §9, `fcode-cli` §Workspace settings |

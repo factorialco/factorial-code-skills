@@ -31,9 +31,9 @@ Reference for `fcode-core-concepts`. What a workspace inherits through `parentTe
   Local runs get the placeholder — put real values in `variables.local.env`.
 - **A workspace version never publishes inherited resources** — only owned ones
   get the tag (see `versioning.md`).
-- **Seven settings inherit too** — timezone, parameters validation, error
-  handler, `webhookAuth`, primary locale, agent description and Available in
-  Factorial One — each only when the workspace doesn't set (or clear) it
+- **Eight settings inherit too** — timezone, parameters validation, error
+  handler, `webhookAuth`, primary locale, required locales, agent description
+  and Available in Factorial One — each only when the workspace doesn't set (or clear) it
   itself. So an installation workspace gets its App's webhook auth and error
   handler without repeating them. States, `null` and `settings.inherited.json`
   are in `fcode-cli`.
@@ -55,8 +55,11 @@ that parent contributes **the release, not its working copy**:
   is how a base app rolls a fix out to its installations.
 - **Dependencies follow the pin too** — the child installs the packages the
   pinned release was cut with, not the ones the parent installs today.
-- **Variables and settings always resolve live**, pin or no pin: they have no
-  versioned form.
+- **So do the parent's exposure and four versioned settings** — each
+  process's `factorial` block, and the primary locale, error handler, agent
+  description and Available in Factorial One are the values that version
+  published (`versioning.md`). **Variables and the other settings always
+  resolve live**, pin or no pin.
 - **The child cannot pick a version of an inherited resource.** The pin decides
   it. In the web UI an inherited process, module or locale shows its version
   read-only (the pinned tag, or *Live*) and has no Versions tab; publishing and

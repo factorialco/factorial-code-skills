@@ -138,6 +138,12 @@ fcode.datastore.set("key", "value")
 fcode.datastore.set("key", json.dumps({ "name": "John", "age": 30 }))
 value = fcode.datastore.get("key")
 fcode.datastore.delete("key")
+# Single-use values: atomic, one caller gets the value and the rest get None.
+# Never get() + delete(). The ticket is a secret, so the key holds its hash; see
+# fcode-core-concepts.
+import hashlib
+ticket_hash = hashlib.sha256(ticket.encode()).hexdigest()
+user_id = fcode.datastore.get_and_delete(f"ticket.{ticket_hash}")
 # Encrypted at rest with a key owned by the workspace — for tokens, credentials,
 # personal data. The third argument must be a bool; get() is transparent.
 # Keys (entry names) are never encrypted.
@@ -159,9 +165,15 @@ with open(local_path, "wb") as f:
 # Form file params arrive as "fcode.storage://…" references — strip the
 # prefix before download; see fcode-forms.
 
-# Signed download URL — { "url", "expiresAt" }. A real HTTPS link in the
-# cloud, a file:// URL locally (same shape, no special-casing).
+# Signed download URL — an object with .url and .expires_at. A real HTTPS link
+# in the cloud, a file:// URL locally (same shape, no special-casing).
 signed = fcode.storage.create_signed_url("path/myfile.txt")
+# By default the browser decides, and HTML, images and PDFs usually open in the
+# tab. download_as downloads the file under that name instead: up to 255
+# characters, accents and spaces allowed, no slashes or control characters.
+download = fcode.storage.create_signed_url(
+    "reports/may.pdf", download_as="Nómina mayo.pdf"
+)
 
 fcode.storage.delete("path/myfile.txt")
 ```
@@ -341,7 +353,8 @@ return { "message": "Success!" }
 return { "status": 404, "body": { "message": "Not found" }, "headers": { "Content-Type": "application/json" } }
 
 # Transient (not persisted in execution results)
-return { "transient": True, "data": sensitive_data }
+# Exactly this shape: any key besides isTransient, body, status and headers stores it whole
+return { "isTransient": True, "body": sensitive_data }
 
 # Synchronous UI trigger button inside Factorial (see fcode-ui-triggers).
 # Returned unchanged to the page; signal a failure with an error, not in the body.

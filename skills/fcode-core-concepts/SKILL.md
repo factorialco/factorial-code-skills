@@ -46,7 +46,7 @@ These defy reasonable assumptions — get them wrong and the process breaks:
   blocks the app. When unsure whether a value is sensitive, treat it as
   sensitive. Which place to use is in Datastore vs Storage below.
 - **Runtimes are pinned:** JavaScript = **Node.js v22**, Python = **3.13**.
-- **Syncing compensation, expenses or employee updates with an external
+- **Syncing payroll, HR, worked-time or finance data with an external
   system is an integrations-framework use case, in either direction**: a
   push out of Factorial (a `record-sync` vertical and delivery mode) or an
   import into it (`InboundRecordSync`), even when that system is the
@@ -64,7 +64,7 @@ These defy reasonable assumptions — get them wrong and the process breaks:
 |---|---|---|
 | **Process** | The unit of execution (business logic) | Defines input parameters, returns structured results |
 | **Module** | Reusable code library | Shared across processes, can be versioned |
-| **Workspace version** | One tag (e.g. `v1.0.0`) published on every process, module and locale the team owns | Published from the web UI; retrying the same tag is safe |
+| **Workspace version** | One tag (e.g. `v1.0.0`) published on every process, module and locale the team owns, with each process's exposure to Factorial and four workspace settings | Published from the web UI; retrying the same tag is safe |
 | **Version alias** | Movable pointer to a version | `stable` always exists — pin consumers to it; moving it is rollout/rollback |
 | **Variables** | Configuration & secrets | Env vars; inherited from parent workspaces; never hardcode secrets |
 | **Datastore** | Persistent key-value store | **Strings and numbers only**; sensitive values must be written encrypted |
@@ -140,9 +140,9 @@ In short — the full rules, and how a pin works, are in `references/inheritance
   resolve.
 - **Secrets inherit too, and their real values reach the sandbox**; locally they
   are the `********` placeholder.
-- **Seven workspace settings inherit** (timezone, parameters validation, error
-  handler, `webhookAuth`, primary locale, agent description, Available in
-  Factorial One) unless the workspace sets or clears them.
+- **Eight workspace settings inherit** (timezone, parameters validation, error
+  handler, `webhookAuth`, primary locale, required locales, agent description,
+  Available in Factorial One) unless the workspace sets or clears them.
 - **A parent link can be pinned** to a tag or alias of that parent's workspace
   versions; then the child gets that release, not the parent's working copy.
   Don't add or change a pin unless explicitly asked.
@@ -179,6 +179,27 @@ helpers. See `fcode-javascript` / `fcode-python`.
   the secret moves to its own encrypted entry. Entry keys are never
   encrypted, so a key never contains a token, an email or another personal
   value; use an opaque id.
+- **Keys built from outside data** (a file path, a URL, a vendor id) can break
+  the key rule in Plans & limits: use a hash of that data as the key, and keep
+  the original in the entry if you need it back. Personal data still needs an
+  opaque id, since a hash of an email can be guessed.
+- **Pass a key as it is, never percent-encoded.** `fcode.datastore` encodes it,
+  and refuses one that already looks encoded (`a%2Fb`).
+- **A `keys()` pattern accepts fewer characters than a key**: up to 64 letters,
+  digits, `-`, `_`, `.`, `*` and `?`. Match `:` and other symbols with `?`, which
+  also matches anything else (`user?1` finds `user:1` and `user-1`), so check the
+  keys it returns before deleting them. Match an accented letter with `*`.
+- **Single-use values** (login tickets, one-time codes, invitations) are read
+  with `getAndDelete` (`get_and_delete` in Python), which is atomic: of
+  several simultaneous executions one gets the value and the rest get
+  `null` / `None`. `get` followed by `del` lets two executions use the same
+  value. Never read such a key with `get`, and if the call throws, treat the
+  value as used and issue a new one. Over REST and the SDK an encrypted entry
+  is refused and kept, since only a process can read it.
+  - Make the ticket long and random, and use its SHA-256 hash in the key,
+    never the ticket itself. A short code can be guessed from its hash.
+  - Call `expire(key, seconds)` right after `set`, or an unused ticket stays
+    valid forever. Local runs don't have `expire`.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 
@@ -315,6 +336,13 @@ The rules that matter when writing code — detail in `references/versioning.md`
   operation. Always pin external consumers (webhook URLs) to `stable`.
 - **`fcode push` never affects consumers pinned to `stable`**, and **deleting a
   workspace version cascades**.
+- **A version also pins exposure and four settings**: each process's
+  `factorial` block (buttons, forms, One tools, required policies, lifecycle
+  forms) and the workspace's `primaryLocale`, `agentDescription`,
+  `availableInOne` and error handler. Installations read them from the version
+  they run, so a change made in `prod-{appId}` reaches only the
+  unpinned (Live) ones; variables and the other settings stay live. The full
+  list is in `references/versioning.md`.
 - An App or a global workspace (`base-app-js`) publishes versions through a
   release (`fcode-release`); any other workspace, from the web UI (team
   settings → **Versions** tab) or `fcode settings:versions:*` (`fcode-cli`).
@@ -342,7 +370,8 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Return value | 500 KB | The execution fails — put large results in storage and return a reference |
 | Execution log | 500 lines and 500 KB | Further log entries are dropped |
 | Datastore entries | 20,000 per workspace | Writes fail (HTTP 403) |
-| Datastore entry size | 50 KB | The write fails (HTTP 413) |
+| Datastore entry size | 50 KB, key and value together | The write fails (HTTP 413) |
+| Datastore key | 1–100 characters; no `/`, `\`, `?`, `#`, `%` or control characters, no trailing space, not `.` or `..` | `set` throws `Invalid datastore key`; older entries can still be read and deleted |
 | Shared data entries | 1,000 per company and common app | Writes of new keys fail |
 | Shared data entry size | 256 KB, key included | The write fails |
 | Storage files | 1,000 files, 50 MB each | The upload fails |
@@ -422,7 +451,11 @@ overview of what `metadata.json` configures (webhook auth modes, the
 
 Processes and modules also carry `versions/<tag>/` subfolders (e.g.
 `versions/v1.0.0/`) holding their published version snapshots — see the
-versioning section above. `dependencies/package.json` holds only the inner
+versioning section above. A process's version folder also has a read-only
+`metadata.json` with the `form`, `uiTrigger`, `factorial` and `webhook` blocks the
+version pins. The workspace root has `versions/<tag>/settings.json` with the
+workspace settings each version pins. Both are what installations on that
+version run; the live files are only what the next release will publish. `dependencies/package.json` holds only the inner
 `dependencies` object (e.g. `{ "axios": "^1.6.0" }`).
 ## General rules
 
