@@ -289,9 +289,11 @@ and Factorial admins of the App's team change them. They are not part of a
 release: a change applies at once.
 
 - **Required Apps**, on the related app, in **Configuration → Required Apps**. An
-  ordered list, the install order. Only apps of the same development team, and
-  one level deep: an app that others require cannot require apps itself. This app
-  reads and writes the data each of them shares, with `fcode.datastore.required`.
+  ordered list, the install order. Only apps of the same development team, of
+  products served by the same Factorial backend (HR, Compliance and ATS go
+  together; IT, Sales and Enterprise each stand alone), and one level deep: an
+  app that others require cannot require apps itself. This app reads and writes
+  the data each of them shares, with `fcode.datastore.required`.
 - **Unlisted**, on the common app, in **Marketplace visibility → Publication
   state**. Set it on every common app: the other states don't fit one. `draft`
   stops companies from installing it, and so the apps that require it;

@@ -154,13 +154,15 @@ fcode app:settings:set --no-requires --dry-run
   access to its data at once, in every company, and any process that uses it
   fails.
 - **It warns, without refusing, when a required app is one companies can't get
-  yet**: not released, or left as a draft. Until they can, no new company can
-  install this app. `view` marks it too, and `--json` gives `available` for each
-  required app. `releases:request` repeats the warning
-  (`preflight.unavailableRequiredApps` with `--json`).
+  yet**: not released, left as a draft, or private with no company allowed.
+  Until they can, no new company can install this app. `view` marks it too, and
+  `--json` gives `available` for each required app. `releases:request` repeats
+  the warning (`preflight.unavailableRequiredApps` with `--json`).
 - **`--dry-run` does not check everything.** The dashboard still refuses, on
   saving, requirements more than one level deep: requiring an app that has
-  requirements itself, or giving some to an app that others require.
+  requirements itself, or giving some to an app that others require. It also
+  refuses an app of a product that another Factorial backend serves: HR,
+  Compliance and ATS go together; IT, Sales and Enterprise each stand alone.
 - When it fails halfway it says what was saved. Fix the cause and run the same
   command again.
 
