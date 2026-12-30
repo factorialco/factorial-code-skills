@@ -75,8 +75,9 @@ so its `ui:` options apply.
   `ui` when only it should change.
 - **Grid of values** — an `object` of fixed rows (each an `object`) or an
   `array` of objects with `"ui": { "ui:field": "table" }` renders as one
-  editable table whose columns, rows and cells come from the schema. Contract
-  in `fcode-forms` `references/tables.md`; see `oneTableField` in the sample.
+  editable table whose columns, rows and cells come from the schema, with
+  buttons on its rows if it needs them (`rowActions`). Contract in
+  `fcode-forms` `references/tables.md`; see `oneTableField` in the sample.
 - **Conditional fields** — use top-level `dependencies` to show/hide fields based
   on another field's value (see `anotherBooleanField` in the sample).
 - **Content around a field** — a per-field `markdown` object with `before` /
