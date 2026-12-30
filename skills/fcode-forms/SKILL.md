@@ -134,6 +134,66 @@ Factorial draws every form with its own design system (f0); install, uninstall
 and action forms open in a dialog, App tools as a tab. Design for that: confirm
 an irreversible action with a checkbox in the form, not a second dialog.
 
+## Apps that require another app
+
+A related app can require a common app that collects the data they share
+(`fcode-core-concepts` §Shared data and common apps). The customer installs
+one app and sees one install:
+
+1. **The install is a row of tabs**: one per common app, in the order of Required
+   Apps, and the related app's own last. Each tab holds that app's `install`
+   form, which draws its own steps (`ui:steps`) inside it.
+2. **It opens on the first tab still to do**, and moves on as each one is
+   finished. A tab whose turn has not come says what has to be done first.
+3. **Shared settings the company already has are not asked for again.** The
+   install opens on the related app's tab and says they are already set up. Their
+   tabs stay open to the customer and show the common app's `settings` form;
+   without that form there is nothing to change there.
+4. **Tab names.** One common app shows as **Shared settings**. With several, each
+   tab has its app's name, so name a common app after what the customer sets up in
+   it ("Social Security"), never "Common" or "Base".
+
+**Consent depends on the Factorial API scopes each app declares.** An app with no
+Factorial scopes asks for none, so leave the common app's `scopes` empty unless its
+own processes call Factorial's API: the customer then gives one consent, the related
+app's. If both apps declare scopes there are two. After the shared settings, the
+related app's consent waits behind a **Continue** button, as a browser opens the
+consent window only from a click.
+
+Leaving halfway is safe: **Install** or **Finish setup** on the related app picks
+up at the pending step. A form left before it was submitted starts again.
+
+What this asks of the forms:
+
+- **The common app's `install` collects everything related apps need in its
+  first submission.** The installation is `active` once that process succeeds,
+  and a customer who leaves then goes on with the related app next time. Split
+  a long form with `fields` steps in `ui:steps`, not with `process` steps.
+- **The related app's forms ask only for what is its own.** Don't ask for the
+  shared data again, and don't repeat it as read-only fields: the customer sees
+  and changes it in the shared tab. Its processes read it when they run.
+  Read it in a pre-render only to offer a choice, such as which of the shared
+  accounts this app uses.
+- **A related app with nothing of its own to ask has no `install` process.** The
+  installation is `active` once its consent, if any, is given: no empty form.
+- **A related app's `install` may check the data but does not fail without it.**
+  What every app needs is already checked by the common app's `install`. If this
+  app needs an entry that is missing (it reads as an empty string), finish the
+  install and return a `message` that sends the customer to **Shared settings**
+  to complete it.
+- **Give the common app a `settings` form.** The related app's settings page
+  has the same tabs, one for each required app that has one, and each opens that
+  form in place. An app whose integration still has a classic settings page in
+  Factorial (Sage100, for example) needs a `settings` form of its own too: without
+  it, **Settings** opens the classic page, which has no shared tab. A required app
+  that is missing or not finished, for example
+  because it was required later or lost its connection, shows its part of the
+  install there instead. An unlisted app has no page of its own,
+  so this is the only way customers can change the data. A related app without a
+  `settings` form opens the shared one directly.
+
+A worked pair is in `fcode-examples` (`references/shared-company-data.md`).
+
 ## What a form may trust
 
 A form is reached through Factorial, which authenticates the person opening it:
@@ -253,7 +313,15 @@ syncs — will blow the timeout and fail the submit.
 - **Make the action asynchronous** — with `factorial.awaitResult: false`
   (`fcode-factorial-actions`) Factorial only learns that the execution
   started; the process reports back itself (FactorialClient, a notification).
-  It applies to every entry point of the action.
+  It applies to every entry point of the action. **Never on an install form**:
+  see below.
+
+**An app's install form must wait for its result.** The app becomes active when
+that form's process succeeds, and only a run Factorial waited for counts. With
+`awaitResult: false` the app stays on "Finish setup" for good, even if the run
+went well, and no app that requires it can be installed. If the install has slow
+work to do, validate and save the settings in the form's process, hand the rest
+off with `fcode.processes.run` and return.
 
 **Stay synchronous only when** the request is genuinely fast, or when data must
 flow between steps. For passing data, don't block the submit — instead:

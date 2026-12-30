@@ -180,6 +180,61 @@ fcode.storage.delete("path/myfile.txt")
 
 **Local disk:** write temp files under `os.environ.get("TMP_DATA_DIR")`.
 
+### Shared data
+
+A common app shares company data with the apps of its team that require it
+(model, and who may read or write, in `fcode-core-concepts`). Two more helpers
+work like `fcode.datastore`: `fcode.datastore.shared` on the data **this app**
+shares, and `fcode.datastore.required` on the data shared by **the apps it
+requires**:
+
+```python
+# In the common app: what it shares
+shared = fcode.datastore.shared
+shared.set("cccs", json.dumps(cccs))
+shared.set("certificate", certificate_base64, True)  # encrypted, as above
+
+# In an app that requires it: a missing key reads as "" — check before parsing
+required = fcode.datastore.required
+raw = required.get("cccs")
+if not raw:
+    raise RuntimeError("The shared Social Security settings are not complete")
+cccs = json.loads(raw)
+required.set("last_report", "2027-01")  # it can write too
+```
+
+Both take every call, and `get` decrypts what another app encrypted. When the app
+requires several, `set`, `delete` and `expire` act on
+the entry a `get` would answer with, and a `set` of a key that none of them has is
+refused. Nothing locks an entry, so let one app write each key.
+`fcode.datastore` itself stays on the installation's own data.
+
+**Errors.** Access is checked on the first call, which raises with one of these
+messages:
+
+| Message | Meaning |
+|---|---|
+| `Datastore: this App requires several Apps and none of them has the entry '<key>', so it cannot tell which one it belongs to. The App that shares it has to create it first` | `set` of a new key from an app that requires more than one |
+| `Datastore: this App requires no other App` | `required` in an app with no required apps: add the common app (`fcode app:settings:set`), or use `shared` if this is the common app |
+| `Datastore: only an installed App can use shared data` | Run in a workspace that is not an installation, such as `dev-` |
+| `Datastore: this installation of the App is not active` | For that company the app is suspended, uninstalled or still waiting for its consent |
+| `Datastore: entry too large (<n> bytes, max 262144).` | Key and value together go over 256 KB |
+| `Datastore: Max entries reached (1000).` | A new key when the shared data is full; overwriting an existing key still works |
+| `Datastore: too many keys/count calls for this execution` | `keys` and `count` have a limit per execution: call them once and keep the answer |
+| `Datastore: the access to shared data could not be checked` | Temporary platform failure: safe to retry |
+| `Datastore: shared data is not enabled` | The platform it runs on has no shared data |
+
+Don't turn these errors into "no data": an empty string is data the customer has
+not entered, and an error is not.
+
+Locally, `fcode run`, `test` and `http` keep them in `datastore.shared.json` and
+`datastore.required.json` in the workspace: in a related app, put in the second
+the entries the common app would write. Values are in clear,
+so run `fcode pull` before you create them: that is what makes git ignore them in
+a workspace cloned earlier. Access is not checked, so test the requirement in an
+installation. A missing key reads as `None` instead of `""`, and `keys`, `count`
+and `expire` don't exist in local runs.
+
 ## Variables, schedules & OAuth
 
 Read/write team variables and manage process schedules at runtime — scoped to

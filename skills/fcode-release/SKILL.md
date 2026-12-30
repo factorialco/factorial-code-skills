@@ -1,6 +1,6 @@
 ---
 name: fcode-release
-description: Release a Factorial Code app to production — validate it, then request the release with `fcode releases:request` (or the console's Request release dialog), which tags a candidate on the dev workspace for review until a second person promotes a candidate into prod. Use when releasing, promoting, or deploying a Factorial Code (fcode) app's dev workspace to production, requesting, updating, discarding or checking a release, pushing a dev- workspace's code to its prod- counterpart, or releasing a new version of a global workspace such as base-app-js.
+description: Release a Factorial Code app to production — validate it, then request the release with `fcode releases:request` (or the console's Request release dialog), which tags a candidate on the dev workspace for review until a second person promotes a candidate into prod. Use when releasing, promoting, or deploying a Factorial Code (fcode) app's dev workspace to production, requesting, updating, discarding or checking a release, pushing a dev- workspace's code to its prod- counterpart, releasing a new version of a global workspace such as base-app-js, or shipping an app that requires another app or is unlisted.
 license: MIT
 metadata:
   category: factorial-code
@@ -277,3 +277,102 @@ Gate every release with `fcode-code-validation` — see the procedure.
   as the summary says, then request again.
 - **`Release X not discarded: …`**: the user may not discard it; the
   message says who can.
+
+## Required apps and unlisted apps
+
+An app that uses company data another app shares declares that **common app**
+as a **required app** (the model: `fcode-core-concepts` §Shared data and common
+apps), and the common app itself is **unlisted**. Set both with
+`fcode app:settings:set` (`fcode-cli` › `references/team-and-app.md`) or in the
+App's settings in the dashboard. Everyone on the App sees them; only operators
+and Factorial admins of the App's team change them. They are not part of a
+release: a change applies at once.
+
+- **Required Apps**, on the related app, in **Configuration → Required Apps**. An
+  ordered list, the install order. Only apps of the same development team, of
+  products served by the same Factorial backend (HR, Compliance and ATS go
+  together; IT, Sales and Enterprise each stand alone), and one level deep: an
+  app that others require cannot require apps itself. This app reads and writes
+  the data each of them shares, with `fcode.datastore.required`.
+- **Unlisted**, on the common app, in **Marketplace visibility → Publication
+  state**. Set it on every common app: the other states don't fit one. `draft`
+  stops companies from installing it, and so the apps that require it;
+  `private` needs a list of companies; `public` offers it on its own. An
+  unlisted app is never in the marketplace catalogue or its search, and
+  Factorial One neither offers it nor gets its agent tools, even when it is
+  installed: put those in the app the company installs. Companies get it only
+  with an app that requires it, and reach its forms from that app's settings.
+  **Before unlisting an app that companies already installed**, check in the
+  dashboard which ones have it without an app that requires it: they lose its page,
+  so they can neither change its settings nor uninstall it. Ask the user before
+  going on, as the CLI cannot make the app `public` or `private` again.
+  **Don't unlist an app that runs a classic Factorial integration**, one that was
+  in the marketplace before the app: the integration stays listed, and a company
+  that installs it can get the common app with no app that requires it. Stop and
+  ask the user.
+
+**Installing**
+
+- **From the marketplace, the customer installs the related app** and the
+  required ones run first, as steps of the same install (`fcode-forms`).
+- **Everywhere else, the required app must already be `active`** for that
+  company. Otherwise the install, or the reinstall of an uninstalled app, is
+  refused with `REQUIRED_APP_MISSING`, from the dashboard too. In Factorial the
+  customer reads "This app requires … Open this app in the marketplace to
+  install everything it needs".
+- **To test**, install the common app from the dashboard first (allowed there
+  even when it is unlisted), then the related one, both in the same demo company.
+  The demo company each app gets runs only that app while in development, and
+  refuses the other one ("Demo company linked to another App"). Unlink it first:
+  **Demo companies → Edit**, and set its App to **No App**. It then runs every
+  app of the team.
+- **Companies that already have the app keep it** when a requirement is added
+  later: it stays installed, and its **Settings** page offers the shared
+  settings to set up. Nothing notifies them, and until they do it the shared data
+  is empty for them, so the related app needs a fallback.
+- **Before removing a requirement**, release a version that no longer uses
+  `fcode.datastore.required`, or no longer needs that app's data: the change is
+  immediate. With no required app left, every process that uses it fails; with
+  others left, it goes on with their data, often with no error, so check the code
+  for the keys of the removed app. Nothing is deleted: requiring it again brings
+  the access back.
+
+**Order when shipping both**
+
+1. Make the common app unlisted, then release it:
+
+   ```sh
+   fcode app:settings:set --visibility unlisted
+   ```
+
+2. Add it to the related app's required apps, then release the version that
+   reads the data:
+
+   ```sh
+   fcode app:settings:set --requires "Social Security Spain"
+   ```
+
+   `--requires` replaces the whole list, at once and for every company. Repeat
+   it for each app to keep; `fcode app:settings:view` shows the current ones.
+
+   With the requirement in place and the common app not released yet, left
+   as a draft, or private with no companies, no new company can install the related app. Nothing blocks it:
+   `app:settings:set` and `releases:request` warn "New companies won't be able
+   to install this App", and so does the dashboard. On that warning, release
+   the common app first.
+
+**Uninstalling**
+
+- **A required app cannot be uninstalled** while the company has an app that
+  requires it (`REQUIRED_BY_INSTALLED_APPS`). The customer reads "Other apps
+  need this one. To uninstall it, first uninstall …".
+- **An unlisted app is uninstalled with the last app that requires it.** Its
+  own `uninstall` process does not run then, so don't rely on that process to
+  clean up a common app. The shared data is kept.
+- **A listed required app stays**, and so does an unlisted one when only the
+  requirement is removed from the settings.
+- **Nor can a company's installation of a required app be suspended** while that
+  company has an app that requires it (same error): the customer cannot
+  reactivate it from Factorial.
+- **Nor can the App itself be suspended or deleted** while other apps require it:
+  remove it from their required apps first. A suspended app cannot be required.

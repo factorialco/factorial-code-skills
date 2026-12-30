@@ -126,7 +126,7 @@ meant for one.
 | Field | Type / default | Meaning |
 |---|---|---|
 | `enabled` | boolean, `false` | Master switch for every entry point below |
-| `awaitResult` | boolean, `true` | `true`: Factorial waits and receives the process's return value **unchanged** (`fcode-ui-triggers`). `false`: Factorial only learns the execution **started**; the process reports back itself (FactorialClient, notification). Use `false` for imports and bulk work |
+| `awaitResult` | boolean, `true` | `true`: Factorial waits and receives the process's return value **unchanged** (`fcode-ui-triggers`). `false`: Factorial only learns the execution **started**; the process reports back itself (FactorialClient, notification). Use `false` for imports and bulk work, never on an app's install form (`fcode-forms`) |
 | `requiredPolicies` | `string[][]`, `[]` | **OR of AND-groups** of Factorial policy keys the user must hold: `[["a","b"],["c"]]` reads *(a and b) or c*. Empty = anyone who reaches the entry point. Only the keys `fcode policies:list` prints. Console: one alternative per line, commas between the keys of a group |
 | `uiTrigger.enabled` | boolean | Render the action as a button inside Factorial |
 | `uiTrigger.locationId` | string | Factorial UI location the button renders at (e.g. `calendar.header.admin`). **Required while enabled**, ≤ 200 chars, given by the Factorial team owning the page — see `fcode-ui-triggers` for the location contract |

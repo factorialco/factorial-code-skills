@@ -1,6 +1,6 @@
 # Remotes, team clones and App commands
 
-Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), the `releases:*` commands, and the `app:i18n:*` commands.
+Reference for `fcode-cli`: pointing a cloned folder at another workspace (`remote:add`, `remote:set`), cloning every App of a development team (`team:clone`, `team:pull`, `team:status`) and the App folder layout, pushing the App README and marketplace listing (`app:push`), the App's visibility, shared data and required apps (`app:settings:*`), the `releases:*` commands, and the `app:i18n:*` commands.
 
 ## `fcode remote:add <workspace-slug>`
 
@@ -122,6 +122,51 @@ fcode app:push --force    # local wins over a cloud edit
   exits non-zero.
 - After a push the local file is rewritten in the canonical form a pull would
   produce, so `team:status` reads it as up to date.
+
+## `fcode app:settings:view` / `set`
+
+Read and change the settings of the App that decide how it shares company data
+with other apps of its team (`fcode-core-concepts` §Shared data and common apps).
+Run them in the App folder, as `app:push`:
+
+```sh
+fcode app:settings:view --json
+fcode app:settings:set --visibility unlisted
+fcode app:settings:set --requires "Social Security Spain" --requires "Payroll base"
+fcode app:settings:set --no-requires --dry-run
+```
+
+| Flag of `set` | What it does |
+|---|---|
+| `--requires <App>` / `--no-requires` | The apps it requires, by exact name or id, of the same team. This one can then read and write the data they share (`fcode.datastore.required`). Repeat it in install order: the list **replaces** the current one, so include those to keep |
+| `--visibility draft` or `unlisted` | `public` and `private` are set in the dashboard: they decide which customers see the app |
+| `--dry-run` | Shows the changes without saving |
+| `--yes` | Saves without asking. Needed without a terminal |
+| `--json` | Prints the result as JSON. `set` also needs `--yes` or `--dry-run`, and lists in `warnings` what the change means for customers: read it on a `--dry-run` before saving |
+
+- **A change applies at once, with no release**, and reaches the companies that
+  already have the app. Run `--dry-run` first and show it to the person before
+  saving with `--yes`.
+- **It works with the permissions of the person logged in.** Only operators and
+  Factorial admins of the App's team can change these settings; `view` says
+  whether this person can.
+- **It warns, without refusing, when an app leaves the list**: this app loses the
+  access to its data at once, in every company. Its processes fail only when no
+  required app is left; otherwise they go on with the data of the others, often
+  with no error, so check the code first (`fcode-core-concepts` §Shared data and
+  common apps).
+- **It warns, without refusing, when a required app is one companies can't get
+  yet**: not released, left as a draft, or private with no company allowed.
+  Until they can, no new company can install this app. `view` marks it too, and
+  `--json` gives `available` for each required app. `releases:request` repeats
+  the warning (`preflight.unavailableRequiredApps` with `--json`).
+- **`--dry-run` does not check everything.** The dashboard still refuses, on
+  saving, requirements more than one level deep: requiring an app that has
+  requirements itself, or giving some to an app that others require. It also
+  refuses an app of a product that another Factorial backend serves: HR,
+  Compliance and ATS go together; IT, Sales and Enterprise each stand alone.
+- When it fails halfway it says what was saved. Fix the cause and run the same
+  command again.
 
 ## `fcode releases:request` / `view` / `discard` / `list`
 

@@ -124,7 +124,8 @@ instead — see the routing table in `SKILL.md`.
   refresh token, an `active` installation moves to `connection_pending`.
   Reconnect it from the marketplace: one already configured goes straight
   back to `active` without the install form — its configuration is still in
-  the App's datastore. Reinstalling after an uninstall, or reviving a
+  the App's datastore. An unlisted app has no page there: reconnect it from
+  the **Settings** page of an app that requires it. Reinstalling after an uninstall, or reviving a
   `suspended` installation, asks for the install form again.
 - **"Variables differ between companies."** By design: each installation
   workspace holds only that company's variables and executions. Shared
@@ -219,7 +220,9 @@ Release rules (lifecycle, who promotes or discards, four eyes) are in
 - **"My app isn't in the production marketplace."** Checklist: (1) it needs a
   deployed release (`published` status); (2) if it's **private**, it's only
   visible to its allowed companies — for anyone else it doesn't exist; (3)
-  the listing needs metadata (fallback description or linked DatoCMS record).
+  the listing needs metadata (fallback description or linked DatoCMS record);
+  (4) an **unlisted** app never appears: companies get it with an app that
+  requires it (`fcode-release`).
 - **"I edited the Publication tab but the listing shows something else."**
   A linked DatoCMS record overrides fallback metadata **field by field** —
   edit the DatoCMS record (or unlink it) for those fields.
