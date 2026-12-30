@@ -177,6 +177,16 @@ helpers. See `fcode-javascript` / `fcode-python`.
   the secret moves to its own encrypted entry. Entry keys are never
   encrypted, so a key never contains a token, an email or another personal
   value; use an opaque id.
+- **Keys built from outside data** (a file path, a URL, a vendor id) can break
+  the key rule in Plans & limits: use a hash of that data as the key, and keep
+  the original in the entry if you need it back. Personal data still needs an
+  opaque id, since a hash of an email can be guessed.
+- **Pass a key as it is, never percent-encoded.** `fcode.datastore` encodes it,
+  and refuses one that already looks encoded (`a%2Fb`).
+- **A `keys()` pattern accepts fewer characters than a key**: up to 64 letters,
+  digits, `-`, `_`, `.`, `*` and `?`. Match `:` and other symbols with `?`, which
+  also matches anything else (`user?1` finds `user:1` and `user-1`), so check the
+  keys it returns before deleting them. Match an accented letter with `*`.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 
@@ -268,7 +278,8 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Return value | 500 KB | The execution fails — put large results in storage and return a reference |
 | Execution log | 500 lines and 500 KB | Further log entries are dropped |
 | Datastore entries | 20,000 per workspace | Writes fail (HTTP 403) |
-| Datastore entry size | 50 KB | The write fails (HTTP 413) |
+| Datastore entry size | 50 KB, key and value together | The write fails (HTTP 413) |
+| Datastore key | 1–100 characters; no `/`, `\`, `?`, `#`, `%` or control characters, no trailing space, not `.` or `..` | `set` throws `Invalid datastore key`; older entries can still be read and deleted |
 | Storage files | 1,000 files, 50 MB each | The upload fails |
 | Emails per execution | 3 (see Sending email) | Further sends throw |
 | Email attachments | 10 per email, 10 MB each, 10 MB per email | The send throws |
