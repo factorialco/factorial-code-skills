@@ -138,6 +138,12 @@ fcode.datastore.set("key", "value")
 fcode.datastore.set("key", json.dumps({ "name": "John", "age": 30 }))
 value = fcode.datastore.get("key")
 fcode.datastore.delete("key")
+# Single-use values: atomic, one caller gets the value and the rest get None.
+# Never get() + delete(). The ticket is a secret, so the key holds its hash; see
+# fcode-core-concepts.
+import hashlib
+ticket_hash = hashlib.sha256(ticket.encode()).hexdigest()
+user_id = fcode.datastore.get_and_delete(f"ticket.{ticket_hash}")
 # Encrypted at rest with a key owned by the workspace — for tokens, credentials,
 # personal data. The third argument must be a bool; get() is transparent.
 # Keys (entry names) are never encrypted.

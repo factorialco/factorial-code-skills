@@ -137,6 +137,11 @@ await fcode.datastore.set("key", "value");
 await fcode.datastore.set("key", JSON.stringify({ name: "John", age: 30 }));
 const value = await fcode.datastore.get("key");
 await fcode.datastore.del("key");
+// Single-use values: atomic, one caller gets the value and the rest get null.
+// Never get() + del(). The ticket is a secret, so the key holds its hash; see
+// fcode-core-concepts.
+const ticketHash = require("node:crypto").createHash("sha256").update(ticket).digest("hex");
+const userId = await fcode.datastore.getAndDelete(`ticket.${ticketHash}`);
 // Encrypted at rest with a key owned by the workspace — for tokens, credentials,
 // personal data. The third argument must be a boolean; get() is transparent.
 // Keys (entry names) are never encrypted.

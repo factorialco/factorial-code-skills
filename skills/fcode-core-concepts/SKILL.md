@@ -187,6 +187,17 @@ helpers. See `fcode-javascript` / `fcode-python`.
   digits, `-`, `_`, `.`, `*` and `?`. Match `:` and other symbols with `?`, which
   also matches anything else (`user?1` finds `user:1` and `user-1`), so check the
   keys it returns before deleting them. Match an accented letter with `*`.
+- **Single-use values** (login tickets, one-time codes, invitations) are read
+  with `getAndDelete` (`get_and_delete` in Python), which is atomic: of
+  several simultaneous executions one gets the value and the rest get
+  `null` / `None`. `get` followed by `del` lets two executions use the same
+  value. Never read such a key with `get`, and if the call throws, treat the
+  value as used and issue a new one. Over REST and the SDK an encrypted entry
+  is refused and kept, since only a process can read it.
+  - Make the ticket long and random, and use its SHA-256 hash in the key,
+    never the ticket itself. A short code can be guessed from its hash.
+  - Call `expire(key, seconds)` right after `set`, or an unused ticket stays
+    valid forever. Local runs don't have `expire`.
 - **Storage** — files that don't belong in datastore (reports, exports, images,
   PDFs, data extracts).
 
