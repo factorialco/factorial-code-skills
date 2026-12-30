@@ -61,8 +61,10 @@ below.
   asks only while the form holds unsaved changes, on any step: a value the user
   changed, or One filled in, counts; a change undone, or a value the form fills
   in by itself, does not. After a save that keeps the form (`keepForm`,
-  `references/multi-step.md`) only later changes count, and a field of a locked
-  step the save did not send still counts as unsaved.
+  `references/multi-step.md`) only later changes count, those made while it was
+  running included, and a field of a locked step the save did not send still
+  counts as unsaved. Any `keepForm` result is taken as a save, also from an
+  action that stores nothing ("Check connection").
 - `"except": ["connections"]` lists the properties (dotted paths, or what is
   inside one) this action does not lose, because its process reads them.
 - A bad value never drops the question: a text that is not a non-empty
@@ -112,7 +114,8 @@ button is disabled in `disabledReason` (its tooltip):
   each button follows its own rule.
 - In a `ui:steps` form the submit's `enabledWhen` reads the whole form, so
   the confirmation may sit on any step (the last one, next to the button,
-  reads best); "Next" is never disabled by it. A step holds its own "Next"
+  reads best); "Next" is never disabled by it, except the one that saves to
+  open a locked step (`references/multi-step.md`). A step holds its own "Next"
   with its own `enabledWhen` (§Steps within a single form), and in a
   multi-process flow a later form's submit `enabledWhen` holds the "Next"
   that submits it.

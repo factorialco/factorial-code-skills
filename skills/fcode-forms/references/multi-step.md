@@ -125,7 +125,7 @@ title and above the step navigation, whatever step is open (a form-wide
   the final submit. Its errors show on the header's fields, which the view
   reaches first.
 - Not for action buttons: the header has no submit, so a `button` field there
-  does not submit the form. Keep those in a step.
+  does not submit the form, and logs a console warning. Keep those in a step.
 - Not in a flow: a `header` there (or on a process step's form) is ignored with
   a console warning and its fields stay in the steps. An unknown, non-string
   or repeated name is dropped alone, with a warning.
@@ -220,11 +220,13 @@ return { keepForm: true, message: "Saved", openStep: "taxes" };
 - With `stepButtons`, while a later step is locked each step has a **single**
   Next: it submits the form when the next step is locked, and only moves when
   it is already open. A step's own `enabledWhen` (and `disabledReason`) holds
-  that Next only when it submits. The `submitText` and `enabledWhen` of
-  `ui:submitButtonOptions` don't apply to it, so a confirmation that a save
-  needs goes in the step's own `enabledWhen`. Once nothing is locked every step
-  has Back, Next and the submit. Without `stepButtons` the submit on each tab
-  saves as usual.
+  that Next only when it submits, and so does the `enabledWhen` of
+  `ui:submitButtonOptions`; its `submitText` doesn't apply to it. Once nothing
+  is locked every step has Back, Next and the submit. Without `stepButtons` the
+  submit on each tab saves as usual.
+- While the submit's `enabledWhen` names a property on a step still locked, it
+  holds no button: nobody could tick it yet. The process must not take the
+  confirmation for granted on those saves.
 - The App stores the step reached, and its pre-render leaves `locked` out of
   the steps already open, so the user comes back where they left it:
   `"locked": { "$ref": "#/variables/accountsLocked" }` with a boolean variable,
