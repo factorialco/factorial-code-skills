@@ -279,7 +279,7 @@ one job across many executions or chaining datastore keys to dodge a cap.
 | Execution log | 500 lines and 500 KB | Further log entries are dropped |
 | Datastore entries | 20,000 per workspace | Writes fail (HTTP 403) |
 | Datastore entry size | 50 KB, key and value together | The write fails (HTTP 413) |
-| Datastore key | 1–100 characters; no `/`, `\`, `?`, `#`, `%` or control characters, no trailing space, not `.` or `..` | The call throws `Invalid datastore key` |
+| Datastore key | 1–100 characters; no `/`, `\`, `?`, `#`, `%` or control characters, no trailing space, not `.` or `..` | `set` throws `Invalid datastore key`; older entries can still be read and deleted |
 | Storage files | 1,000 files, 50 MB each | The upload fails |
 | Emails per execution | 3 (see Sending email) | Further sends throw |
 | Email attachments | 10 per email, 10 MB each, 10 MB per email | The send throws |
