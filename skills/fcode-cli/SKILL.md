@@ -268,10 +268,10 @@ truth for the process's name, description, tags, triggers, and settings. It
 round-trips with `push`/`pull`: edit the file and `fcode push` to change these
 settings in the cloud, no dashboard needed. Changes show as 🔺 modified in
 `fcode status`. Fields: `name`, `description`, `tags`, `webhook` (`enabled`,
-`authMode` `NONE` \| `TEAM` \| `CUSTOM`, `auth`), `factorial` (the Factorial
-Action block, see `fcode-factorial-actions`), and the legacy `form` /
-`uiTrigger` mirrors. Full field table, examples and push rules:
-`references/metadata-json.md`.
+`authMode` `NONE` \| `TEAM` \| `CUSTOM`, `auth`, `allowedOrigins`,
+`rateLimit`), `factorial` (the Factorial Action block, see
+`fcode-factorial-actions`), and the legacy `form` / `uiTrigger` mirrors. Full
+field table, examples and push rules: `references/metadata-json.md`.
 
 ```json
 {
