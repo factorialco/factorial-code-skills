@@ -157,6 +157,14 @@ stream.pipe(fs.createWriteStream(localPath));
 // Signed download URL — { url, expiresAt }. A real HTTPS link in the cloud,
 // a file:// URL locally (same shape, no special-casing).
 const signed = await fcode.storage.createSignedUrl("path/myfile.txt");
+// A file uploaded from a stream is saved without its type, so its URL downloads.
+// For HTML, images or PDFs that should open in the tab, upload a Blob instead:
+// new Blob([fs.readFileSync(localPath)], { type: "application/pdf" }).
+// downloadAs always downloads, under the name you give: up to 255 characters,
+// accents and spaces allowed, no slashes or control characters.
+const download = await fcode.storage.createSignedUrl("reports/may.pdf", {
+  downloadAs: "Nómina mayo.pdf",
+});
 await fcode.storage.delete("path/myfile.txt");
 ```
 
