@@ -86,13 +86,20 @@ cell empty:
 | `boolean` | A Yes / No choice (`display: "switch"` doesn't apply in a table) |
 | `string` with `oneOf` of `{ const, title }` or `enum` | Searchable select; nothing chosen until the user picks, unless there is a `default` |
 | `array` whose `items` are such a string | Multiselect; the value is the list of chosen values |
-| any of these with `"readOnly": true` | The value as plain text (a choice's title for a select) |
+| any of these with `"readOnly": true` | The value as plain text (a choice's title for a select), or greyed out with `ui:options.display: "disabled"` |
 | any of these with `"ui:widget": "badge"` | A coloured, non-editable badge: `ui:options.variant` `neutral` (default), `info`, `positive`, `warning` or `critical`; on a list, where rows share a schema, colour by value with `"variants": { "draft": "warning", "sent": "positive" }` |
 
 The contract:
 
 - **Read-only and badge cells show a value the app set** (a `default`, usually
   from the pre-render), and it is submitted back as it came.
+- **A fixed value beside editable ones** in the same column (a direction the
+  admin picks on some rows and the App sets on others) reads better greyed out
+  than as plain text: `"readOnly": true` with `"ui": { "ui:options":
+  { "display": "disabled" } }` on that cell. It only changes the look. An
+  editable cell ignores it; any other value logs a console warning and stays
+  plain text, and so does a Forms SDK without the option or a form outside
+  Factorial.
 - **A property's `description` becomes a hint** on its cell (an info icon).
 - **One list of choices per column.** `x-fcode-choices` on the section is keyed
   by **column** (unlike a pairing table's single list): every cell of that
