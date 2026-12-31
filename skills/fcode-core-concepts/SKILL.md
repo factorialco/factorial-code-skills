@@ -262,9 +262,9 @@ The rules that matter when writing code — detail in `references/versioning.md`
   they run, so a change made in `prod-{appId}` reaches only the
   unpinned (Live) ones; variables and the other settings stay live. The full
   list is in `references/versioning.md`.
-- An App or a global workspace (`base-app-js`) publishes versions through a
-  release (`fcode-release`); promoting a release, or setting one stable, moves
-  `stable`. The `fcode settings:*` commands only list versions and aliases
+- Every workspace is an App or a global workspace (`base-app-js`), and it
+  publishes versions through a release (`fcode-release`); promoting a release, or
+  setting one stable, moves `stable`. The `fcode settings:*` commands only list versions and aliases
   (`fcode-cli`); they cannot create or move them. Don't request a release unless
   explicitly asked.
 - A **version tag** (`v1.0.0`) is unrelated to `metadata.json` `tags`.

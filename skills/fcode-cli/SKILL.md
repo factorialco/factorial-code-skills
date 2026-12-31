@@ -80,10 +80,12 @@ the everyday flow.
   unpushed `settings.json`. Run `fcode diff` first to show the user exactly what
   would be discarded, and only use `--force` with explicit user confirmation.
 - **`versions` / `aliases` in `settings.json` are read-only.** They mirror the
-  cloud; `pull` / `push` / `status` / `diff` refresh them, and `push` warns when
-  you hand-edited them before replacing them with the cloud's list. Editing them
-  never publishes a version or moves an alias — publish one by requesting a
-  release (`fcode releases:request`, see `fcode-release`).
+  cloud, and only `push` rewrites them — it replaces the local list with the
+  cloud's, warning only when the file held a version or alias name the cloud does
+  not have (a re-pointed alias is reverted without a warning). `status` and `diff`
+  only compare, and `pull` refuses a file with hand edits unless `--force`.
+  Editing them never publishes a version or moves an alias — publish one by
+  requesting a release (`fcode releases:request`, see `fcode-release`).
 - **Never edit inherited resources.** `variables.inherited.env`,
   `i18n/<locale>.inherited.yaml`, and inherited processes/modules are owned by
   parent workspaces, regenerated on pull, and never pushed (see below).

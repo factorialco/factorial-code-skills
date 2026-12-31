@@ -255,10 +255,10 @@ process, module and locale the team owns gets a version with the same tag. The
 source is snapshotted as written; executions at the tag resolve the workspace's
 own modules and locales at it (model in `fcode-core-concepts`).
 
-**An App and a global workspace** (a shared base such as `base-app-js`) publish
-versions through a release: `fcode releases:request`, then review and promotion
-in the dashboard (`fcode-release`). Promoting a release, or setting one stable,
-moves `stable`.
+**Every workspace is an App or a global workspace** (a shared base such as
+`base-app-js`), and both publish versions through a release: `fcode
+releases:request`, then review and promotion in the dashboard (`fcode-release`).
+Promoting a release, or setting one stable, moves `stable`.
 
 The CLI cannot create, delete or move a version or an alias directly — the
 `settings:*` commands only list them:
