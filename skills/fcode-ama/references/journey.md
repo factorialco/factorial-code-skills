@@ -46,31 +46,45 @@ signing in. The creation flow asks for:
    either direction** and **whoever owns that system** (a vendor's product or
    the customer's own internal API alike):
    - **Outbound** (Factorial → external system): **employee compensation,
-     expenses, and employee updates (for example, leaves)**. The App inherits
-     the sync process and the `record-sync` core, and ships only the mapping
-     and delivery of its records (`fcode-examples`); webhook delivery,
-     retries and per-customer isolation come with it, so it never polls for
-     changes or keeps its own cursor and idempotency keys.
+     expenses, financial documents, worked time, and employee updates** (new
+     hires, terminations, contract and personal data changes, leaves).
+     Factorial starts worked time only as a file for now, and exports
+     financial documents only through an API. An App can also be built to
+     export vendors, tax codes, journal entries and purchase orders, but
+     Factorial can't start those yet, and neither can the App: tell the user
+     before they build on it. The App inherits the sync process and the
+     `record-sync` core, and ships only the mapping and delivery of its
+     records (`fcode-examples`); webhook delivery, retries and per-customer
+     isolation come with it, so it never polls for changes or keeps its own
+     cursor and idempotency keys.
    - **Inbound** (external system → Factorial, an import): records Factorial
      tracks as inbound sync rows, today compensations (payroll results),
-     expenses, finance vendors and financial documents, and employee updates.
+     expenses, finance vendors, financial documents and tax codes, leaves, and
+     employees and teams.
      The App reads the external system and extends `InboundRecordSync`
      (`fcode-examples` `references/integration-inbound.md`; docs:
      `/docs/building-apps/inbound-sync/`).
 
-   What starts a sync run is a separate question from its direction: either
-   way it starts on a schedule, when a user starts it from Factorial's UI (a
-   sync or an import button), or when the App's own code starts it through
-   the API (`syncRuns.create`, in either direction). So the user's own
-   trigger (a process polling a payroll run's state, say) can start a
-   framework sync. It does not apply to notifications or messages (Slack, email), reports or read-only
+   When the user creates the App, they also pick how it delivers its export
+   syncs, through the other system's **API** or as a **file**, and its export
+   and import syncs. That preselects the OAuth scopes and starts the App's
+   catalogue, which can be changed later (`fcode-cli`
+   `references/settings-json.md`). Recommend the mode from what the external
+   system takes in; the App's code has to match it.
+
+   In either direction a sync run starts on a schedule or when a user starts
+   it from Factorial's UI (a sync or an import button). The App's own code can
+   also start an **import** through the API (`syncRuns.create`), so the user's
+   own trigger (a process polling the external system, say) can start one. It
+   can't start an export: Factorial does. The framework does not apply to
+   notifications or messages (Slack, email), reports or read-only
    automations. When the user describes a design of their own (polling
    payroll runs, their own trigger, a hand-built import, say), there is a
    better way to build it, and the point is to show them why: compare the
    two side by side as the customer's payroll or finance admin lives them.
-   With the framework, their trigger still works (the App starts the sync
-   through the API), a sync can also run on a schedule or from a sync or
-   import button in Factorial, and the admin sees there that everything
+   With the framework, a sync runs on a schedule or from a sync or import
+   button in Factorial (for an import, their own trigger still works, since
+   the App can start it), and the admin sees there that everything
    synced or imported, or which items failed and why, or a missing
    configuration that needs attention. With their design, a failure stays in
    the App's logs and the admin finds out late. Recommend the framework,
@@ -83,7 +97,8 @@ signing in. The creation flow asks for:
    other shape.
 
    **A syncing App also has to be registered with Factorial.** The data types
-   picked at App creation only preselect OAuth scopes. Factorial starts or
+   picked at App creation don't do that: they preselect the OAuth scopes and
+   start the App's catalogue. Factorial starts or
    accepts sync runs only for an integration it has registered, inbound or
    outbound, and developers can't do that themselves. Before the first sync
    run, ask for it: internal Factorial developers in Slack
@@ -256,7 +271,9 @@ platform resolves for it (field reference in `fcode-cli`; forms in
 The rules for the first three, the reserved slugs, are in
 `fcode-factorial-actions`.
 
-Everything exercised here behaves identically in the production marketplace.
+Everything exercised here behaves identically in the production marketplace,
+where installations get the forms (and every other entry point) as the App's
+stable release publishes them, not as `dev-…` has them now.
 
 ## 8. Release and promotion to production
 
@@ -291,6 +308,20 @@ what the base workspaces provide), and correct handling of secrets and
 credentials. The reviewer either asks for changes, which arrive as a new
 candidate, or promotes a tagged candidate.
 
+The review page's diff, against the stable release installations run, also
+lists what changes in each process's **exposure to Factorial** (its
+`factorial` block and its webhook) and in the four **versioned workspace settings** (primary
+locale, error handler, agent description, Available in Factorial One), and
+warns when the release clears a setting prod sets. A change that widens what
+installations expose — an entry point turned on, a form made public or
+offered on the App's page, a required policy removed or loosened, a Factorial
+One tool asking for less approval, a webhook turned on or made public, the
+App made available in One — is tagged
+**Widens exposure** at the top. A change in how a webhook's callers
+authenticate (`TEAM` ↔ `CUSTOM`, another header or secret variable) is tagged
+**Breaks callers**: the callers must be updated when the release becomes
+stable. Neither tag blocks the release: the reviewer checks it is meant.
+
 Release lifecycle: `requested → deploying → deployed | failed`. A `failed`
 release can go back to `deploying` (promoted again) or to `requested` (its
 version requested again, which adds a candidate). A `requested` or `failed`
@@ -303,8 +334,36 @@ The version is re-checked against the latest deployed one at promotion, not
 only at request: a `failed` or reopened release that sits below a version
 promoted after it is refused, so an older version never reaches production.
 The request dialog and the CLI list those deletions, and the variables prod
-lacks, before you confirm: a release never copies variables or workspace
-settings. The copy retries on its own; when it gives up, the release turns
+lacks, before you confirm.
+
+What the copy brings besides code:
+
+- **Each process with the `factorial` block the candidate published**, so a
+  change made in dev after the candidate was tagged waits for the next
+  release.
+- **The four versioned workspace settings** of the candidate (primary locale,
+  agent description, Available in Factorial One, error handler;
+  `fcode-core-concepts`). Each one the candidate sets becomes prod's own; one
+  it leaves unset makes prod inherit it again. So set them in dev, like the
+  code: a value edited in prod is overwritten by the next release.
+- **Settings that exist only in prod are lost.** Releases used to leave these
+  four alone, so an older App may have set them only in prod. Before its first
+  release with this behaviour, compare prod's own values with dev's and copy
+  into dev the ones dev lacks. Otherwise the release clears them: an App with
+  `availableInOne: false` only in prod can become available in One.
+- **The error handler is pointed at prod's copy of the same process**; a
+  handler on a parent workspace's process is kept as it is. The release
+  fails before copying anything when the handler names a process the
+  candidate does not hold, pins one of dev's own processes to a version
+  (`tag`), or names a process of a parent prod does not inherit: fix the
+  handler in dev and request a new candidate.
+- **Never variables or the settings that are not versioned** (timezone,
+  required locales, parameters validation, `webhookAuth`, parent teams):
+  those are prod's own and set there by hand.
+
+Prod's `X.Y.Z` version publishes all of it with the code, and that version is
+what installations read once it is stable. The copy retries on its own (an
+error-handler failure fails at once); when it gives up, the release turns
 `failed` with the error. A failed release can be promoted again or
 discarded, and its version can be requested again. A snapshot containing
 failed entities never becomes a candidate.
@@ -319,8 +378,12 @@ pushing a candidate onto it. The candidate tags stay on dev, and the version
 can be requested again.
 
 Treat prod's code as read-only: changes belong in dev and reach production
-through a release (shared variables and credentials are still managed
-there). A deployed release:
+through a release (shared variables, credentials and the non-versioned
+settings are still managed there). Editing a process's code or `factorial`
+block, or a versioned setting, in prod does not reach the installations pinned
+to `stable`, but reaches the unpinned (Live) ones at once (§10), and the next
+release overwrites it; the console warns with a notice on prod. A deployed
+release:
 
 - is the one the **`stable` alias** can point at, so external consumers roll
   out (or back) by alias moves (mechanics in `fcode-core-concepts`); the
@@ -389,9 +452,10 @@ It lives in this stage but is a workspace setting, not part of the
 Publication tab: `factorial.agentDescription` in the App workspace's
 `settings.json`, uploaded by `fcode push`, or the workspace's **Settings ›
 Factorial** tab in the platform web client (field reference: Workspace
-settings in `fcode-cli`). Customers get the **production** workspace's
-(`prod-…`) value; a release does not copy it from `dev-…`, so set it there
-too.
+settings in `fcode-cli`). Set it on `dev-…`: a release copies it into
+`prod-…`, and installations and the marketplace catalogue read it from the
+stable release's version, so a new description reaches customers with the
+next stable release.
 
 It is not a process's `agentTool.description` (`fcode-factorial-actions`):
 the agent description tells One whether to pick the App; a process's
@@ -418,3 +482,22 @@ settings, user-facing utilities, uninstall. Each installing company gets its
 own isolated installation workspace, exactly as in stage 7. The customer
 connect flow (production OAuth) is available once the app has a production
 OAuth application and a deployed release.
+
+### Changing what installations get
+
+New installations are pinned to the `stable` version of `prod-{appId}`, so a
+change reaches them only when a release carrying it becomes stable, and that
+includes switching something off: there is no live switch (in an emergency,
+see "We need to switch this off right now" in `troubleshooting.md`). What
+reaches installations at once:
+
+- **Variables and the non-versioned settings** set in prod.
+- **Everything, for an unpinned (Live) installation.** It inherits
+  `prod-{appId}` with no version, so it runs prod's working copy: every push
+  or edit in prod, and every promotion's copy even before the release is
+  stable. It was created before installations were pinned, or while prod had
+  no `stable` version, or is kept Live on purpose (beta testers, testing in
+  production). Making a release stable never pins it: someone has to pin its
+  parent to `stable`.
+- **Process exposure and webhooks, for an installation pinned to an old
+  version that keeps none** (`fcode-core-concepts`, `references/versioning.md`).

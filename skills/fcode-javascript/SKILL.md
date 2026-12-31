@@ -137,6 +137,11 @@ await fcode.datastore.set("key", "value");
 await fcode.datastore.set("key", JSON.stringify({ name: "John", age: 30 }));
 const value = await fcode.datastore.get("key");
 await fcode.datastore.del("key");
+// Single-use values: atomic, one caller gets the value and the rest get null.
+// Never get() + del(). The ticket is a secret, so the key holds its hash; see
+// fcode-core-concepts.
+const ticketHash = require("node:crypto").createHash("sha256").update(ticket).digest("hex");
+const userId = await fcode.datastore.getAndDelete(`ticket.${ticketHash}`);
 // Encrypted at rest with a key owned by the workspace — for tokens, credentials,
 // personal data. The third argument must be a boolean; get() is transparent.
 // Keys (entry names) are never encrypted.
@@ -157,6 +162,14 @@ stream.pipe(fs.createWriteStream(localPath));
 // Signed download URL — { url, expiresAt }. A real HTTPS link in the cloud,
 // a file:// URL locally (same shape, no special-casing).
 const signed = await fcode.storage.createSignedUrl("path/myfile.txt");
+// A file uploaded from a stream is saved without its type, so its URL downloads.
+// For HTML, images or PDFs that should open in the tab, upload a Blob instead:
+// new Blob([fs.readFileSync(localPath)], { type: "application/pdf" }).
+// downloadAs always downloads, under the name you give: up to 255 characters,
+// accents and spaces allowed, no slashes or control characters.
+const download = await fcode.storage.createSignedUrl("reports/may.pdf", {
+  downloadAs: "Nómina mayo.pdf",
+});
 await fcode.storage.delete("path/myfile.txt");
 ```
 
@@ -283,7 +296,8 @@ return { message: "Success!" };
 return { status: 404, body: { message: "Not found" }, headers: { "Content-Type": "application/json" } };
 
 // Transient (not persisted in execution results)
-return { transient: true, data: sensitiveData };
+// Exactly this shape: any key besides isTransient, body, status and headers stores it whole
+return { isTransient: true, body: sensitiveData };
 
 // Synchronous UI trigger button inside Factorial (see fcode-ui-triggers).
 // Returned unchanged to the page; signal a failure with an error, not in the body.

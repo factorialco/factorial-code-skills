@@ -25,18 +25,38 @@ Factorial ──apps/sync──▶ processes/sync          (inherited from base-
 The integration is a **vertical** (what it syncs) composed with a **delivery
 mode** (how it delivers), both inherited:
 
-| Vertical | Module | `dataType` |
-|---|---|---|
-| `CompensationsSync` | `compensations-sync` | `compensations` (payroll-run compensations) |
-| `ExpensesSync` | `expenses-sync` | `expenses` |
-| `LeavesSync` | `leaves-sync` | `leaves` |
-| `FinanceVendorSync` | `finance-vendor-sync` | `finance_vendors` |
-| `FinancialDocumentSync` | `financial-document-sync` | `financial_documents` |
+| Vertical | Module | `dataType` | Catalogue type |
+|---|---|---|---|
+| `CompensationsSync` | `compensations-sync` | `compensations` (payroll-run compensations) | `compensations/compensation` |
+| `ExpensesSync` | `expenses-sync` | `expenses` | `expenses/expense` |
+| `LeavesSync` | `leaves-sync` | `leaves` | `employee_updates/leave` |
+| `FinanceVendorSync` | `finance-vendor-sync` | `finance_vendors` | `finance/vendor` |
+| `FinancialDocumentSync` | `financial-document-sync` | `financial_documents` | `finance/financial_document` |
+| `EmployeeUpdatesSync` | `employee-updates-sync` | `employee_updates` (hires, terminations, contract and personal changes, leaves, worked time; branch on the item's `sync_type`) | One per kind of change: `employee_updates/new_hire`, `…/termination`, `…/contract_change`, `…/leave`, `…/worked_time`, and one `…/personal_change_*` per field (below) |
+| `WorkedTimeSync` | `worked-time-sync` (a named export: `const { WorkedTimeSync } = …`) | `worked_time` | `employee_updates/worked_time` |
+| `FinanceJournalEntrySync` | `finance-journal-entry-sync` | `finance_journal_entries` | `finance/journal_entry` |
+| `FinancePurchaseOrderSync` | `finance-purchase-order-sync` | `finance_purchase_orders` | `procurement/purchase_order` |
+| `FinanceTaxCodeSync` | `finance-tax-code-sync` | `finance_tax_codes` | `finance/tax_code` |
+
+The catalogue type is what `factorial.integration` declares (`fcode-cli`
+`references/settings-json.md`), and it can differ from the resource the class
+reads. Factorial can't start every one of these yet: check `fcode-ama`
+`references/journey.md` before choosing one.
+
+The `employee_updates/personal_change_*` types: `id`, `name`, `irpf`, `bank`,
+`gender`, `health_insurance`, `address`, `residence`, `workplace`,
+`nationality`, `email`, `phone_number`, `permits_and_certificates`,
+`taxes_and_deductions`, `work_activity`, `birth_name`, `academic_title`,
+`country_of_birth`, `place_of_birth`.
 
 | Mode | Module | You implement | Use when |
 |---|---|---|---|
 | `FileSync` | `file-sync` | `mapRecord(item)` → rows, `render(rows)` → file | The vendor ingests files |
 | `ApiSync` | `api-sync` | `process(item)` → deliver one item | The vendor has a live API |
+
+The App's catalogue must declare the same mode: `"mode": "file"` for `FileSync`,
+`"mode": "api"` for `ApiSync`, in `factorial.integration` of `settings.json`
+(`fcode-cli` `references/settings-json.md`).
 
 Workspace layout:
 
@@ -299,7 +319,8 @@ the first run (`fcode-ama`).
 
 ## Adapting to a real vendor — checklist
 
-1. Pick the vertical and the mode; compose them in `modules/sync`.
+1. Pick the vertical and the mode; compose them in `modules/sync`, and declare
+   the same mode in the App's catalogue.
 2. Rename `externalSystem`, the class, the file prefix and the `ACME__*`
    variables to the vendor.
 3. Map the record: resolve the codes the vendor needs in `beforeSync`, and

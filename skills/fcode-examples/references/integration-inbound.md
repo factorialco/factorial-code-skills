@@ -286,8 +286,9 @@ Write `error_messages` for an end user: Factorial shows them to the customer.
   `2027-01-01` it is a 409 `SyncRunAlreadyRunningError`. What to do is the
   App's decision: tell the user, retry later, or abort the old run.
 - **Only registered syncable types**: today `compensations/compensation`,
-  `expenses/expense`, `finance/vendor`, `finance/financial_document` and the
-  `employee_updates/…` types. An unknown type refuses the whole write.
+  `expenses/expense`, `finance/vendor`, `finance/financial_document`,
+  `finance/tax_code`, `employees/employee`, `teams/team`, `teams/membership`
+  and the `employee_updates/…` types. An unknown type refuses the whole write.
 - **Writes after the run opens never throw** — a refused batch is logged and
   counted in `run.unsent`; bad input still throws. Opening a run and the reads
   do throw.
